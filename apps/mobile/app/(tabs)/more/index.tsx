@@ -41,6 +41,7 @@ const OTHER: MenuItem[] = [
   { href: "/inbox", label: "Inbox", adminOnly: true },
   { href: "/marketing/google-posts", label: "Google Posts", adminOnly: true },
   { href: "/marketing/blog-posts", label: "Blog Posts", adminOnly: true },
+  { href: "/compliance", label: "Compliance (tickets, licences, insurances)" },
   { href: "/knowledge", label: "Knowledge Base" },
   { href: "/notes", label: "Notes" },
   { href: "/ui-settings", label: "UI Settings" },

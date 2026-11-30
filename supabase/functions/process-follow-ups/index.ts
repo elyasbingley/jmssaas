@@ -7,7 +7,8 @@
 //
 // Called by:
 //   * the schedule, every 5 minutes (service role key, {} or {"action":"sweep"}),
-//     which first queues any asset service / replacement reminders now due;
+//     which first queues any asset service / replacement reminders now due
+//     and sends any compliance expiry alerts (_shared/compliance.ts);
 //   * checklist-signup, to send a sign-up's first text straight away
 //     (service role key, {"enrolment_id"});
 //   * the desktop Follow-ups page (signed-in admin):
@@ -18,6 +19,7 @@
 // key, and admin calls are checked here.
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { complianceAlerts } from "../_shared/compliance.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -273,13 +275,21 @@ Deno.serve(async (req: Request) => {
       // the texts go, so a new visit's confirm text goes in this same run.
       let reminders: unknown = null;
       let recurring = 0;
+      let compliance = 0;
       if (!body.enrolment_id) {
         recurring = await createRecurringJobs(admin);
+        compliance = await complianceAlerts(admin, {
+          supabaseUrl: SUPABASE_URL,
+          serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY,
+          resendApiKey: RESEND_API_KEY,
+          resendFromEmail: RESEND_FROM_EMAIL,
+          resendApiBase: RESEND_API_BASE,
+        });
         const { data, error } = await admin.rpc("asset_reminders_enrol");
         if (error) console.error("[process-follow-ups] asset reminders failed", error);
         reminders = data;
       }
-      return json({ ok: true, reminders, recurring, ...(await run(admin, { enrolmentId: body.enrolment_id })) });
+      return json({ ok: true, reminders, recurring, compliance, ...(await run(admin, { enrolmentId: body.enrolment_id })) });
     }
 
     // A signed-in admin.

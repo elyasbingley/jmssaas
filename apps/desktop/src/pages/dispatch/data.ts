@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CalendarEvent, Client, JobCard, JobLifecycleStage, Profile } from "@jmssaas/shared";
+import { complianceToday, expiredStaffTickets, type CalendarEvent, type Client, type JobCard, type JobLifecycleStage, type Profile } from "@jmssaas/shared";
 import { supabase } from "../../lib/supabase";
 import { fetchAllRows } from "../../lib/fetch-all-rows";
 import { pushCalendarEventDelete, pushCalendarEventUpsert } from "../../lib/google-calendar-sync";
@@ -105,6 +105,27 @@ export function initials(name: string | null | undefined): string {
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join("");
+}
+
+// Staff whose tickets have expired (Compliance), for the warning when
+// they're booked onto a job: profile id -> ticket names.
+export function useExpiredStaffTickets(): Map<string, string[]> {
+  const today = complianceToday();
+  const { data } = useQuery({
+    queryKey: [...DISPATCH_KEY, "expired-tickets", today],
+    queryFn: async () => {
+      const { data: rows, error } = await supabase
+        .from("compliance_documents")
+        .select("category, profile_id, title, expiry_date, archived_at")
+        .eq("category", "staff")
+        .is("archived_at", null)
+        .lt("expiry_date", today);
+      if (error) throw error;
+      return rows ?? [];
+    },
+    staleTime: 5 * 60_000,
+  });
+  return expiredStaffTickets((data ?? []) as Parameters<typeof expiredStaffTickets>[0], today);
 }
 
 export function useDispatchMutations() {

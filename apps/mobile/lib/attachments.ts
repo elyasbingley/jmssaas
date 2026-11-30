@@ -59,6 +59,13 @@ export function assetFileMetaData(tenantId: string, assetId: string): string {
   return `${tenantId}/asset-${assetId}`;
 }
 
+// Compliance certificates and ticket photos under `<tenant_id>/compliance-
+// <document_id>/` (compliance migration's storage policies), kept offline so
+// a tech can show them on site.
+export function complianceFileMetaData(tenantId: string, documentId: string): string {
+  return `${tenantId}/compliance-${documentId}`;
+}
+
 export class ExpoLocalStorageAdapter implements LocalStorageAdapter {
   async initialize(): Promise<void> {
     await this.makeDir(ATTACHMENTS_DIR);
@@ -148,13 +155,15 @@ export class SupabaseRemoteStorageAdapter implements RemoteStorageAdapter {
 export function watchFileAttachments(db: AbstractPowerSyncDatabase) {
   return (onUpdate: (items: WatchedAttachmentItem[]) => Promise<void>, signal: AbortSignal) => {
     db.watch(
-      `SELECT id, file_name, mime_type, tenant_id, job_card_id, NULL as task_id, NULL as item_id, NULL as asset_id FROM job_files
+      `SELECT id, file_name, mime_type, tenant_id, job_card_id, NULL as task_id, NULL as item_id, NULL as asset_id, NULL as document_id FROM job_files
        UNION ALL
-       SELECT id, file_name, mime_type, tenant_id, NULL as job_card_id, task_id, NULL as item_id, NULL as asset_id FROM task_files
+       SELECT id, file_name, mime_type, tenant_id, NULL as job_card_id, task_id, NULL as item_id, NULL as asset_id, NULL as document_id FROM task_files
        UNION ALL
-       SELECT id, file_name, mime_type, tenant_id, NULL as job_card_id, NULL as task_id, item_id, NULL as asset_id FROM job_leak_check_item_files
+       SELECT id, file_name, mime_type, tenant_id, NULL as job_card_id, NULL as task_id, item_id, NULL as asset_id, NULL as document_id FROM job_leak_check_item_files
        UNION ALL
-       SELECT id, file_name, mime_type, tenant_id, NULL as job_card_id, NULL as task_id, NULL as item_id, asset_id FROM asset_files WHERE kind = 'photo'`,
+       SELECT id, file_name, mime_type, tenant_id, NULL as job_card_id, NULL as task_id, NULL as item_id, asset_id, NULL as document_id FROM asset_files WHERE kind = 'photo'
+       UNION ALL
+       SELECT id, file_name, mime_type, tenant_id, NULL as job_card_id, NULL as task_id, NULL as item_id, NULL as asset_id, document_id FROM compliance_files`,
       [],
       {
         onResult: (result: { rows?: { _array: any[] } }) => {
@@ -162,7 +171,9 @@ export function watchFileAttachments(db: AbstractPowerSyncDatabase) {
             id: row.id,
             filename: row.file_name,
             mediaType: row.mime_type ?? undefined,
-            metaData: row.asset_id
+            metaData: row.document_id
+              ? complianceFileMetaData(row.tenant_id, row.document_id)
+              : row.asset_id
               ? assetFileMetaData(row.tenant_id, row.asset_id)
               : row.item_id
               ? leakCheckItemFileMetaData(row.tenant_id, row.item_id)

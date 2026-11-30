@@ -36,6 +36,7 @@ export const MODULES = {
   jobCosting: { to: "/job-costing", label: "Job Costing", icon: "🧮", blurb: "Profit on each job" },
   inventory: { to: "/inventory", label: "Inventory", icon: "🏷️", blurb: "Stock levels and orders" },
   team: { to: "/team", label: "Team", icon: "👥", blurb: "Staff and technicians" },
+  compliance: { to: "/compliance", label: "Compliance", icon: "🛡️", blurb: "Insurances, licences, tickets and due dates" },
   knowledge: { to: "/knowledge", label: "Knowledge", icon: "📚", blurb: "How-tos and procedures" },
   notes: { to: "/notes", label: "Notes", icon: "🗒️", blurb: "Notebooks and daily notes" },
   settings: { to: "/settings", label: "Settings", icon: "⚙️", blurb: "Company, templates and setup" },
@@ -58,5 +59,5 @@ export const MODULE_GROUPS: { heading: string; modules: AppModule[] }[] = [
     modules: [MODULES.clients, MODULES.quotes, MODULES.invoices, MODULES.priceBook, MODULES.assets, MODULES.followUps, MODULES.membership, MODULES.googleReviews, MODULES.googlePosts, MODULES.blogPosts, MODULES.referrals, MODULES.realEstate],
   },
   { heading: "Messages", modules: [MODULES.channels, MODULES.inbox, MODULES.smsBroadcast, MODULES.whatsappBroadcast] },
-  { heading: "Business", modules: [MODULES.analytics, MODULES.jobCosting, MODULES.inventory, MODULES.team, MODULES.knowledge, MODULES.notes, MODULES.settings] },
+  { heading: "Business", modules: [MODULES.analytics, MODULES.jobCosting, MODULES.inventory, MODULES.team, MODULES.compliance, MODULES.knowledge, MODULES.notes, MODULES.settings] },
 ];

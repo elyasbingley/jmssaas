@@ -20,7 +20,7 @@ import { useAuth } from "../../lib/auth-context";
 import { getErrorMessage } from "../../lib/errors";
 import { ThemedModal } from "../../components/theme/ThemedModal";
 import { ThemedButton } from "../../components/theme/ThemedButton";
-import { jobAddress, useDispatchData, useDispatchMutations, type DispatchEvent, type DispatchJob } from "./data";
+import { jobAddress, useDispatchData, useDispatchMutations, useExpiredStaffTickets, type DispatchEvent, type DispatchJob } from "./data";
 import {
   DAY_END_MIN,
   DAY_START_MIN,
@@ -112,7 +112,7 @@ export default function DispatchPage() {
   const [filter, setFilter] = useState<JobFilter>("unbooked");
   const [hover, setHover] = useState<string | null>(null);
   const [openEvent, setOpenEvent] = useState<DispatchEvent | null>(null);
-  const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
+  const [toast, setToast] = useState<{ text: string; error?: boolean; warn?: boolean } | null>(null);
 
   const setView = (v: View) => {
     store("jms.dispatch.view", v);
@@ -138,6 +138,14 @@ export default function DispatchPage() {
   const stagesById = useMemo(() => new Map((stages.data ?? []).map((s) => [s.id, s])), [stages.data]);
   const peopleById = useMemo(() => new Map(peopleList.map((p) => [p.id, p.full_name || p.email || "Someone"])), [peopleList]);
   const loadError = jobs.error ?? events.error ?? people.error ?? stages.error;
+  // Compliance: someone booked onto a job while one of their tickets has
+  // expired gets a warning (the booking still goes ahead).
+  const expiredTickets = useExpiredStaffTickets();
+  const ticketWarning = (techId: string | null | undefined): string | null => {
+    const list = techId ? expiredTickets.get(techId) : undefined;
+    if (!list?.length) return null;
+    return `⚠ ${peopleById.get(techId!) ?? "They"}'s ${list.join(", ")} ${list.length === 1 ? "has" : "have"} expired.`;
+  };
 
   // Fill the window under the top bar (which can wrap onto two lines).
   const shell = useRef<HTMLDivElement | null>(null);
@@ -151,7 +159,7 @@ export default function DispatchPage() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), toast.error ? 8000 : 4000);
+    const t = setTimeout(() => setToast(null), toast.error || toast.warn ? 8000 : 4000);
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
@@ -285,14 +293,16 @@ export default function DispatchPage() {
     if (it.kind === "job") {
       const tech = target.techId === undefined ? techOfJob(it.job) : target.techId;
       book.mutate({ job: it.job, start, minutes: p.minutes, technicianId: tech, createdBy: profile?.id ?? null });
-      setToast({ text: `Booked ${it.job.number ?? it.job.title} for ${who(tech)}, ${when}` });
+      const warning = ticketWarning(tech);
+      setToast({ text: `Booked ${it.job.number ?? it.job.title} for ${who(tech)}, ${when}${warning ? ` ${warning}` : ""}`, warn: !!warning });
     } else {
       const tech = target.techId; // undefined (month view) keeps whoever has it
       const sameTime = new Date(it.event.start_at).getTime() === start.getTime();
       const sameTech = tech === undefined || tech === techOfJob(it.job);
       if (sameTime && sameTech) return;
       move.mutate({ event: it.event, job: it.job, start, end: new Date(start.getTime() + p.minutes * 60000), technicianId: tech });
-      setToast({ text: `Moved ${it.job?.number ?? it.event.title} to ${tech === undefined ? "" : `${who(tech)}, `}${when}` });
+      const warning = tech !== undefined && !sameTech ? ticketWarning(tech) : null;
+      setToast({ text: `Moved ${it.job?.number ?? it.event.title} to ${tech === undefined ? "" : `${who(tech)}, `}${when}${warning ? ` ${warning}` : ""}`, warn: !!warning });
     }
   };
 
@@ -400,6 +410,18 @@ export default function DispatchPage() {
             ) : null}
             <div className="ml-auto flex items-center gap-3">
               {loadError ? <span style={{ color: "var(--jms-danger)", fontSize: "var(--jms-font-label)" }}>{getErrorMessage(loadError, "Couldn't load dispatch")}</span> : null}
+              {expiredTickets.size ? (
+                <button
+                  type="button"
+                  onClick={() => navigate("/compliance?tab=staff")}
+                  className="rounded px-2 py-1 font-semibold"
+                  style={{ border: "1px solid var(--jms-warning)", color: "var(--jms-warning)", fontSize: "var(--jms-font-label)" }}
+                  title={[...expiredTickets].map(([id, list]) => `${peopleById.get(id) ?? "Someone"}: ${list.join(", ")}`).join("\n")}
+                  data-testid="expired-tickets"
+                >
+                  ⚠ Expired tickets: {[...expiredTickets.keys()].map((id) => peopleById.get(id) ?? "Someone").join(", ")}
+                </button>
+              ) : null}
               {!panelOpen ? (
                 <button onClick={() => togglePanel(true)} className="rounded px-2 py-1 font-semibold" style={{ border: "1px solid var(--jms-border)", color: "var(--jms-accent)", fontSize: "var(--jms-font-label)" }}>
                   ‹ Jobs
@@ -496,8 +518,8 @@ export default function DispatchPage() {
           className="fixed bottom-4 left-4 z-[60] max-w-md rounded-md px-4 py-2.5 font-semibold"
           style={{
             backgroundColor: "var(--jms-surface)",
-            border: `1px solid ${toast.error ? "var(--jms-danger)" : "var(--jms-accent)"}`,
-            color: toast.error ? "var(--jms-danger)" : "var(--jms-text)",
+            border: `1px solid ${toast.error ? "var(--jms-danger)" : toast.warn ? "var(--jms-warning)" : "var(--jms-accent)"}`,
+            color: toast.error ? "var(--jms-danger)" : toast.warn ? "var(--jms-warning)" : "var(--jms-text)",
             fontSize: "var(--jms-font-body)",
             boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
           }}

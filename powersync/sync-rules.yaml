@@ -269,3 +269,32 @@ bucket_definitions:
       - select * from timesheet_shifts where profile_id = bucket.user_id
       - select * from timesheet_activities where profile_id = bucket.user_id
       - select * from timesheet_week_approvals where profile_id = bucket.user_id
+
+  # Compliance (compliance migration). Company, vehicle and equipment
+  # documents go to everyone in the company (a tech can show the certificate
+  # of currency or the ute's rego on site, offline); each person gets their
+  # own staff tickets; admins get everyone's. compliance_files carries
+  # category and profile_id (copied from its document by a trigger) so these
+  # need no join. Writes are checked by RLS: admins anything, staff only
+  # their own tickets.
+  compliance_shared:
+    parameters: select tenant_id from profiles where id = request.user_id()
+    data:
+      - select * from compliance_documents where tenant_id = bucket.tenant_id and category = 'company'
+      - select * from compliance_documents where tenant_id = bucket.tenant_id and category = 'vehicle'
+      - select * from compliance_documents where tenant_id = bucket.tenant_id and category = 'equipment'
+      - select * from compliance_files where tenant_id = bucket.tenant_id and category = 'company'
+      - select * from compliance_files where tenant_id = bucket.tenant_id and category = 'vehicle'
+      - select * from compliance_files where tenant_id = bucket.tenant_id and category = 'equipment'
+
+  compliance_own_tickets:
+    parameters: select request.user_id() as user_id
+    data:
+      - select * from compliance_documents where profile_id = bucket.user_id
+      - select * from compliance_files where profile_id = bucket.user_id
+
+  compliance_admin_staff:
+    parameters: select tenant_id from profiles where id = request.user_id() and role = 'admin'
+    data:
+      - select * from compliance_documents where tenant_id = bucket.tenant_id and category = 'staff'
+      - select * from compliance_files where tenant_id = bucket.tenant_id and category = 'staff'

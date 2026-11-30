@@ -2672,7 +2672,7 @@ export interface RecurringJobsNotificationData {
   count: number;
 }
 
-export type NotificationType = "channel_message" | "inbox_message" | "quote_accepted" | "quote_viewed" | "invoice_accepted" | "lead_signup" | "recurring_jobs" | "gbp_draft" | "blog_draft";
+export type NotificationType = "channel_message" | "inbox_message" | "quote_accepted" | "quote_viewed" | "invoice_accepted" | "lead_signup" | "recurring_jobs" | "gbp_draft" | "blog_draft" | "compliance_expiry";
 
 // Per-type `data` shape - a union keyed by `type` so the app can route a
 // tap without a runtime shape-guess. Add a member here alongside each new
@@ -2725,7 +2725,14 @@ export type Notification =
   | (NotificationBase & { type: "recurring_jobs"; data: RecurringJobsNotificationData })
   | (NotificationBase & { type: "gbp_draft"; data: GbpDraftNotificationData })
   // A new website blog post draft is waiting for review (blog-draft).
-  | (NotificationBase & { type: "blog_draft"; data: GbpDraftNotificationData });
+  | (NotificationBase & { type: "blog_draft"; data: GbpDraftNotificationData })
+  // A compliance document is 60/30/7 days from expiry, or has expired.
+  | (NotificationBase & { type: "compliance_expiry"; data: ComplianceExpiryNotificationData });
+
+export interface ComplianceExpiryNotificationData {
+  document_id: string;
+  category: "company" | "staff" | "vehicle" | "equipment";
+}
 
 export interface PushToken {
   id: string;

@@ -33,6 +33,8 @@ function linkFor(n: Notification): string | null {
       return "/marketing/google-posts";
     case "blog_draft":
       return "/marketing/blog-posts";
+    case "compliance_expiry":
+      return "/compliance";
     default:
       return null;
   }
@@ -48,6 +50,7 @@ const ICONS: Record<string, string> = {
   recurring_jobs: "🔁",
   gbp_draft: "📣",
   blog_draft: "📝",
+  compliance_expiry: "🛡️",
 };
 
 function ago(iso: string): string {

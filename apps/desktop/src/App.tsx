@@ -62,6 +62,7 @@ import { CostOfOpsCoveragePage, JobProfitabilityPage } from "./pages/analytics/P
 import { ActivityTimesheetPage, AllTimesheetsPage, MyTimesheetPage, WeeklyTimesheetsGraphPage, WeeklyTimesheetsPage } from "./pages/analytics/TimesheetReports";
 import TasksPage from "./pages/Tasks";
 import GooglePostsPage from "./pages/GooglePosts";
+import CompliancePage from "./pages/Compliance";
 import BlogPostsPage from "./pages/BlogPosts";
 import TaskDetailPage from "./pages/TaskDetail";
 import RealEstatePage from "./pages/RealEstate";
@@ -179,6 +180,7 @@ export default function App() {
                 <Route path="/inventory" element={<InventoryPage />} />
                 <Route path="/calendar" element={<CalendarPage />} />
                 <Route path="/team" element={<TeamPage />} />
+                <Route path="/compliance" element={<CompliancePage />} />
                 <Route path="/real-estate" element={<RealEstatePage />} />
                 <Route path="/real-estate/properties/:id" element={<PropertyDetailPage />} />
                 <Route path="/membership" element={<MembershipPage />} />

@@ -17,6 +17,7 @@ import {
   jobFileMetaData,
   leakCheckItemFileMetaData,
   assetFileMetaData,
+  complianceFileMetaData,
   taskFileMetaData,
   watchFileAttachments,
 } from "./attachments";
@@ -247,6 +248,53 @@ export async function addAssetPhoto(params: {
           params.mediaType,
           attachment.size ?? null,
           params.caption ?? null,
+          params.uploadedBy,
+          new Date().toISOString(),
+        ]
+      );
+    },
+  });
+}
+
+// A certificate photo or PDF on a compliance document (a tech's own ticket,
+// or anything for an admin) - saved locally first, uploaded when there's
+// signal, same as job photos. category/profile_id are set again from the
+// document by the database; they're filled in here so the file shows on
+// this phone straight away.
+export async function addComplianceFile(params: {
+  tenantId: string;
+  documentId: string;
+  category: string;
+  profileId: string | null;
+  uploadedBy: string;
+  data: ArrayBuffer;
+  mediaType: string;
+  fileExtension: string;
+}): Promise<void> {
+  const id = uuidv4();
+  const fileName = `${id}.${params.fileExtension}`;
+
+  await attachmentQueue.saveFile({
+    id,
+    data: params.data,
+    fileExtension: params.fileExtension,
+    mediaType: params.mediaType,
+    metaData: complianceFileMetaData(params.tenantId, params.documentId),
+    updateHook: async (tx: Transaction, attachment: AttachmentRecord) => {
+      await tx.execute(
+        `INSERT INTO compliance_files
+           (id, tenant_id, document_id, category, profile_id, storage_path, file_name, mime_type, size_bytes, uploaded_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          attachment.id,
+          params.tenantId,
+          params.documentId,
+          params.category,
+          params.profileId,
+          `${params.tenantId}/compliance-${params.documentId}/${fileName}`,
+          fileName,
+          params.mediaType,
+          attachment.size ?? null,
           params.uploadedBy,
           new Date().toISOString(),
         ]

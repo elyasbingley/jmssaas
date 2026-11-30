@@ -22,6 +22,7 @@ function routeForNotification(n: Notification): string | null {
   if (n.type === "recurring_jobs") return n.data.count === 1 ? `/jobs/${n.data.job_card_id}` : "/jobs";
   if (n.type === "gbp_draft") return "/marketing/google-posts";
   if (n.type === "blog_draft") return "/marketing/blog-posts";
+  if (n.type === "compliance_expiry") return "/compliance";
   return null;
 }
 

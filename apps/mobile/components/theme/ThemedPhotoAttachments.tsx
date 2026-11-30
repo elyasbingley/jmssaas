@@ -46,6 +46,8 @@ interface ThemedPhotoAttachmentsProps {
   // Holding a photo - the job diary uses it for "OK for marketing".
   onLongPressPhoto?: (photo: ThemedPhotoAttachmentItem) => void;
   hint?: string;
+  // View only (e.g. a company certificate on a tech's phone): no add buttons.
+  readOnly?: boolean;
 }
 
 // The actual job/task/leak-check photo+file upload UI (Job Card Diary, Task
@@ -58,7 +60,7 @@ interface ThemedPhotoAttachmentsProps {
 // only thing stopping a PDF getting attached to a job card. Non-image
 // files render as a name+icon tile instead of an (impossible) thumbnail,
 // and open via the OS's own viewer/share sheet on tap.
-export function ThemedPhotoAttachments({ photos, uploading, onUpload, onLongPressPhoto, hint }: ThemedPhotoAttachmentsProps) {
+export function ThemedPhotoAttachments({ photos, uploading, onUpload, onLongPressPhoto, hint, readOnly }: ThemedPhotoAttachmentsProps) {
   const [cameraVisible, setCameraVisible] = useState(false);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const styles = useThemedStyles(createStyles);
@@ -231,6 +233,7 @@ export function ThemedPhotoAttachments({ photos, uploading, onUpload, onLongPres
         }}
         ListEmptyComponent={<Text style={styles.empty}>No photos or files yet.</Text>}
       />
+      {readOnly ? null : (
       <View style={styles.photoActions}>
         <Pressable style={styles.button} onPress={openCamera}>
           <Text style={styles.buttonText}>Take Photos</Text>
@@ -242,6 +245,7 @@ export function ThemedPhotoAttachments({ photos, uploading, onUpload, onLongPres
           <Text style={[styles.buttonText, styles.buttonSecondaryText]}>Attach File</Text>
         </Pressable>
       </View>
+      )}
       {uploading ? <Text style={styles.uploadingText}>Uploading...</Text> : null}
       {hint && photos.some((p) => isImageMime(p.mime_type) && p.local_uri) ? <Text style={styles.hintText}>{hint}</Text> : null}
 

@@ -12742,3 +12742,17 @@ The full setup is in `BLOG_SETUP.md` at the repo root:
 ```
 npx eas-cli update --channel preview --platform android --message "Blog posts"
 ```
+
+## 111. Compliance: insurances, licences, tickets and due dates
+
+**More → Compliance** (desktop and phone) holds the company's insurances
+and licences, each person's tickets, and vehicle and equipment due dates.
+Admins, and the owner of a ticket, are alerted 60, 30 and 7 days before
+something expires and when it does. Documents can be emailed to a builder
+or client. Dispatch warns when someone with an expired ticket is booked.
+
+The full setup is in `COMPLIANCE.md` at the repo root:
+- the migration `20261203000100_compliance.sql`;
+- the `compliance-send` and `process-follow-ups` functions;
+- the PowerSync sync rules;
+- the phone update.

@@ -912,6 +912,49 @@ const asset_service_records = new Table(
   { indexes: { asset: ["asset_id"], job: ["job_card_id"] } }
 );
 
+// Compliance (compliance migration): company, vehicle and equipment
+// documents for everyone; staff documents for their owner (and all of them
+// for admins) - see powersync/sync-rules.yaml.
+const compliance_documents = new Table(
+  {
+    tenant_id: column.text,
+    category: column.text,
+    profile_id: column.text,
+    subject: column.text,
+    doc_type: column.text,
+    title: column.text,
+    reference_number: column.text,
+    issuer: column.text,
+    cover_amount: column.text,
+    issue_date: column.text,
+    expiry_date: column.text,
+    notes: column.text,
+    last_alert_stage: column.integer,
+    archived_at: column.text,
+    replaced_by: column.text,
+    created_by: column.text,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  { indexes: { profile: ["profile_id"], category: ["category"] } }
+);
+
+const compliance_files = new Table(
+  {
+    tenant_id: column.text,
+    document_id: column.text,
+    category: column.text,
+    profile_id: column.text,
+    storage_path: column.text,
+    file_name: column.text,
+    mime_type: column.text,
+    size_bytes: column.integer,
+    uploaded_by: column.text,
+    created_at: column.text,
+  },
+  { indexes: { document: ["document_id"] } }
+);
+
 const asset_files = new Table(
   {
     tenant_id: column.text,
@@ -997,6 +1040,8 @@ export const AppSchema = new Schema({
   asset_service_records,
   asset_files,
   asset_warranty_claims,
+  compliance_documents,
+  compliance_files,
   attachments,
 });
 
