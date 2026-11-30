@@ -3,8 +3,8 @@
 ## How it works
 
 1. You (or a tech) flag a job photo **"OK for marketing"**. The app makes a resized copy with the GPS data stripped and uploads it to the public `marketing` bucket.
-2. On Monday, Wednesday and Friday mornings, `gbp-draft` picks an unused flagged photo, rotating through job types, and has Claude write the caption. It saves the result as a **draft** and notifies the admins (bell and push).
-3. You open **Marketing → Google Posts** in JMS, then tap **Approve** (with any edits) or **Skip**.
+2. On Monday, Wednesday and Friday mornings (or when you press **Write one now**), `gbp-draft` picks an unused flagged photo and has Claude write the caption. The photo always comes from a job that wasn't in the last 5 posts (skipped ones count), and it rotates through job types. It saves the result as a **draft** and notifies the admins (bell and push).
+3. You open **Marketing → Google Posts** in JMS, then tap **Approve** (with any edits) or **Skip**, which writes another draft straight away from a different job's photo.
 4. Approve calls `gbp-publish`, which POSTs to the Zapier webhook. Zapier creates the post on your profile.
 
 ## Files
@@ -25,7 +25,7 @@
   - **What gets made:** a copy at most 1600px wide, with no location data, in the public `marketing` bucket.
   - **Unflagging:** removes the copy, unless a post already uses it.
 - **Marketing → Google Posts** (desktop: More → Google Posts; phone: More → Google Posts). Admins only.
-  - **Drafts:** the photo, the caption (edit it here), the button, and any concerns as warning chips. **Approve and post** (or **Approve anyway** when there are concerns) sends it through `gbp-publish`. **Skip** drops it, and the photo isn't suggested again.
+  - **Drafts:** the photo, the caption (edit it here), the button, and any concerns as warning chips. **Approve and post** (or **Approve anyway** when there are concerns) sends it through `gbp-publish`. **Skip and write another** drops it (the photo isn't suggested again) and writes a new draft straight away. **Write one now** writes a draft at any time; it never auto-publishes and doesn't send a notification. If every unused photo is from a job in the last 5 posts, it says so: mark photos on other jobs.
   - **History:** published, failed and skipped posts, with the error for failed ones and **Try again**. A published post has **Send to Zapier again**, for when it never reached Google (for example, the Zap was off: Zapier still accepts the post then, so JMS can't tell). If the first send did reach Google, it posts twice.
   - **Settings** (desktop only):
     - drafts on or off, and auto-publish;

@@ -1,13 +1,16 @@
 // gbp-draft
-// Run by pg_cron (Mon/Wed/Fri - see GBP_SETUP.md). For each company with
-// Google posting enabled:
-//   1. picks an unused marketing-approved job photo, rotating job types
+// Run by pg_cron (Mon/Wed/Fri - see GBP_SETUP.md) for each company with
+// Google posting enabled, or by an admin from Google Posts ("Write one now",
+// and after skipping a draft) for their own company:
+//   1. picks an unused marketing-approved job photo from a job that wasn't
+//      in the last 5 posts, rotating job types
 //   2. has Claude write the caption from the photo + job details
 //   3. saves a draft and tells the admins (or publishes straight away if
 //      auto_publish is on and Claude found no privacy or quality concerns)
 //
 // Deploy with:  supabase functions deploy gbp-draft --no-verify-jwt
-// Auth: requires header  x-cron-secret: <CRON_SECRET>
+// Auth: header  x-cron-secret: <CRON_SECRET>  (the schedule), or an admin's
+// own sign-in token (writes one draft for their company, never auto-publishes).
 //
 // Fitted to JMS: photos are job_files (image/* rows) on job_cards; the
 // suburb comes from the job's site, else its agency property, else its
@@ -17,11 +20,15 @@
 
 import Anthropic from "npm:@anthropic-ai/sdk@0.71.0";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { cleanCaption, publishPost } from "../_shared/gbp.ts";
+import { cleanCaption, corsHeaders, publishPost } from "../_shared/gbp.ts";
 
 const MODEL = "claude-sonnet-5-5";
 const LOOKBACK_DAYS = 120;
+// A job's photos aren't used again until this many posts later (skipped
+// drafts count, so skipping moves on to another job).
+const JOB_GAP_POSTS = 5;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const CRON_SECRET = Deno.env.get("CRON_SECRET") ?? "";
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
@@ -29,31 +36,49 @@ const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 // asks which workspace to bill (anthropic-workspace-id header).
 const ANTHROPIC_WORKSPACE_ID = Deno.env.get("ANTHROPIC_WORKSPACE_ID") ?? "";
 
-Deno.serve(async (req) => {
-  // An unset CRON_SECRET must not let an empty header through.
-  if (!CRON_SECRET || req.headers.get("x-cron-secret") !== CRON_SECRET) {
-    return new Response("Unauthorised", { status: 401 });
-  }
-  if (!ANTHROPIC_API_KEY) return Response.json({ error: "ANTHROPIC_API_KEY is not set" }, { status: 500 });
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers: corsHeaders });
 
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const body = await req.json().catch(() => ({}));
 
-  let query = admin.from("gbp_settings").select("*").eq("enabled", true);
-  if (body.tenant_id) query = query.eq("tenant_id", body.tenant_id);
+  // Who's asking: the schedule (every company) or an admin (their company).
+  // An unset CRON_SECRET must not let an empty header through.
+  let onlyTenant: string | null = null;
+  let manual = false;
+  if (CRON_SECRET && req.headers.get("x-cron-secret") === CRON_SECRET) {
+    onlyTenant = typeof body.tenant_id === "string" ? body.tenant_id : null;
+  } else {
+    const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+    });
+    const { data: { user } } = await userClient.auth.getUser();
+    if (!user) return json({ error: "Unauthorised" }, 401);
+    const { data: profile } = await admin.from("profiles").select("tenant_id, role").eq("id", user.id).maybeSingle();
+    if (!profile || profile.role !== "admin") return json({ error: "Only an admin can write Google posts" }, 403);
+    onlyTenant = profile.tenant_id as string;
+    manual = true;
+  }
+  if (!ANTHROPIC_API_KEY) return json({ error: "ANTHROPIC_API_KEY is not set" }, 500);
+
+  let query = admin.from("gbp_settings").select("*");
+  if (!manual) query = query.eq("enabled", true);
+  if (onlyTenant) query = query.eq("tenant_id", onlyTenant);
   const { data: tenants, error } = await query;
-  if (error) return Response.json({ error: error.message }, { status: 500 });
+  if (error) return json({ error: error.message }, 500);
+  if (manual && !tenants?.length) return json({ error: "Save the Google post settings first (Google Posts > Settings)." }, 400);
 
   const results = [];
   for (const settings of tenants ?? []) {
     try {
-      results.push(await draftForTenant(admin, settings));
+      results.push(await draftForTenant(admin, settings, { manual }));
     } catch (e) {
       console.error("[gbp-draft]", settings.tenant_id, e);
-      results.push({ tenant_id: settings.tenant_id, error: String(e) });
+      results.push({ tenant_id: settings.tenant_id, error: e instanceof Error ? e.message : String(e) });
     }
   }
-  return Response.json({ results });
+  return json({ results });
 });
 
 interface Settings {
@@ -78,11 +103,12 @@ interface JobInfo {
   job_type: string | null;
 }
 
-async function draftForTenant(admin: SupabaseClient, s: Settings) {
+async function draftForTenant(admin: SupabaseClient, s: Settings, opts: { manual: boolean }) {
   const tenantId = s.tenant_id;
 
-  // Don't pile up drafts if the last one hasn't been reviewed.
-  if (!s.auto_publish) {
+  // Don't pile up drafts if the last one hasn't been reviewed (the schedule
+  // only; "Write one now" always writes).
+  if (!opts.manual && !s.auto_publish) {
     const { count } = await admin
       .from("gbp_posts")
       .select("id", { count: "exact", head: true })
@@ -102,27 +128,39 @@ async function draftForTenant(admin: SupabaseClient, s: Settings) {
     .is("used_in_post_id", null)
     .gte("created_at", since)
     .order("created_at", { ascending: false })
-    .limit(40);
+    .limit(300);
   if (photoErr) throw photoErr;
   const photos = (photoRows ?? []) as Photo[];
   if (!photos.length) return { tenant_id: tenantId, skipped: "no unused marketing photos" };
 
   const jobs = await jobInfo(admin, [...new Set(photos.map((p) => p.job_card_id))]);
 
-  // --- 2. Rotate: avoid the job types and jobs used in the last 3 posts -----
+  // --- 2. Rotate ----------------------------------------------------------
+  // Never a job from the last 5 posts (any status, so a skipped draft's job
+  // waits too). Among the rest, prefer a job type not in the last 3 posts
+  // that went ahead, then the newest photo.
   const { data: recent } = await admin
     .from("gbp_posts")
-    .select("job_type, job_card_id")
+    .select("job_type, job_card_id, status")
     .eq("tenant_id", tenantId)
-    .neq("status", "skipped")
     .order("created_at", { ascending: false })
-    .limit(3);
-  const recentTypes = new Set((recent ?? []).map((r) => r.job_type).filter(Boolean));
+    .limit(JOB_GAP_POSTS);
   const recentJobs = new Set((recent ?? []).map((r) => r.job_card_id).filter(Boolean));
-  const pick =
-    photos.find((p) => !recentJobs.has(p.job_card_id) && !recentTypes.has(jobs.get(p.job_card_id)?.job_type)) ??
-    photos.find((p) => !recentJobs.has(p.job_card_id)) ??
-    photos[0]!;
+  const recentTypes = new Set(
+    (recent ?? [])
+      .filter((r) => r.status !== "skipped")
+      .slice(0, 3)
+      .map((r) => r.job_type)
+      .filter(Boolean),
+  );
+  const allowed = photos.filter((p) => !recentJobs.has(p.job_card_id));
+  if (!allowed.length) {
+    return {
+      tenant_id: tenantId,
+      skipped: `every unused marketing photo is from a job in the last ${JOB_GAP_POSTS} posts. Mark photos OK for marketing on other jobs`,
+    };
+  }
+  const pick = allowed.find((p) => !recentTypes.has(jobs.get(p.job_card_id)?.job_type)) ?? allowed[0]!;
   const pickedJob = jobs.get(pick.job_card_id);
 
   const photoUrl = `${SUPABASE_URL}/storage/v1/object/public/marketing/${pick.marketing_path}`;
@@ -175,13 +213,13 @@ async function draftForTenant(admin: SupabaseClient, s: Settings) {
   await admin.from("job_files").update({ used_in_post_id: post.id }).eq("id", pick.id);
 
   // --- 6. Publish or wait for review ---------------------------------------
-  if (s.auto_publish && draft.publishable && draft.concerns.length === 0) {
+  if (!opts.manual && s.auto_publish && draft.publishable && draft.concerns.length === 0) {
     await admin.from("gbp_posts").update({ status: "approved" }).eq("id", post.id);
     await publishPost(admin, post.id);
     return { tenant_id: tenantId, published: post.id };
   }
 
-  await notifyAdmins(admin, tenantId, post.id, draft.concerns.length);
+  if (!opts.manual) await notifyAdmins(admin, tenantId, post.id, draft.concerns.length);
   return { tenant_id: tenantId, drafted: post.id, concerns: draft.concerns };
 }
 

@@ -68,6 +68,28 @@ export default function GooglePostsPage() {
     },
   });
 
+  const queryClient = useQueryClient();
+  const writeNow = useMutation({
+    mutationFn: writeGooglePost,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
+  // Skipping a draft writes a new one straight away (from another job's
+  // photo). The skipped card stays up, marked "Writing another...", until
+  // the new draft is ready.
+  const skipAndWrite = useMutation({
+    mutationFn: async (postId: string) => {
+      const { error } = await supabase.from("gbp_posts").update({ status: "skipped" }).eq("id", postId);
+      if (error) throw error;
+      try {
+        await writeGooglePost();
+      } catch (e) {
+        throw new Error(`Skipped, but couldn't write another. ${getErrorMessage(e, "Something went wrong.")}`);
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
+  const pageError = writeNow.error ?? skipAndWrite.error;
+
   const drafts = (posts.data ?? []).filter((p) => p.status === "draft");
   const history = (posts.data ?? []).filter((p) => p.status !== "draft");
   const loadError = settings.error ?? posts.error;
@@ -131,9 +153,24 @@ export default function GooglePostsPage() {
                 ? "No photos are waiting to be used. Mark job photos OK for marketing on the job (hover a photo) or in the phone app (hold a photo)."
                 : `${readyPhotos.data} photo${readyPhotos.data === 1 ? "" : "s"} marked OK for marketing and not used yet.`}
           </p>
-          {posts.data && drafts.length === 0 ? <p style={body}>No drafts waiting. The next one is written on Monday, Wednesday or Friday morning.</p> : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <ThemedButton onClick={() => writeNow.mutate()} disabled={writeNow.isPending || !s} data-testid="write-now">
+              {writeNow.isPending ? "Writing... (about 30 seconds)" : "Write one now"}
+            </ThemedButton>
+            <span style={muted}>Uses a photo from a job that wasn't in the last 5 posts.</span>
+          </div>
+          {pageError ? <p style={{ color: "var(--jms-warning)", fontSize: "var(--jms-font-body)" }}>{getErrorMessage(pageError, "Couldn't write a post")}</p> : null}
+          {posts.data && drafts.length === 0 && !writeNow.isPending && !skipAndWrite.isPending ? (
+            <p style={body}>No drafts waiting. The next one is written on Monday, Wednesday or Friday morning, or press Write one now.</p>
+          ) : null}
           {drafts.map((p) => (
-            <DraftCard key={p.id} post={p} />
+            <DraftCard
+              key={p.id}
+              post={p}
+              onSkip={() => skipAndWrite.mutate(p.id)}
+              skipping={skipAndWrite.isPending && skipAndWrite.variables === p.id}
+              skipDisabled={skipAndWrite.isPending || writeNow.isPending}
+            />
           ))}
         </div>
       ) : null}
@@ -141,6 +178,16 @@ export default function GooglePostsPage() {
       {tab === "settings" && settings.data !== undefined ? <SettingsForm settings={settings.data} /> : null}
     </div>
   );
+}
+
+// Has gbp-draft write a draft now (for this admin's company). Throws with
+// the reason if there was nothing it could use.
+async function writeGooglePost(): Promise<void> {
+  const { data, error } = await supabase.functions.invoke("gbp-draft", { body: {} });
+  if (error) throw new Error(await functionErrorMessage(error, "Couldn't write a post"));
+  const result = (data as { results?: { drafted?: string; skipped?: string; error?: string }[] })?.results?.[0];
+  if (result?.error) throw new Error(result.error);
+  if (result?.skipped) throw new Error(`Nothing to post: ${result.skipped}.`);
 }
 
 function usePublish() {
@@ -154,21 +201,13 @@ function usePublish() {
   });
 }
 
-function DraftCard({ post }: { post: GbpPost }) {
-  const queryClient = useQueryClient();
+function DraftCard({ post, onSkip, skipping, skipDisabled }: { post: GbpPost; onSkip: () => void; skipping: boolean; skipDisabled: boolean }) {
   const [summary, setSummary] = useState(post.summary);
   useEffect(() => setSummary(post.summary), [post.summary]);
   const publish = usePublish();
-  const skip = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.from("gbp_posts").update({ status: "skipped" }).eq("id", post.id);
-      if (error) throw error;
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
-  });
   const tooLong = summary.length > MAX_CAPTION;
-  const busy = publish.isPending || skip.isPending;
-  const err = publish.error ?? skip.error;
+  const busy = publish.isPending || skipping;
+  const err = publish.error;
 
   return (
     <div className="grid gap-4 rounded p-4 md:grid-cols-[280px_1fr]" style={{ border: "1px solid var(--jms-border)", backgroundColor: "var(--jms-surface)" }} data-testid="draft-card">
@@ -234,11 +273,11 @@ function DraftCard({ post }: { post: GbpPost }) {
           <ThemedButton
             variant="secondary"
             onClick={() => {
-              if (window.confirm("Skip this post? The photo won't be suggested again.")) skip.mutate();
+              if (window.confirm("Skip this post and write another? This photo won't be suggested again, and the new one uses a photo from a different job.")) onSkip();
             }}
-            disabled={busy}
+            disabled={busy || skipDisabled}
           >
-            Skip
+            {skipping ? "Writing another..." : "Skip and write another"}
           </ThemedButton>
         </div>
       </div>

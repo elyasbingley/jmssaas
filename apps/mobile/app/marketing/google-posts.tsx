@@ -34,6 +34,16 @@ async function functionErrorMessage(error: unknown, fallback: string): Promise<s
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
+// Has gbp-draft write a draft now (for this admin's company). Throws with
+// the reason if there was nothing it could use.
+async function writeGooglePost(): Promise<void> {
+  const { data, error } = await supabase.functions.invoke("gbp-draft", { body: {} });
+  if (error) throw new Error(await functionErrorMessage(error, "Couldn't write a post"));
+  const result = (data as { results?: { drafted?: string; skipped?: string; error?: string }[] })?.results?.[0];
+  if (result?.error) throw new Error(result.error);
+  if (result?.skipped) throw new Error(`Nothing to post: ${result.skipped}.`);
+}
+
 function fmtWhen(iso: string | null) {
   return iso ? new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
 }
@@ -52,6 +62,19 @@ export default function GooglePostsScreen() {
     return data as GbpPost[];
   }, [isOnline, isAdmin]);
   useRefetchOnFocus(refetch);
+
+  const [writing, setWriting] = useState(false);
+  const writeNow = async () => {
+    setWriting(true);
+    try {
+      await writeGooglePost();
+    } catch (e) {
+      Alert.alert("Couldn't write a post", getErrorMessage(e, "Something went wrong."));
+    } finally {
+      setWriting(false);
+      refetch();
+    }
+  };
 
   const drafts = (posts ?? []).filter((p) => p.status === "draft");
   const history = (posts ?? []).filter((p) => p.status !== "draft").slice(0, 10);
@@ -77,6 +100,9 @@ export default function GooglePostsScreen() {
                 Drafts written from job photos marked OK for marketing. Approve one (with any changes) and it goes to your Google profile.
               </Text>
               {error ? <Text style={styles.error}>{error}</Text> : null}
+              <View style={{ marginBottom: 12 }}>
+                <ThemedButton label={writing ? "Writing... (about 30 seconds)" : "Write one now"} onPress={() => void writeNow()} disabled={writing} />
+              </View>
               <Text style={styles.section}>Drafts{drafts.length ? ` (${drafts.length})` : ""}</Text>
               {!loading && drafts.length === 0 ? <Text style={styles.muted}>No drafts waiting.</Text> : null}
               {drafts.map((p) => (
@@ -118,18 +144,32 @@ function DraftCard({ post, onDone }: { post: GbpPost; onDone: () => void }) {
       onDone();
     }
   };
+  // Skipping writes a new draft straight away, from another job's photo.
+  const [skipping, setSkipping] = useState(false);
   const skip = () =>
-    Alert.alert("Skip this post?", "The photo won't be suggested again.", [
+    Alert.alert("Skip and write another?", "This photo won't be suggested again. The new post uses a photo from a different job.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Skip",
         style: "destructive",
         onPress: async () => {
           setBusy(true);
-          const { error } = await supabase.from("gbp_posts").update({ status: "skipped" }).eq("id", post.id);
-          setBusy(false);
-          if (error) Alert.alert("Couldn't skip it", error.message);
-          onDone();
+          setSkipping(true);
+          try {
+            const { error } = await supabase.from("gbp_posts").update({ status: "skipped" }).eq("id", post.id);
+            if (error) throw error;
+            try {
+              await writeGooglePost();
+            } catch (e) {
+              Alert.alert("Skipped, but couldn't write another", getErrorMessage(e, "Something went wrong."));
+            }
+          } catch (e) {
+            Alert.alert("Couldn't skip it", getErrorMessage(e, "Something went wrong."));
+          } finally {
+            setBusy(false);
+            setSkipping(false);
+            onDone();
+          }
         },
       },
     ]);
@@ -159,7 +199,7 @@ function DraftCard({ post, onDone }: { post: GbpPost; onDone: () => void }) {
           <ThemedButton label={busy ? "Working..." : post.concerns.length ? "Approve anyway" : "Approve and post"} onPress={approve} disabled={busy || tooLong || !summary.trim()} />
         </View>
         <View style={{ flex: 1 }}>
-          <ThemedButton label="Skip" variant="secondary" onPress={skip} disabled={busy} />
+          <ThemedButton label={skipping ? "Writing another..." : "Skip"} variant="secondary" onPress={skip} disabled={busy} />
         </View>
       </View>
     </View>
