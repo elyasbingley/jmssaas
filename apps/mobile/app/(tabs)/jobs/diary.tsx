@@ -10,6 +10,7 @@ import { Panel } from "../../../components/theme/Panel";
 import { ThemedButton } from "../../../components/theme/ThemedButton";
 import { ThemedFormField } from "../../../components/theme/ThemedFormField";
 import { ThemedPhotoAttachments } from "../../../components/theme/ThemedPhotoAttachments";
+import { SnapSupplierBill } from "../../../components/SnapSupplierBill";
 import { addJobPhoto } from "../../../lib/powersync";
 import { useAuth } from "../../../lib/auth-context";
 import { useIsOnline } from "../../../lib/connectivity";
@@ -185,6 +186,12 @@ export default function JobDiaryScreen() {
             </View>
           ) : null}
         </Panel>
+
+        {jobCardId ? (
+          <Panel title="Supplier bill">
+            <SnapSupplierBill jobCardId={jobCardId} />
+          </Panel>
+        ) : null}
 
         <Panel title="Notes">
           <ThemedFormField

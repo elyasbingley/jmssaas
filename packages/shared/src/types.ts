@@ -2672,7 +2672,7 @@ export interface RecurringJobsNotificationData {
   count: number;
 }
 
-export type NotificationType = "channel_message" | "inbox_message" | "quote_accepted" | "quote_viewed" | "invoice_accepted" | "lead_signup" | "recurring_jobs" | "gbp_draft" | "blog_draft" | "compliance_expiry";
+export type NotificationType = "channel_message" | "inbox_message" | "quote_accepted" | "quote_viewed" | "invoice_accepted" | "lead_signup" | "recurring_jobs" | "gbp_draft" | "blog_draft" | "compliance_expiry" | "supplier_bill";
 
 // Per-type `data` shape - a union keyed by `type` so the app can route a
 // tap without a runtime shape-guess. Add a member here alongside each new
@@ -2727,7 +2727,9 @@ export type Notification =
   // A new website blog post draft is waiting for review (blog-draft).
   | (NotificationBase & { type: "blog_draft"; data: GbpDraftNotificationData })
   // A compliance document is 60/30/7 days from expiry, or has expired.
-  | (NotificationBase & { type: "compliance_expiry"; data: ComplianceExpiryNotificationData });
+  | (NotificationBase & { type: "compliance_expiry"; data: ComplianceExpiryNotificationData })
+  // A supplier bill came in from the phone or by email (supplier-bill-read).
+  | (NotificationBase & { type: "supplier_bill"; data: { bill_id: string } });
 
 export interface ComplianceExpiryNotificationData {
   document_id: string;

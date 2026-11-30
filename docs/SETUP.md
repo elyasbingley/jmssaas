@@ -12756,3 +12756,19 @@ The full setup is in `COMPLIANCE.md` at the repo root:
 - the `compliance-send` and `process-follow-ups` functions;
 - the PowerSync sync rules;
 - the phone update.
+
+## 112. Suppliers, price lists and supplier bills
+
+**Price Book → Suppliers & price lists:** upload each supplier's price list
+(CSV, Excel or PDF). Link price book items to their products, and later
+uploads update those costs, with markup kept. **More → Supplier Bills:**
+bills uploaded, snapped on the phone on a job, emailed to
+`<inbox address>-bills@`, or typed in. Claude reads them, lines are costed
+to jobs (actual material cost in Job Costing), and approved bills can be
+sent to Xero.
+
+The full setup is in `SUPPLIERS_AND_BILLS.md` at the repo root:
+- the migration `20261204000100_suppliers_and_bills.sql`;
+- four functions;
+- the Xero settings and the optional attachments permission;
+- the phone update.

@@ -100,6 +100,8 @@ export default function SettingsPage() {
   const [bankBsb, setBankBsb] = useState("");
   const [defaultDepositPercent, setDefaultDepositPercent] = useState("");
   const [xeroSalesAccountCode, setXeroSalesAccountCode] = useState("");
+  const [xeroPurchasesAccountCode, setXeroPurchasesAccountCode] = useState("300");
+  const [xeroBillStatus, setXeroBillStatus] = useState<"DRAFT" | "SUBMITTED" | "AUTHORISED">("DRAFT");
   const [categoryColors, setCategoryColors] = useState<CalendarCategoryColors>(DEFAULT_CALENDAR_CATEGORY_COLORS);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -140,6 +142,8 @@ export default function SettingsPage() {
       setBankBsb(tenant.bank_bsb ?? "");
       setDefaultDepositPercent(tenant.default_deposit_percent ? String(Number(tenant.default_deposit_percent)) : "");
       setXeroSalesAccountCode(tenant.xero_sales_account_code ?? "200");
+      setXeroPurchasesAccountCode((tenant as { xero_purchases_account_code?: string }).xero_purchases_account_code ?? "300");
+      setXeroBillStatus(((tenant as { xero_bill_status?: string }).xero_bill_status as "DRAFT" | "SUBMITTED" | "AUTHORISED") ?? "DRAFT");
       setCategoryColors(tenant.calendar_category_colors ?? DEFAULT_CALENDAR_CATEGORY_COLORS);
     }
   }, [tenant]);
@@ -528,6 +532,9 @@ export default function SettingsPage() {
           bank_account_number: result.data.bank_account_number || null,
           bank_bsb: result.data.bank_bsb || null,
           xero_sales_account_code: result.data.xero_sales_account_code || "200",
+          // Supplier bills (Bills > Send to Xero)
+          xero_purchases_account_code: xeroPurchasesAccountCode.trim() || "300",
+          xero_bill_status: xeroBillStatus,
           default_deposit_percent: result.data.default_deposit_percent,
           calendar_category_colors: categoryColors,
         })
@@ -998,6 +1005,31 @@ export default function SettingsPage() {
             The chart-of-accounts code invoice line items post against in Xero (Save changes above to update this). "200" is Xero's
             default "Sales" code - check Xero's Chart of Accounts if yours differs.
           </p>
+          <ThemedFormField
+            label="Xero account for supplier bills"
+            value={xeroPurchasesAccountCode}
+            onChange={(e) => setXeroPurchasesAccountCode(e.target.value)}
+            placeholder="300"
+          />
+          <div className="-mt-2 mb-4">
+            <label className="mb-1 block uppercase tracking-wide" style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-label)" }} htmlFor="xero-bill-status">
+              Supplier bills arrive in Xero as
+            </label>
+            <select
+              id="xero-bill-status"
+              value={xeroBillStatus}
+              onChange={(e) => setXeroBillStatus(e.target.value as "DRAFT" | "SUBMITTED" | "AUTHORISED")}
+              className="w-full rounded border px-3 py-2"
+              style={{ backgroundColor: "var(--jms-bg)", borderColor: "var(--jms-border)", color: "var(--jms-text)", fontSize: "var(--jms-font-body)" }}
+            >
+              <option value="DRAFT">Draft (check them in Xero)</option>
+              <option value="SUBMITTED">Awaiting approval</option>
+              <option value="AUTHORISED">Awaiting payment (approved)</option>
+            </select>
+            <p className="mt-1" style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-label)" }}>
+              Bills go to account 300 (Xero's "Purchases") unless a supplier has its own (Price Book &gt; Suppliers). Save changes above to update these.
+            </p>
+          </div>
           {tenant && profile ? (
             <XeroSyncSettings
               tenantId={profile.tenant_id}

@@ -20,6 +20,8 @@ export const MODULES = {
   quotes: { to: "/quotes", label: "Quotes", icon: "📝", blurb: "Quotes and approvals" },
   invoices: { to: "/invoices", label: "Invoices", icon: "💲", blurb: "Invoices and payments" },
   priceBook: { to: "/price-book", label: "Price Book", icon: "📦", blurb: "Items and services you sell" },
+  suppliers: { to: "/price-book/suppliers", label: "Suppliers", icon: "🏭", blurb: "Suppliers and their price lists" },
+  bills: { to: "/bills", label: "Supplier Bills", icon: "🧾", blurb: "Bills to check, cost to jobs and send to Xero" },
   assets: { to: "/assets", label: "Assets", icon: "🚿", blurb: "Installed assets, services and warranties" },
   followUps: { to: "/follow-ups", label: "Follow-ups", icon: "🔁", blurb: "Automatic follow-up texts" },
   membership: { to: "/membership", label: "Membership", icon: "🎟️", blurb: "Member plans and benefits" },
@@ -56,7 +58,7 @@ export const MODULE_GROUPS: { heading: string; modules: AppModule[] }[] = [
   { heading: "Work", modules: [MODULES.jobs, MODULES.dispatch, MODULES.calendar, MODULES.tasks, MODULES.timesheets, MODULES.reports, MODULES.subcontractors] },
   {
     heading: "Clients & sales",
-    modules: [MODULES.clients, MODULES.quotes, MODULES.invoices, MODULES.priceBook, MODULES.assets, MODULES.followUps, MODULES.membership, MODULES.googleReviews, MODULES.googlePosts, MODULES.blogPosts, MODULES.referrals, MODULES.realEstate],
+    modules: [MODULES.clients, MODULES.quotes, MODULES.invoices, MODULES.bills, MODULES.priceBook, MODULES.suppliers, MODULES.assets, MODULES.followUps, MODULES.membership, MODULES.googleReviews, MODULES.googlePosts, MODULES.blogPosts, MODULES.referrals, MODULES.realEstate],
   },
   { heading: "Messages", modules: [MODULES.channels, MODULES.inbox, MODULES.smsBroadcast, MODULES.whatsappBroadcast] },
   { heading: "Business", modules: [MODULES.analytics, MODULES.jobCosting, MODULES.inventory, MODULES.team, MODULES.compliance, MODULES.knowledge, MODULES.notes, MODULES.settings] },

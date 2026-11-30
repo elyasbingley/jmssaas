@@ -26,3 +26,4 @@ export * from "./assets";
 export * from "./recurring";
 export * from "./invoicing";
 export * from "./compliance";
+export * from "./suppliers";

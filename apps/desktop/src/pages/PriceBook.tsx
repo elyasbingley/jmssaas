@@ -158,6 +158,14 @@ export default function PriceBookPage() {
               Reorder
             </ThemedButton>
           ) : null}
+          <Link
+            to="/price-book/suppliers"
+            className="rounded px-3 py-1.5 font-semibold uppercase tracking-wide"
+            style={{ border: "1px solid var(--jms-accent)", color: "var(--jms-accent)", fontSize: "var(--jms-font-label)" }}
+            data-testid="suppliers-link"
+          >
+            🏭 Suppliers & price lists
+          </Link>
           <ThemedButton onClick={() => setModalOpen(true)}>+ New category</ThemedButton>
         </div>
       </div>

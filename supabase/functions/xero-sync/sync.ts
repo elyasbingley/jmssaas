@@ -10,6 +10,8 @@
 // are never refreshed twice at once and nothing is pushed twice.
 
 // deno-lint-ignore-file no-explicit-any
+import { refreshBills } from "./bills.ts";
+
 type Admin = any;
 
 const XERO_CLIENT_ID = Deno.env.get("XERO_CLIENT_ID") ?? "";
@@ -73,6 +75,7 @@ export interface SweepResult {
   paymentsRemoved: number;
   invoicesSettled: number;
   invoicesVoided: number;
+  billsPaid?: number;
   error?: string;
 }
 
@@ -535,6 +538,8 @@ export async function sweep(admin: Admin, tenantId: string, opts: { force?: bool
         ? new Date(connection.last_pulled_at)
         : new Date(Date.now() - FIRST_PULL_DAYS * 24 * 60 * 60 * 1000);
       await pull(ctx, since.toISOString().slice(0, 19), result);
+      // Supplier bills sent from JMS: has Xero paid (or voided) them?
+      result.billsPaid = await refreshBills(ctx);
       // A couple of minutes' overlap: anything changed in Xero while this
       // ran is read again next time (imports are idempotent).
       finish.last_pulled_at = new Date(startedAt.getTime() - 2 * 60 * 1000).toISOString();

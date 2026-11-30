@@ -14,6 +14,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { listAccounts, sweep } from "./sync.ts";
+import { pushBill } from "./bills.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -43,7 +44,7 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get("Authorization") ?? "";
   if (!authHeader.startsWith("Bearer ")) return json({ error: "unauthorized" }, 401);
 
-  let body: { action?: string; invoice_id?: string; tenant_id?: string };
+  let body: { action?: string; invoice_id?: string; tenant_id?: string; bill_id?: string };
   try {
     body = await req.json();
   } catch {
@@ -75,6 +76,21 @@ Deno.serve(async (req: Request) => {
     if (profile.role !== "admin") return json({ error: "forbidden" }, 403);
     const result = await listAccounts(admin, tenantId);
     return "error" in result ? json(result, 400) : json(result);
+  }
+
+  // A supplier bill (Bills > Send to Xero).
+  if (body.action === "push_bill") {
+    if (profile.role !== "admin") return json({ error: "forbidden" }, 403);
+    if (!body.bill_id) return json({ error: "bad_request" }, 400);
+    const result = await pushBill(admin, tenantId, body.bill_id);
+    if ("error" in result) return json({ error: result.error }, 400);
+    return json({
+      ok: true,
+      xero_bill_id: result.xeroBillId,
+      status: result.status,
+      attachment_error: result.attachmentError,
+      xero_view_url: `https://go.xero.com/AccountsPayable/View.aspx?InvoiceID=${result.xeroBillId}`,
+    });
   }
 
   if (body.action === "sync_now") {

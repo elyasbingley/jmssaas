@@ -100,6 +100,17 @@ async function fetchItem(id: string): Promise<PriceBookItem> {
   return data as PriceBookItem;
 }
 
+// Material lines are saved by replacing them, and the form's schema drops
+// columns it doesn't know - so a line's link to a supplier's price list
+// (Price Book > Suppliers) is carried across from the form's own rows, which
+// are in the same order.
+function keepSupplierLinks<T extends object>(parsed: T[], raw: unknown[] | undefined): T[] {
+  return parsed.map((m, i) => {
+    const r = raw?.[i] as { supplier_item_id?: string | null; supplier_qty?: number | null } | undefined;
+    return r?.supplier_item_id ? { ...m, supplier_item_id: r.supplier_item_id, supplier_qty: r.supplier_qty ?? 1 } : m;
+  });
+}
+
 async function fetchItemCrew(itemId: string): Promise<PriceBookItemCrew[]> {
   const { data, error } = await supabase.from("price_book_item_crew").select("*").eq("price_book_item_id", itemId).order("sort_order");
   if (error) throw error;
@@ -261,7 +272,7 @@ function PriceBookItemForm({
       if (materials.length > 0) {
         const { error: materialsError } = await supabase
           .from("price_book_item_materials")
-          .insert(materials.map((m, i) => ({ ...m, tenant_id: profile.tenant_id, price_book_item_id: id, sort_order: m.sort_order ?? i })));
+          .insert(keepSupplierLinks(materials, pricing.materials).map((m, i) => ({ ...m, tenant_id: profile.tenant_id, price_book_item_id: id, sort_order: m.sort_order ?? i })));
         if (materialsError) throw materialsError;
       }
     },
@@ -406,7 +417,7 @@ function PriceBookItemForm({
       if (materials.length > 0) {
         const { error: materialsError } = await supabase
           .from("price_book_item_variation_materials")
-          .insert(materials.map((m, i) => ({ ...m, tenant_id: profile.tenant_id, price_book_item_variation_id: variationId, sort_order: m.sort_order ?? i })));
+          .insert(keepSupplierLinks(materials, variationPricing.materials).map((m, i) => ({ ...m, tenant_id: profile.tenant_id, price_book_item_variation_id: variationId, sort_order: m.sort_order ?? i })));
         if (materialsError) throw materialsError;
       }
     },

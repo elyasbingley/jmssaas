@@ -35,6 +35,8 @@ function linkFor(n: Notification): string | null {
       return "/marketing/blog-posts";
     case "compliance_expiry":
       return "/compliance";
+    case "supplier_bill":
+      return d.bill_id ? `/bills/${d.bill_id}` : "/bills";
     default:
       return null;
   }
@@ -51,6 +53,7 @@ const ICONS: Record<string, string> = {
   gbp_draft: "📣",
   blog_draft: "📝",
   compliance_expiry: "🛡️",
+  supplier_bill: "🧾",
 };
 
 function ago(iso: string): string {

@@ -63,6 +63,10 @@ import { ActivityTimesheetPage, AllTimesheetsPage, MyTimesheetPage, WeeklyTimesh
 import TasksPage from "./pages/Tasks";
 import GooglePostsPage from "./pages/GooglePosts";
 import CompliancePage from "./pages/Compliance";
+import SuppliersPage from "./pages/suppliers/SuppliersPage";
+import SupplierDetailPage from "./pages/suppliers/SupplierDetail";
+import BillsPage from "./pages/bills/BillsPage";
+import BillDetailPage from "./pages/bills/BillDetail";
 import BlogPostsPage from "./pages/BlogPosts";
 import TaskDetailPage from "./pages/TaskDetail";
 import RealEstatePage from "./pages/RealEstate";
@@ -150,6 +154,10 @@ export default function App() {
                 <Route path="/price-book" element={<PriceBookPage />} />
                 <Route path="/price-book/categories/:id" element={<PriceBookCategoryPage />} />
                 <Route path="/price-book/items/:id" element={<PriceBookItemPage />} />
+                <Route path="/price-book/suppliers" element={<SuppliersPage />} />
+                <Route path="/price-book/suppliers/:id" element={<SupplierDetailPage />} />
+                <Route path="/bills" element={<BillsPage />} />
+                <Route path="/bills/:id" element={<BillDetailPage />} />
                 <Route path="/job-costing" element={<JobCostingPage />} />
                 <Route path="/analytics" element={<AnalyticsLayout />}>
                   <Route index element={<AnalyticsDashboardPage />} />

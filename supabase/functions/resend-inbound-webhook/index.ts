@@ -78,6 +78,54 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
+// Each PDF or photo on a bills email becomes a supplier bill (status
+// "reading"), stored at <tenant>/bill-<id>/ and handed to supplier-bill-read.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function receiveBills(admin: any, tenantId: string, email: ParsedInboundEmail, full: FullReceivedEmail | null): Promise<Record<string, unknown>> {
+  const billIds: string[] = [];
+  for (const attachment of email.attachments) {
+    const name = attachment.filename || "bill";
+    const type = (attachment.contentType || "").toLowerCase();
+    const isPdf = type === "application/pdf" || /\.pdf$/i.test(name);
+    const isPhoto = /^image\/(jpeg|jpg|png|webp|gif)$/.test(type);
+    if (!isPdf && !isPhoto) continue; // logos, signatures in other formats, .ics...
+    const content = full?.attachmentContentById[attachment.id];
+    if (!content) {
+      console.warn("[resend-inbound-webhook] bills: no content for attachment", name);
+      continue;
+    }
+    const bytes = base64ToBytes(content);
+    if (isPhoto && bytes.byteLength < 30_000) continue; // a logo or signature image, not a bill
+    const mime = isPdf ? "application/pdf" : type.replace("image/jpg", "image/jpeg");
+    const { data: bill, error } = await admin
+      .from("supplier_bills")
+      .insert({ tenant_id: tenantId, status: "reading", source: "email", from_email: email.fromEmail, file_name: name.slice(0, 120), mime_type: mime, notes: email.subject ? `Email: ${email.subject}`.slice(0, 300) : null })
+      .select("id")
+      .single();
+    if (error) {
+      console.error("[resend-inbound-webhook] bills: insert failed", error);
+      continue;
+    }
+    const path = `${tenantId}/bill-${bill.id}/${crypto.randomUUID()}.${isPdf ? "pdf" : mime.split("/")[1]!.replace("jpeg", "jpg")}`;
+    const { error: upErr } = await admin.storage.from("job-files").upload(path, bytes, { contentType: mime });
+    if (upErr) {
+      console.error("[resend-inbound-webhook] bills: upload failed", upErr);
+      await admin.from("supplier_bills").update({ status: "needs_review", read_error: "The attachment couldn't be saved." }).eq("id", bill.id);
+      continue;
+    }
+    await admin.from("supplier_bills").update({ storage_path: path }).eq("id", bill.id);
+    billIds.push(bill.id);
+    // Fire-and-forget, like the Inbox's AI parse: the bill is safely stored.
+    fetch(`${SUPABASE_URL}/functions/v1/supplier-bill-read`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+      body: JSON.stringify({ bill_id: bill.id }),
+    }).catch((e) => console.error("[resend-inbound-webhook] bills: read failed to start", e));
+  }
+  if (!billIds.length) console.warn("[resend-inbound-webhook] bills email with no PDF or photo", email.fromEmail, email.subject);
+  return { ok: true, bills: billIds };
+}
+
 async function verifySvixSignature(rawBody: string, headers: Headers): Promise<boolean> {
   if (!RESEND_INBOUND_WEBHOOK_SECRET) return false;
   const svixId = headers.get("svix-id");
@@ -294,6 +342,20 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   const localPart = email.toEmail.split("@")[0]?.toLowerCase();
+
+  // Supplier bills: <inbox address>-bills@ (e.g. bingley-bills@...). Each
+  // PDF or photo attached becomes a bill to check in JMS (Bills), read by
+  // supplier-bill-read. An exact Inbox address always wins, so a company
+  // whose own address ends in "-bills" still gets its normal Inbox.
+  if (localPart?.endsWith("-bills")) {
+    const { data: exact } = await admin.from("tenants").select("id").eq("inbox_local_part", localPart).maybeSingle();
+    if (!exact) {
+      const { data: billTenant } = await admin.from("tenants").select("id").eq("inbox_local_part", localPart.slice(0, -"-bills".length)).maybeSingle();
+      if (!billTenant) return json({ ok: true, skipped: "unknown_recipient" });
+      return json(await receiveBills(admin, billTenant.id, email, full));
+    }
+  }
+
   const { data: tenant, error: tenantError } = await admin
     .from("tenants")
     .select("id")

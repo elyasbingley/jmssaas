@@ -66,6 +66,7 @@ import { ThemedFormField, ThemedTextAreaField } from "../components/theme/Themed
 import { ThemedButton } from "../components/theme/ThemedButton";
 import { DeleteJobButton } from "../components/DeleteJobButton";
 import { ThemedPanel } from "../components/theme/ThemedPanel";
+import { JobSupplierBills } from "../components/JobSupplierBills";
 import { ThemedBadge } from "../components/theme/ThemedBadge";
 import { CommunicationLog } from "../components/CommunicationLog";
 import { EmailComposeModal, type EmailTemplateOption } from "../components/EmailComposeModal";
@@ -1608,6 +1609,9 @@ export default function JobDetailPage() {
             </div>
           )}
         </ThemedPanel>
+      </div>
+      <div className="mb-6">
+        <JobSupplierBills jobId={job.id} />
       </div>
 
       <h2 className="mb-2 font-bold uppercase tracking-wide" style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-label)" }}>

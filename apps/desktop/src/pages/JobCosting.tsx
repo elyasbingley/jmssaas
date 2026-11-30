@@ -62,6 +62,19 @@ async function fetchInvoices(): Promise<InvoiceRow[]> {
   if (error) throw error;
   return data as InvoiceRow[];
 }
+// Supplier bill lines costed to jobs (Bills): when a job has approved
+// bills, its material cost is what was actually spent, not the quote's
+// estimate.
+async function fetchBillLines(): Promise<{ job_card_id: string; line_total_cents: number }[]> {
+  const { data, error } = await supabase
+    .from("supplier_bill_lines")
+    .select("job_card_id, line_total_cents, supplier_bills!inner(status)")
+    .not("job_card_id", "is", null)
+    .eq("supplier_bills.status", "approved");
+  if (error) throw error;
+  return (data ?? []) as unknown as { job_card_id: string; line_total_cents: number }[];
+}
+
 async function fetchQuoteLineItems(quoteIds: string[]): Promise<QuoteLineItem[]> {
   if (quoteIds.length === 0) return [];
   const { data, error } = await supabase.from("quote_line_items").select("*").in("quote_id", quoteIds).eq("in_quote_total", true);
@@ -131,6 +144,7 @@ interface JobCostingRow {
   docs: { id: string; type: "quote" | "invoice"; number: string; status: string; total_cents: number }[];
   labourCents: number;
   materialCents: number;
+  materialsFromBills: boolean;
   subcontractorCents: number;
   chargedCents: number;
   marginCents: number;
@@ -157,6 +171,7 @@ export default function JobCostingPage() {
     queryFn: () => fetchInvoiceLineItems(invoiceIds),
     enabled: !!invoices,
   });
+  const { data: billLines } = useQuery({ queryKey: ["job-costing-bill-lines"], queryFn: fetchBillLines });
   const { data: costOfOpsSettings } = useQuery({ queryKey: ["job-costing-cost-of-ops-settings"], queryFn: fetchCostOfOpsSettings });
   const { data: labourCostEntries } = useQuery({ queryKey: ["job-costing-labour-cost-entries"], queryFn: fetchLabourCostEntries });
 
@@ -206,6 +221,8 @@ export default function JobCostingPage() {
     )
       return [];
 
+    const billedByJob = new Map<string, number>();
+    for (const l of billLines ?? []) billedByJob.set(l.job_card_id, (billedByJob.get(l.job_card_id) ?? 0) + Number(l.line_total_cents));
     const quoteCrewByItem = groupById(quoteLineItemCrew, (r) => r.quote_line_item_id);
     const quoteMaterialsByItem = groupById(quoteLineItemMaterials, (r) => r.quote_line_item_id);
     const invoiceCrewByItem = groupById(invoiceLineItemCrew, (r) => r.invoice_line_item_id);
@@ -240,7 +257,8 @@ export default function JobCostingPage() {
     for (const job of jobCards) {
       const jobQuotes = quotesByJob.get(job.id) ?? [];
       const jobInvoices = invoicesByJob.get(job.id) ?? [];
-      if (jobQuotes.length === 0 && jobInvoices.length === 0) continue;
+      const billedMaterials = billedByJob.get(job.id);
+      if (jobQuotes.length === 0 && jobInvoices.length === 0 && billedMaterials === undefined) continue;
 
       // docs is the full document history for this job (every quote and
       // invoice, regardless of status) - used for the row's document list
@@ -272,7 +290,8 @@ export default function JobCostingPage() {
       ];
 
       const labourCents = allLineItems.reduce((sum, item) => sum + lineItemLabourCostCents(item, trueLabourRateCents), 0);
-      const materialCents = allLineItems.reduce((sum, item) => sum + lineItemMaterialCostCents(item), 0);
+      const materialsFromBills = billedMaterials !== undefined;
+      const materialCents = materialsFromBills ? billedMaterials : allLineItems.reduce((sum, item) => sum + lineItemMaterialCostCents(item), 0);
       const subcontractorCents = allLineItems.reduce((sum, item) => sum + lineItemSubcontractorCostCents(item), 0);
       // GST-inclusive - what was actually billed, shown in the Charged
       // column. Margin is computed separately below from the GST-exclusive
@@ -285,7 +304,7 @@ export default function JobCostingPage() {
       const marginCents = chargedExGstCents - (labourCents + materialCents + subcontractorCents);
       const marginPercent = chargedExGstCents > 0 ? (marginCents / chargedExGstCents) * 100 : 0;
 
-      result.push({ job, docs, labourCents, materialCents, subcontractorCents, chargedCents, marginCents, marginPercent });
+      result.push({ job, docs, labourCents, materialCents, materialsFromBills, subcontractorCents, chargedCents, marginCents, marginPercent });
     }
     return result;
   }, [
@@ -299,6 +318,7 @@ export default function JobCostingPage() {
     invoiceLineItemCrew,
     invoiceLineItemMaterials,
     trueLabourRateCents,
+    billLines,
   ]);
 
   const filteredRows = rows.filter((r) => {
@@ -351,7 +371,8 @@ export default function JobCostingPage() {
           Job Costing
         </h1>
         <p style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-label)" }}>
-          Labour + material + subcontractor cost vs. total charged, across every job with a linked quote or invoice.
+          Labour + material + subcontractor cost vs. total charged, across every job with a linked quote or invoice. Material cost marked{" "}
+          <span style={{ color: "var(--jms-accent)" }}>●</span> is from approved supplier bills (actual spend); the rest is the quote's estimate.
         </p>
       </div>
 
@@ -429,6 +450,11 @@ export default function JobCostingPage() {
                   </td>
                   <td className="px-4 py-3 text-right" style={{ color: "var(--jms-text)" }}>
                     {formatCentsAsAud(row.materialCents)}
+                    {row.materialsFromBills ? (
+                      <span className="ml-1" title="From supplier bills (what was actually spent)" style={{ color: "var(--jms-accent)" }}>
+                        ●
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3 text-right" style={{ color: "var(--jms-text)" }}>
                     {formatCentsAsAud(row.subcontractorCents)}
