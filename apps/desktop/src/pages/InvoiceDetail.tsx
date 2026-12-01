@@ -172,7 +172,7 @@ export default function InvoiceDetailPage() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({ queryKey: ["invoice", id], queryFn: () => fetchInvoice(id!), enabled: !!id });
+  const { data, isLoading, refetch } = useQuery({ queryKey: ["invoice", id], queryFn: () => fetchInvoice(id!), enabled: !!id });
   const { data: tenant } = useQuery({
     queryKey: ["tenant", profile?.tenant_id],
     queryFn: () => fetchTenant(profile!.tenant_id),
@@ -276,6 +276,24 @@ export default function InvoiceDetailPage() {
     onError: (e) => setSaveError(getErrorMessage(e, "Failed to save")),
   });
 
+  // Export PDF, Send by email/SMS and the approval link all use the saved
+  // invoice, so any unsaved edits on screen (a changed quantity, say) are
+  // saved first. Returns the invoice as it now stands in the database.
+  const saveEditsFirst = async () => {
+    if (!data) throw new Error("The invoice hasn't loaded yet");
+    const unsaved =
+      !isLocked &&
+      (JSON.stringify(lineItems) !== JSON.stringify(data.items) ||
+        notes !== (data.invoice.notes ?? "") ||
+        finePrintText !== (data.invoice.fine_print_text ?? "") ||
+        dueDate !== (data.invoice.due_date ?? ""));
+    if (!unsaved) return data;
+    await save.mutateAsync();
+    const fresh = await refetch();
+    if (!fresh.data) throw new Error("Saved your changes, but couldn't reload the invoice. Try again.");
+    return fresh.data;
+  };
+
   const generateLink = useMutation({
     mutationFn: async () => {
       if (agencyComplianceError) throw new Error(agencyComplianceError);
@@ -283,6 +301,8 @@ export default function InvoiceDetailPage() {
       if (!approvalPageUrl) {
         throw new Error("Approval page URL not configured - set VITE_APPROVAL_PAGE_URL in .env (see docs/SETUP.md)");
       }
+      // The client sees the saved invoice, so save edits first.
+      await saveEditsFirst();
       const { data: token, error } = await supabase.rpc("generate_invoice_approval_link", { p_invoice_id: id });
       if (error) throw error;
       const url = `${approvalPageUrl}?type=invoice&token=${token}`;
@@ -321,6 +341,8 @@ export default function InvoiceDetailPage() {
     setOpeningEmail(true);
     setSendEmailError(null);
     try {
+      // The email quotes the total and attaches the PDF, so save edits first.
+      const current = await saveEditsFirst();
       const { data: rule } = await supabase
         .from("communication_rules")
         .select("*")
@@ -361,15 +383,15 @@ export default function InvoiceDetailPage() {
           google_review_link: tenant.google_review_link,
         },
         client: {
-          name: data.invoice.clients?.name ?? "",
-          first_name: data.invoice.clients?.first_name ?? null,
-          phone: data.invoice.clients?.phone ?? null,
-          email: data.invoice.clients?.email ?? null,
+          name: current.invoice.clients?.name ?? "",
+          first_name: current.invoice.clients?.first_name ?? null,
+          phone: current.invoice.clients?.phone ?? null,
+          email: current.invoice.clients?.email ?? null,
         },
         invoice: {
-          invoice_number: data.invoice.invoice_number,
-          total_cents: data.invoice.total_cents,
-          due_date: data.invoice.due_date,
+          invoice_number: current.invoice.invoice_number,
+          total_cents: current.invoice.total_cents,
+          due_date: current.invoice.due_date,
           payment_link: approvalLink,
         },
       };
@@ -385,14 +407,14 @@ export default function InvoiceDetailPage() {
             ? {
                 ownerLandlordName: property?.owner_landlord_name ?? null,
                 agencyName: agency.name,
-                billToLandlord: data.invoice.bill_to_landlord,
+                billToLandlord: current.invoice.bill_to_landlord,
                 ownerLandlordPhone: property?.owner_landlord_phone ?? null,
                 ownerLandlordEmail: property?.owner_landlord_email ?? null,
               }
             : undefined;
-        const pdfBlob = await buildInvoicePdfBytes({ tenant, invoice: data.invoice, client: data.invoice.clients, lineItems: data.items, agencyBilling, site: currentSite, installedAssets: await fetchInstalledAssetsForJob(data.invoice.job_card_id) });
+        const pdfBlob = await buildInvoicePdfBytes({ tenant, invoice: current.invoice, client: data.invoice.clients, lineItems: current.items, agencyBilling, site: currentSite, installedAssets: await fetchInstalledAssetsForJob(current.invoice.job_card_id) });
         const pdfDataUrl = await blobToDataUrl(pdfBlob);
-        setEmailDefaultAttachments([{ filename: `Invoice ${data.invoice.invoice_number}.pdf`, content: pdfDataUrl }]);
+        setEmailDefaultAttachments([{ filename: `Invoice ${current.invoice.invoice_number}.pdf`, content: pdfDataUrl }]);
       } catch {
         setEmailDefaultAttachments([]);
       }
@@ -452,6 +474,8 @@ export default function InvoiceDetailPage() {
     }
     setOpeningSms(true);
     try {
+      // The text quotes the total and links to the saved invoice, so save edits first.
+      const current = await saveEditsFirst();
       const approvalPageUrl = import.meta.env.VITE_APPROVAL_PAGE_URL;
       let approvalLink: string | null = null;
       if (approvalPageUrl) {
@@ -469,15 +493,15 @@ export default function InvoiceDetailPage() {
           google_review_link: tenant.google_review_link,
         },
         client: {
-          name: data.invoice.clients?.name ?? "",
-          first_name: data.invoice.clients?.first_name ?? null,
-          phone: data.invoice.clients?.phone ?? null,
-          email: data.invoice.clients?.email ?? null,
+          name: current.invoice.clients?.name ?? "",
+          first_name: current.invoice.clients?.first_name ?? null,
+          phone: current.invoice.clients?.phone ?? null,
+          email: current.invoice.clients?.email ?? null,
         },
         invoice: {
-          invoice_number: data.invoice.invoice_number,
-          total_cents: data.invoice.total_cents,
-          due_date: data.invoice.due_date,
+          invoice_number: current.invoice.invoice_number,
+          total_cents: current.invoice.total_cents,
+          due_date: current.invoice.due_date,
           payment_link: approvalLink,
         },
       };
@@ -648,18 +672,20 @@ export default function InvoiceDetailPage() {
     setExporting(true);
     setExportError(null);
     try {
+      // Build the PDF from what's on screen: save any edits first.
+      const current = await saveEditsFirst();
       const agencyBilling =
         jobCard?.is_real_estate_job && agency
           ? {
               ownerLandlordName: property?.owner_landlord_name ?? null,
               agencyName: agency.name,
-              billToLandlord: data.invoice.bill_to_landlord,
+              billToLandlord: current.invoice.bill_to_landlord,
               ownerLandlordPhone: property?.owner_landlord_phone ?? null,
               ownerLandlordEmail: property?.owner_landlord_email ?? null,
             }
           : undefined;
-      const pdfBlob = await buildInvoicePdfBytes({ tenant, invoice: data.invoice, client: data.invoice.clients, lineItems: data.items, agencyBilling, site: currentSite, installedAssets: await fetchInstalledAssetsForJob(data.invoice.job_card_id) });
-      downloadBlob(pdfBlob, `Invoice ${data.invoice.invoice_number}.pdf`);
+      const pdfBlob = await buildInvoicePdfBytes({ tenant, invoice: current.invoice, client: data.invoice.clients, lineItems: current.items, agencyBilling, site: currentSite, installedAssets: await fetchInstalledAssetsForJob(current.invoice.job_card_id) });
+      downloadBlob(pdfBlob, `Invoice ${current.invoice.invoice_number}.pdf`);
     } catch (e) {
       setExportError(getErrorMessage(e, "Failed to export PDF"));
     } finally {

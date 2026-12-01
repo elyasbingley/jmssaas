@@ -123,6 +123,10 @@ async function fetchQuote(id: string): Promise<{ quote: QuoteRow; items: LineIte
   return { quote: quote as QuoteRow, items: mappedItems, options: (options ?? []) as QuoteOption[] };
 }
 
+function toOptionInputs(options: QuoteOption[]): QuoteOptionInput[] {
+  return options.map((o) => ({ id: o.id, name: o.name, description: o.description ?? "", is_recommended: o.is_recommended, sort_order: o.sort_order }));
+}
+
 async function fetchTenant(tenantId: string): Promise<Tenant> {
   const { data, error } = await supabase.from("tenants").select("*").eq("id", tenantId).single();
   if (error) throw error;
@@ -230,9 +234,7 @@ export default function QuoteDetailPage() {
   useEffect(() => {
     if (data) {
       setLineItems(data.items);
-      setOptions(
-        data.options.map((o) => ({ id: o.id, name: o.name, description: o.description ?? "", is_recommended: o.is_recommended, sort_order: o.sort_order }))
-      );
+      setOptions(toOptionInputs(data.options));
       setNotes(data.quote.notes ?? "");
       setFinePrintText(data.quote.fine_print_text ?? "");
       setExpiryDate(data.quote.expiry_date ?? "");
@@ -290,6 +292,26 @@ export default function QuoteDetailPage() {
     },
     onError: (e) => setSaveError(getErrorMessage(e, "Failed to save")),
   });
+
+  // Export PDF and Send by email build the PDF from the saved quote, so any
+  // unsaved edits on screen (a changed quantity, say) are saved first.
+  // Otherwise the PDF shows the old quantities and prices. Returns the
+  // quote as it now stands in the database.
+  const saveEditsFirst = async () => {
+    if (!data) throw new Error("The quote hasn't loaded yet");
+    const unsaved =
+      !isLocked &&
+      (JSON.stringify(lineItems) !== JSON.stringify(data.items) ||
+        JSON.stringify(options) !== JSON.stringify(toOptionInputs(data.options)) ||
+        notes !== (data.quote.notes ?? "") ||
+        finePrintText !== (data.quote.fine_print_text ?? "") ||
+        expiryDate !== (data.quote.expiry_date ?? ""));
+    if (!unsaved) return data;
+    await save.mutateAsync();
+    const fresh = await refetch();
+    if (!fresh.data) throw new Error("Saved your changes, but couldn't reload the quote. Try again.");
+    return fresh.data;
+  };
 
   // The office recording which option the client went with (accepted by
   // phone/in person). Saves pending edits first so the choice is made
@@ -361,6 +383,8 @@ export default function QuoteDetailPage() {
       if (!approvalPageUrl) {
         throw new Error("Approval page URL not configured - set VITE_APPROVAL_PAGE_URL in .env (see docs/SETUP.md)");
       }
+      // The client sees the saved quote, so save edits first.
+      await saveEditsFirst();
       const { data: token, error } = await supabase.rpc("generate_quote_approval_link", { p_quote_id: id });
       if (error) throw error;
       const url = `${approvalPageUrl}?type=quote&token=${token}`;
@@ -401,6 +425,8 @@ export default function QuoteDetailPage() {
     setOpeningEmail(true);
     setSendEmailError(null);
     try {
+      // The email quotes the total and attaches the PDF, so save edits first.
+      const current = await saveEditsFirst();
       const { data: rule } = await supabase
         .from("communication_rules")
         .select("*")
@@ -443,12 +469,12 @@ export default function QuoteDetailPage() {
           bank_account_number: tenant.bank_account_number,
           google_review_link: tenant.google_review_link,
         },
-        client: { name: data.quote.clients?.name ?? "", first_name: data.quote.clients?.first_name ?? null, phone: data.quote.clients?.phone ?? null, email: data.quote.clients?.email ?? null },
+        client: { name: current.quote.clients?.name ?? "", first_name: current.quote.clients?.first_name ?? null, phone: current.quote.clients?.phone ?? null, email: current.quote.clients?.email ?? null },
         quote: {
-          quote_number: data.quote.quote_number,
-          total_cents: data.quote.total_cents,
-          issue_date: data.quote.issue_date,
-          expiry_date: data.quote.expiry_date,
+          quote_number: current.quote.quote_number,
+          total_cents: current.quote.total_cents,
+          issue_date: current.quote.issue_date,
+          expiry_date: current.quote.expiry_date,
           approval_link: approvalLink,
           accept_link: approvalLink ? `${approvalLink}&action=accept` : null,
           decline_link: approvalLink ? `${approvalLink}&action=decline` : null,
@@ -462,9 +488,9 @@ export default function QuoteDetailPage() {
       // still sends with just the view-online link, same as before this
       // feature existed, rather than blocking the send entirely.
       try {
-        const pdfBlob = await buildQuotePdfBytes({ tenant, quote: data.quote, client: data.quote.clients, lineItems: data.items, site: currentSite, options: data.options });
+        const pdfBlob = await buildQuotePdfBytes({ tenant, quote: current.quote, client: data.quote.clients, lineItems: current.items, site: currentSite, options: current.options });
         const pdfDataUrl = await blobToDataUrl(pdfBlob);
-        setEmailDefaultAttachments([{ filename: `Quote ${data.quote.quote_number}.pdf`, content: pdfDataUrl }]);
+        setEmailDefaultAttachments([{ filename: `Quote ${current.quote.quote_number}.pdf`, content: pdfDataUrl }]);
       } catch {
         setEmailDefaultAttachments([]);
       }
@@ -529,6 +555,8 @@ export default function QuoteDetailPage() {
     }
     setOpeningSms(true);
     try {
+      // The text quotes the total and links to the saved quote, so save edits first.
+      const current = await saveEditsFirst();
       const approvalPageUrl = import.meta.env.VITE_APPROVAL_PAGE_URL;
       let approvalLink: string | null = null;
       if (approvalPageUrl) {
@@ -545,12 +573,12 @@ export default function QuoteDetailPage() {
           bank_account_number: tenant.bank_account_number,
           google_review_link: tenant.google_review_link,
         },
-        client: { name: data.quote.clients?.name ?? "", first_name: data.quote.clients?.first_name ?? null, phone: data.quote.clients?.phone ?? null, email: data.quote.clients?.email ?? null },
+        client: { name: current.quote.clients?.name ?? "", first_name: current.quote.clients?.first_name ?? null, phone: current.quote.clients?.phone ?? null, email: current.quote.clients?.email ?? null },
         quote: {
-          quote_number: data.quote.quote_number,
-          total_cents: data.quote.total_cents,
-          issue_date: data.quote.issue_date,
-          expiry_date: data.quote.expiry_date,
+          quote_number: current.quote.quote_number,
+          total_cents: current.quote.total_cents,
+          issue_date: current.quote.issue_date,
+          expiry_date: current.quote.expiry_date,
           approval_link: approvalLink,
           accept_link: approvalLink ? `${approvalLink}&action=accept` : null,
           decline_link: approvalLink ? `${approvalLink}&action=decline` : null,
@@ -625,16 +653,17 @@ export default function QuoteDetailPage() {
   // Blob directly rather than opening the browser's print dialog - that
   // dialog stamps its own "Headers and footers" (title/URL, page number/
   // date) onto the output with no way to suppress it from the page, which
-  // is exactly the stray text at the top/bottom of exported quotes. Uses
-  // the persisted line items, not the in-progress edits in `lineItems`
-  // state, so exporting always reflects what's actually saved.
+  // is exactly the stray text at the top/bottom of exported quotes. Unsaved
+  // edits are saved first (saveEditsFirst), so the PDF matches the screen.
   const handleExportPdf = async () => {
     if (!data || !tenant || !data.quote.clients) return;
     setExporting(true);
     setExportError(null);
     try {
-      const pdfBlob = await buildQuotePdfBytes({ tenant, quote: data.quote, client: data.quote.clients, lineItems: data.items, site: currentSite, options: data.options });
-      downloadBlob(pdfBlob, `Quote ${data.quote.quote_number}.pdf`);
+      const current = await saveEditsFirst();
+      if (!current.quote.clients) throw new Error("This quote has no client on file");
+      const pdfBlob = await buildQuotePdfBytes({ tenant, quote: current.quote, client: current.quote.clients, lineItems: current.items, site: currentSite, options: current.options });
+      downloadBlob(pdfBlob, `Quote ${current.quote.quote_number}.pdf`);
     } catch (e) {
       setExportError(getErrorMessage(e, "Failed to export PDF"));
     } finally {
