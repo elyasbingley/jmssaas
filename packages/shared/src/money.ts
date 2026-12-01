@@ -165,6 +165,49 @@ export function computeItemizedLinePricing(
   };
 }
 
+// An itemized line's crew hours, materials and allowances are the WHOLE
+// line's cost (see computeItemizedLinePricing), so on their own a new
+// quantity would only split the same total into a smaller price each.
+// When someone changes the quantity on a quote or invoice line (e.g. a
+// "per metre" price book item from 1 to 70 metres), the breakdown scales
+// with it instead: hours, material quantities (or the flat material cost),
+// allowances and subcontractor cost all change in proportion, so the price
+// each stays the same and the line total follows the quantity. Returns the
+// fields to change (nothing when the old quantity can't be scaled from).
+export function scaleItemizedLineForQuantity(
+  item: Pick<
+    LineItemInput,
+    | "quantity"
+    | "labour_hours"
+    | "crew"
+    | "materials"
+    | "material_cost_cents"
+    | "tip_fees_cents"
+    | "equipment_hire_cents"
+    | "travel_cost_cents"
+    | "subcontractor_cost_cents"
+  >,
+  newQuantity: number
+): Partial<LineItemInput> {
+  const oldQuantity = item.quantity;
+  if (!(oldQuantity > 0) || !(newQuantity > 0) || oldQuantity === newQuantity) return {};
+  const f = newQuantity / oldQuantity;
+  const hrs = (h: number) => Math.round(h * f * 100) / 100;
+  const qty = (q: number) => Math.round(q * f * 1000) / 1000;
+  const money = (c: number | null | undefined) => (c == null ? c : Math.round(c * f));
+  const patch: Partial<LineItemInput> = {
+    labour_hours: hrs(item.labour_hours ?? 0),
+    material_cost_cents: Math.round((item.material_cost_cents ?? 0) * f),
+    tip_fees_cents: money(item.tip_fees_cents) as number | undefined,
+    equipment_hire_cents: money(item.equipment_hire_cents) as number | undefined,
+    travel_cost_cents: money(item.travel_cost_cents) as number | undefined,
+    subcontractor_cost_cents: money(item.subcontractor_cost_cents) as number | undefined,
+  };
+  if (item.crew?.length) patch.crew = item.crew.map((c) => ({ ...c, hours: hrs(c.hours) }));
+  if (item.materials?.length) patch.materials = item.materials.map((m) => ({ ...m, quantity: qty(m.quantity) }));
+  return patch;
+}
+
 // ---------------------------------------------------------------------------
 // Job Costing / Analytics cost breakdown - the labour/material/
 // subcontractor cost of a single line item, legacy or itemized. Used to be

@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { decode as decodeBase64 } from "base64-arraybuffer";
 import {
   calculateDocumentTotals,
   computeItemizedLinePricing,
+  scaleItemizedLineForQuantity,
   computeLineItemUnitPriceCents,
   formatCentsAsAud,
   marginPercentToMarkupPercent,
@@ -332,11 +333,27 @@ export function LineItemEditor({ items, onChange, membershipDiscountCents = 0, t
     };
   }, []);
 
+  const quantityBasis = useRef(new Map<number, number>());
   const updateItem = (index: number, patch: Partial<LineItemFormInput>) => {
     onChange(
       items.map((item, i) => {
         if (i !== index) return item;
-        const next = { ...item, ...patch };
+        // A new quantity on an itemized line scales its breakdown, so the
+        // total follows the quantity (see scaleItemizedLineForQuantity).
+        // While the box is empty (quantity 0, e.g. deleted before typing
+        // the new number) the last real quantity is remembered to scale
+        // from.
+        let scaled = {};
+        if (item.pricing_model === "itemized" && patch.quantity !== undefined && patch.pricing_model === undefined) {
+          const from = item.quantity > 0 ? item.quantity : quantityBasis.current.get(index);
+          if (patch.quantity > 0 && from && from > 0) {
+            scaled = scaleItemizedLineForQuantity({ ...item, quantity: from }, patch.quantity);
+            quantityBasis.current.delete(index);
+          } else if (!(patch.quantity > 0) && item.quantity > 0) {
+            quantityBasis.current.set(index, item.quantity);
+          }
+        }
+        const next = { ...item, ...scaled, ...patch };
         const unit_price_cents =
           next.pricing_model === "itemized" ? computeItemizedLinePricing(next).unitPriceCents : computeLineItemUnitPriceCents(next);
         return { ...next, unit_price_cents };
@@ -387,6 +404,7 @@ export function LineItemEditor({ items, onChange, membershipDiscountCents = 0, t
   };
 
   const removeItem = (index: number) => {
+    quantityBasis.current.clear();
     onChange(items.filter((_, i) => i !== index));
   };
 
@@ -396,6 +414,7 @@ export function LineItemEditor({ items, onChange, membershipDiscountCents = 0, t
   // own carried sort_order field over its array position, so array order
   // alone isn't enough once an item has already been saved once.
   const moveItem = (index: number, direction: -1 | 1) => {
+    quantityBasis.current.clear();
     const target = index + direction;
     if (target < 0 || target >= items.length) return;
     const next = [...items];
