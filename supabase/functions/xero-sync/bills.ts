@@ -129,8 +129,11 @@ export async function pushBill(admin: Admin, tenantId: string, billId: string): 
     }
 
     // The bill's file, attached (needs the accounting.attachments permission).
+    // Tried on the first send, and again on "Update in Xero" if it failed
+    // before (e.g. once the permission has been granted).
     let attachmentError: string | null = null;
-    if (bill.storage_path && !bill.xero_bill_id) {
+    const tryAttach = !!bill.storage_path && (!bill.xero_bill_id || !!bill.xero_attachment_error);
+    if (tryAttach) {
       try {
         const { data: blob } = await admin.storage.from("job-files").download(bill.storage_path);
         if (!blob) throw new Error("couldn't open the file");
@@ -144,7 +147,7 @@ export async function pushBill(admin: Admin, tenantId: string, billId: string): 
           const text = await up.text();
           attachmentError =
             up.status === 401 || up.status === 403
-              ? "The bill went to Xero, but its PDF couldn't be attached: JMS needs Xero's attachments permission (see SUPPLIERS_AND_BILLS.md)."
+              ? "The bill is in Xero, but its PDF isn't attached yet: JMS needs Xero's attachments permission (SUPPLIERS_AND_BILLS.md, Setup step 4). Once that's done, press Update in Xero to attach it."
               : `The bill went to Xero, but its PDF couldn't be attached (${up.status}): ${text.slice(0, 150)}`;
         }
       } catch (e) {
@@ -159,7 +162,7 @@ export async function pushBill(admin: Admin, tenantId: string, billId: string): 
         xero_status: saved.Status ?? status,
         xero_pushed_at: new Date().toISOString(),
         xero_error: null,
-        xero_attachment_error: bill.xero_bill_id ? bill.xero_attachment_error : attachmentError,
+        xero_attachment_error: tryAttach ? attachmentError : bill.xero_attachment_error,
       })
       .eq("id", bill.id);
     return { ok: true, xeroBillId: saved.InvoiceID, status: saved.Status ?? status, attachmentError };

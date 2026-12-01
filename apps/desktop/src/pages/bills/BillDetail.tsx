@@ -223,8 +223,10 @@ export default function BillDetailPage() {
       return data as { attachment_error: string | null; status: string };
     },
     onSuccess: (data) => {
-      setError(data.attachment_error);
-      setMessage(`Sent to Xero (${data.status.toLowerCase()}).`);
+      // A failed PDF attachment is saved on the bill and shown with it,
+      // so it isn't repeated here.
+      setError(null);
+      setMessage(`Sent to Xero (${data.status.toLowerCase()})${data.attachment_error ? "" : ", with the bill attached"}.`);
       refresh();
     },
     onError: (e) => {

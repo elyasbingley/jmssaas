@@ -106,7 +106,10 @@
       ```
    3. In Settings, **reconnect Xero**.
 
-   Without it, bills still go to Xero, and JMS says the PDF couldn't be attached.
+   4. Redeploy `xero-sync` (`npx supabase functions deploy xero-sync`).
+   5. On a bill whose PDF didn't attach, press **Update in Xero**. It attaches the PDF while the bill is still a draft or awaiting approval in Xero.
+
+   Without it, bills still go to Xero, and JMS says the PDF isn't attached.
 5. **Emailed bills:** nothing to set up if your Inbox already receives email. Every address at your inbox domain already comes to JMS, and the `-bills` one is shown on the Bills page.
 6. **Phone:**
    ```bash
