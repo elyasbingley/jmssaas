@@ -132,17 +132,52 @@ export function MaterialOrderFormTool({
     setNewItemQty("1");
   };
   const handleRemoveItem = (index: number) => setLineItems((prev) => prev.filter((_, i) => i !== index));
+  const updateItem = (index: number, patch: Partial<MaterialOrderLineItem>) =>
+    setLineItems((prev) => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+  // Quantities are typed as text so "1." or "" can be on the way to a number.
+  const [qtyText, setQtyText] = useState<Record<number, string>>({});
+
+  // The saved order being edited (it opens in its own card below); null
+  // while making a new one in the form at the top.
+  const [editing, setEditing] = useState<JobMaterialOrder | null>(null);
+  const isAdmin = profile?.role === "admin";
+  const resetForm = () => {
+    setEditing(null);
+    setSupplierName("");
+    setDeliveryDate(null);
+    setStatus("DRAFT");
+    setLineItems([]);
+    setQtyText({});
+    setSaveError(null);
+  };
+  const startEditing = (order: JobMaterialOrder) => {
+    setEditing(order);
+    setSupplierName(order.supplier_name ?? "");
+    setDeliveryDate(order.delivery_date ? new Date(`${order.delivery_date}T00:00:00`) : null);
+    setStatus(order.status);
+    setLineItems(order.line_items.map((i) => ({ ...i, notes: i.notes ?? "" })));
+    setQtyText({});
+    setSaveError(null);
+  };
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleSave = async () => {
     if (!profile) return;
+    const bad = lineItems.findIndex((i) => !i.item_name.trim() || !(i.quantity > 0));
+    if (bad >= 0) {
+      setSaveError(`Item ${bad + 1} needs a name and a quantity above 0.`);
+      return;
+    }
+    const localDate = deliveryDate
+      ? `${deliveryDate.getFullYear()}-${String(deliveryDate.getMonth() + 1).padStart(2, "0")}-${String(deliveryDate.getDate()).padStart(2, "0")}`
+      : undefined;
     const result = createJobMaterialOrderSchema.safeParse({
       job_card_id: jobCardId,
       supplier_name: supplierName || undefined,
-      delivery_date: deliveryDate ? deliveryDate.toISOString().slice(0, 10) : undefined,
-      line_items: lineItems,
+      delivery_date: localDate,
+      line_items: lineItems.map((i) => ({ ...i, item_name: i.item_name.trim() })),
       status,
     });
     if (!result.success) {
@@ -153,28 +188,52 @@ export function MaterialOrderFormTool({
     setSaving(true);
     setSaveError(null);
     try {
-      const { error } = await supabase.from("job_material_orders").insert({
-        tenant_id: profile.tenant_id,
-        job_card_id: jobCardId,
-        supplier_name: result.data.supplier_name || null,
+      const fields = {
+        supplier_name: result.data.supplier_name?.trim() || null,
         delivery_date: result.data.delivery_date || null,
         line_items: result.data.line_items,
         status: result.data.status,
-        created_by: profile.id,
-      });
+      };
+      const { error } = editing
+        ? await supabase.from("job_material_orders").update(fields).eq("id", editing.id)
+        : await supabase.from("job_material_orders").insert({ ...fields, tenant_id: profile.tenant_id, job_card_id: jobCardId, created_by: profile.id });
       if (error) throw error;
 
       await reload();
-      setSupplierName("");
-      setDeliveryDate(null);
-      setStatus("DRAFT");
-      setLineItems([]);
+      resetForm();
     } catch (e) {
       setSaveError(getErrorMessage(e, "Failed to save order"));
     } finally {
       setSaving(false);
     }
   };
+
+  const changeStatus = (order: JobMaterialOrder) =>
+    Alert.alert(`${order.order_number} status`, undefined, [
+      ...STATUS_OPTIONS.filter((s) => s !== order.status).map((s) => ({
+        text: STATUS_LABELS[s],
+        onPress: async () => {
+          const { error } = await supabase.from("job_material_orders").update({ status: s }).eq("id", order.id);
+          if (error) Alert.alert("Couldn't change it", error.message);
+          await reload();
+        },
+      })),
+      { text: "Cancel", style: "cancel" as const },
+    ]);
+  const deleteOrder = (order: JobMaterialOrder) =>
+    Alert.alert(`Delete ${order.order_number}?`, "This can't be undone.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          const { error } = await supabase.from("job_material_orders").delete().eq("id", order.id);
+          if (error) Alert.alert("Couldn't delete it", error.message);
+          if (editing?.id === order.id) resetForm();
+          await reload();
+        },
+      },
+    ]);
 
   const handleExportPdf = async (order: JobMaterialOrder) => {
     if (!tenant || !job) return;
@@ -221,7 +280,9 @@ export function MaterialOrderFormTool({
     Alert.alert(wasSent ? "Sent" : "Queued", wasSent ? "The order email has been sent." : "The order email is queued and will go out shortly.");
   };
 
-  return (
+  // The order form: at the top for a new order, or inside the card of the
+  // order being edited.
+  const renderForm = () => (
     <View>
       <ThemedFormField label="Supplier (optional)" placeholder='e.g. "Bunnings"' value={supplierName} onChangeText={setSupplierName} />
       <View style={{ marginTop: 8 }}>
@@ -252,12 +313,35 @@ export function MaterialOrderFormTool({
       ) : (
         <View style={{ marginTop: 10, gap: 6 }}>
           {lineItems.map((item, index) => (
-            <View key={index} style={styles.itemRow}>
-              <Text style={styles.itemName} numberOfLines={1}>{item.item_name}</Text>
-              <Text style={styles.itemQty}>{item.quantity} {item.unit_type}</Text>
-              <Pressable onPress={() => handleRemoveItem(index)}>
-                <Text style={styles.deleteLink}>Remove</Text>
-              </Pressable>
+            <View key={index} style={styles.editRow}>
+              <View style={styles.addRow}>
+                <TextInput style={[styles.addInput, { flex: 2 }]} value={item.item_name} onChangeText={(t) => updateItem(index, { item_name: t })} placeholder="Item name" placeholderTextColor={styles.placeholder.color} accessibilityLabel={`Item ${index + 1} name`} />
+                <TextInput
+                  style={[styles.addInput, { flex: 1 }]}
+                  value={qtyText[index] ?? (Number.isFinite(item.quantity) ? String(item.quantity) : "")}
+                  onChangeText={(t) => {
+                    setQtyText((q) => ({ ...q, [index]: t }));
+                    updateItem(index, { quantity: t.trim() === "" ? Number.NaN : Number(t) });
+                  }}
+                  keyboardType="decimal-pad"
+                  placeholder="Qty"
+                  placeholderTextColor={styles.placeholder.color}
+                  accessibilityLabel={`Item ${index + 1} quantity`}
+                />
+                <TextInput style={[styles.addInput, { flex: 1 }]} value={item.unit_type} onChangeText={(t) => updateItem(index, { unit_type: t })} placeholder="Unit" placeholderTextColor={styles.placeholder.color} accessibilityLabel={`Item ${index + 1} unit`} />
+              </View>
+              <View style={[styles.addRow, { alignItems: "center" }]}>
+                <TextInput style={[styles.addInput, { flex: 1 }]} value={item.notes ?? ""} onChangeText={(t) => updateItem(index, { notes: t })} placeholder="Notes" placeholderTextColor={styles.placeholder.color} accessibilityLabel={`Item ${index + 1} notes`} />
+                <Pressable
+                  onPress={() => {
+                    handleRemoveItem(index);
+                    setQtyText({});
+                  }}
+                  hitSlop={8}
+                >
+                  <Text style={styles.deleteLink}>Remove</Text>
+                </Pressable>
+              </View>
             </View>
           ))}
         </View>
@@ -265,8 +349,24 @@ export function MaterialOrderFormTool({
 
       {saveError ? <Text style={styles.error}>{saveError}</Text> : null}
       <Pressable style={[styles.saveButton, (saving || lineItems.length === 0) && styles.saveButtonDisabled]} onPress={handleSave} disabled={saving || lineItems.length === 0}>
-        <Text style={styles.saveButtonText}>{saving ? "Saving..." : "Save Material Order"}</Text>
+        <Text style={styles.saveButtonText}>{saving ? "Saving..." : editing ? `Save changes to ${editing.order_number}` : "Save Material Order"}</Text>
       </Pressable>
+      {editing ? (
+        <Pressable style={styles.cancelButton} onPress={resetForm}>
+          <Text style={styles.cancelButtonText}>Cancel</Text>
+        </Pressable>
+      ) : null}
+
+    </View>
+  );
+
+  return (
+    <View>
+      {editing ? (
+        <Text style={styles.subtitle}>Editing {editing.order_number} below. Save or cancel it to start a new order.</Text>
+      ) : (
+        renderForm()
+      )}
 
       {orders.length > 0 ? (
         <View style={styles.pastList}>
@@ -275,18 +375,32 @@ export function MaterialOrderFormTool({
             <View key={order.id} style={styles.orderCard}>
               <View style={styles.orderCardTop}>
                 <Text style={styles.orderNumber}>{order.order_number}</Text>
-                <Text style={styles.orderStatus}>{order.status}</Text>
+                <Pressable onPress={() => changeStatus(order)} hitSlop={8}>
+                  <Text style={styles.orderStatus}>{STATUS_LABELS[order.status]} ▾</Text>
+                </Pressable>
               </View>
               <Text style={styles.orderMeta}>
                 {order.supplier_name ?? "No supplier"} · {order.line_items.length} item{order.line_items.length === 1 ? "" : "s"}
+                {order.delivery_date ? ` · delivery ${order.delivery_date}` : ""}
               </Text>
+              {editing?.id === order.id ? <View style={{ marginTop: 6 }}>{renderForm()}</View> : null}
               <View style={styles.orderActions}>
+                {editing?.id !== order.id ? (
+                  <Pressable onPress={() => startEditing(order)}>
+                    <Text style={styles.link}>Edit</Text>
+                  </Pressable>
+                ) : null}
                 <Pressable onPress={() => handleExportPdf(order)}>
                   <Text style={styles.link}>Export Material Order PDF</Text>
                 </Pressable>
                 <Pressable onPress={() => setEmailOrder(order)}>
                   <Text style={styles.link}>Email Order to Supplier</Text>
                 </Pressable>
+                {isAdmin ? (
+                  <Pressable onPress={() => deleteOrder(order)}>
+                    <Text style={styles.deleteLink}>Delete</Text>
+                  </Pressable>
+                ) : null}
               </View>
             </View>
           ))}
@@ -347,7 +461,10 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
     orderNumber: { fontSize: 14, fontWeight: "700", color: tokens.textPrimary, ...mono },
     orderStatus: { fontSize: 12, fontWeight: "600", color: tokens.textMuted, ...mono },
     orderMeta: { fontSize: 12, color: tokens.textMuted, ...mono },
-    orderActions: { flexDirection: "row", gap: 16, marginTop: 4 },
+    orderActions: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: 4 },
+    editRow: { borderWidth: 1, borderColor: tokens.border, borderRadius: 8, padding: 8, gap: 6 },
+    cancelButton: { borderRadius: 8, paddingVertical: 12, alignItems: "center", marginTop: 8, borderWidth: 1, borderColor: tokens.border },
+    cancelButtonText: { color: tokens.textMuted, fontWeight: "700", ...mono },
     link: { color: tokens.accent, fontWeight: "600", fontSize: 12, ...mono },
   });
 }
