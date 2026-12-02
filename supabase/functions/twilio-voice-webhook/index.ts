@@ -5,8 +5,18 @@
 // answering every call that reaches it (which, with forwarding set up
 // correctly, only ever happens when the mobile didn't pick up).
 //
-// Two different requests hit this same URL, told apart by whether
-// RecordingUrl is present:
+// Ringing first: when the tenant has call_ring_targets (Settings >
+// Missed-Call Text-Back - SIP addresses like a Linphone account, and/or
+// phone numbers), the Twilio number is the one people call, so the first
+// request answers with a <Dial> that rings them all for call_ring_seconds.
+// Twilio then calls back here with DialCallStatus: answered/completed ends
+// the call (nothing logged); anything else (no answer, declined, busy,
+// unreachable, caller hung up) carries on as a missed call below. With no
+// ring targets, every call is treated as missed straight away (the
+// carrier-forwarding setup this was first built for).
+//
+// Three different requests hit this same URL, told apart by whether
+// RecordingUrl or DialCallStatus is present:
 // 1. The initial call (no RecordingUrl yet) - logs the missed call as a
 //    lead (find-or-create client + a new job_cards row), texts the
 //    caller back immediately, records it all as a channel_messages
@@ -210,6 +220,19 @@ async function findOrCreateConversation(
   return created;
 }
 
+// Rings every target at once; the first to answer gets the call. The
+// caller hears ringing (answerOnBridge) rather than silence, and sees
+// nothing different. When nobody answers in time Twilio requests this
+// function again with DialCallStatus.
+function ringTwiml(targets: string[], seconds: number): string {
+  const nouns = targets
+    .map((t) => t.trim())
+    .map((t) => (/^sips?:/i.test(t) ? `<Sip>${escapeXml(t)}</Sip>` : `<Number>${escapeXml(t)}</Number>`))
+    .join("");
+  const timeout = Math.min(Math.max(Math.round(seconds), 5), 60);
+  return `<Response><Dial timeout="${timeout}" answerOnBridge="true" action="${escapeXml(FUNCTION_URL)}" method="POST">${nouns}</Dial></Response>`;
+}
+
 async function handleIncomingCall(admin: ReturnType<typeof createClient>, params: URLSearchParams): Promise<Response> {
   const fromRaw = params.get("From");
   const to = params.get("To");
@@ -219,7 +242,7 @@ async function handleIncomingCall(admin: ReturnType<typeof createClient>, params
 
   const { data: tenant, error: tenantError } = await admin
     .from("tenants")
-    .select("id, name, sms_phone_number, voicemail_greeting_url, missed_call_reply_template, missed_call_excluded_numbers")
+    .select("id, name, sms_phone_number, voicemail_greeting_url, missed_call_reply_template, missed_call_excluded_numbers, call_ring_targets, call_ring_seconds")
     .eq("sms_phone_number", to)
     .maybeSingle();
   if (tenantError) {
@@ -227,6 +250,16 @@ async function handleIncomingCall(admin: ReturnType<typeof createClient>, params
     return xml("<Response><Say>Sorry, something went wrong.</Say><Hangup/></Response>", 500);
   }
   if (!tenant) return xml("<Response><Reject/></Response>");
+
+  // Ring the tenant's phones first (see the header comment).
+  const dialStatus = params.get("DialCallStatus");
+  const ringTargets = ((tenant.call_ring_targets ?? []) as string[]).filter((t) => t.trim());
+  if (!dialStatus && ringTargets.length) return xml(ringTwiml(ringTargets, tenant.call_ring_seconds ?? 25));
+  if (dialStatus === "completed" || dialStatus === "answered") {
+    console.log("[twilio-voice-webhook] Call answered", { tenantId: tenant.id, callSid, dialStatus });
+    return xml("<Response><Hangup/></Response>");
+  }
+  if (dialStatus) console.log("[twilio-voice-webhook] Not answered, going to voicemail", { tenantId: tenant.id, callSid, dialStatus });
 
   const isExcluded = (tenant.missed_call_excluded_numbers ?? []).includes(from);
 

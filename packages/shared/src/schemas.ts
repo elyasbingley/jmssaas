@@ -1272,6 +1272,39 @@ export const updateMissedCallSettingsSchema = z.object({
     }
     return normalized;
   }),
+  // What to ring before voicemail (twilio-voice-webhook): SIP addresses
+  // (a Linphone account, "sip:name@domain" or just "name@domain") and/or
+  // phone numbers, one per line. Empty = straight to voicemail.
+  call_ring_targets: z.string().transform((val, ctx) => {
+    const lines = val
+      .split(/[\n,]+/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const out: string[] = [];
+    for (const line of lines) {
+      if (line.includes("@")) {
+        const sip = /^sips?:/i.test(line) ? line : `sip:${line}`;
+        if (!/^sips?:[^\s@:]+@[^\s@]+$/i.test(sip)) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: `"${line}" isn't a valid SIP address, e.g. sip:yourname@yourdomain.sip.twilio.com` });
+          return z.NEVER;
+        }
+        out.push(sip);
+      } else {
+        const n = toE164(line);
+        if (!n) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: `"${line}" isn't a valid phone number or SIP address` });
+          return z.NEVER;
+        }
+        out.push(n);
+      }
+    }
+    return [...new Set(out)];
+  }),
+  call_ring_seconds: z.coerce
+    .number()
+    .int("Enter whole seconds")
+    .min(5, "Ring for at least 5 seconds")
+    .max(60, "Ring for 60 seconds at most"),
 });
 export type UpdateMissedCallSettingsInput = z.infer<typeof updateMissedCallSettingsSchema>;
 

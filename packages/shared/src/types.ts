@@ -106,6 +106,11 @@ export interface Tenant {
   // rings through, the voicemail still gets saved to Channels, and the
   // auto-text still sends either way; only the job_cards insert is skipped.
   missed_call_excluded_numbers: string[];
+  // Rung first, all at once, before a call to the Twilio number goes to
+  // voicemail (SIP addresses "sip:..." and/or E.164 numbers). Empty =
+  // straight to voicemail. call_ring_seconds is how long they ring.
+  call_ring_targets: string[];
+  call_ring_seconds: number;
   // Financial-year (1 July - 30 June) revenue goal, set from Analytics >
   // Revenue > FY Target. Null until one is set.
   fy_revenue_target_cents: number | null;

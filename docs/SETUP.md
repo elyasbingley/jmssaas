@@ -10695,6 +10695,28 @@ Company Settings -> 📞 Missed-Call Text-Back -> "Voicemail greeting",
 Save. No redeploy needed - the webhook reads it fresh from `tenants` on
 every call.
 
+### Ring your phone first (Linphone or a mobile)
+
+If the Twilio number is the one customers call (answered on a SIP app
+like Linphone, rather than your mobile forwarding unanswered calls to it),
+set **Settings -> Company Details -> 📞 Missed-Call Text-Back -> Ring these
+first** (migration `20261205000100_call_ring_through.sql`):
+
+- One per line: your SIP address (in Linphone, the account's address,
+  e.g. `sip:yourname@yourdomain.sip.twilio.com`) and/or a mobile number.
+  They all ring at once for **Ring for (seconds)** (default 25).
+- Answered: the call just connects; nothing is logged.
+- Not answered, declined or unreachable (or the caller hangs up while it
+  rings): the caller gets the greeting and voicemail, the missed call is
+  logged and the auto-text goes out, as below.
+- Left empty, every call goes straight to voicemail (the carrier
+  forwarding setup below). Don't use both: forwarding your mobile to the
+  Twilio number while it also rings your mobile loops the call.
+
+Linphone only rings while it's signed in. On a phone, turn on its
+background/push option so it stays reachable when the app is closed, or
+add your mobile number as a second target.
+
 ### Carrier setup: conditional ("no answer") call forwarding on 0490 903 057
 
 This is a setting on your **phone/carrier**, not something Twilio or

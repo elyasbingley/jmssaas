@@ -116,6 +116,8 @@ export default function SettingsPage() {
   const [voicemailGreetingUrlInput, setVoicemailGreetingUrlInput] = useState("");
   const [missedCallReplyInput, setMissedCallReplyInput] = useState("");
   const [missedCallExcludedInput, setMissedCallExcludedInput] = useState("");
+  const [ringTargetsInput, setRingTargetsInput] = useState("");
+  const [ringSecondsInput, setRingSecondsInput] = useState("25");
   const [missedCallError, setMissedCallError] = useState<string | null>(null);
   const [missedCallSaved, setMissedCallSaved] = useState(false);
 
@@ -127,6 +129,8 @@ export default function SettingsPage() {
       setVoicemailGreetingUrlInput(tenant.voicemail_greeting_url ?? "");
       setMissedCallReplyInput(tenant.missed_call_reply_template);
       setMissedCallExcludedInput((tenant.missed_call_excluded_numbers ?? []).join("\n"));
+      setRingTargetsInput((tenant.call_ring_targets ?? []).join("\n"));
+      setRingSecondsInput(String(tenant.call_ring_seconds ?? 25));
       setAbn(tenant.abn ?? "");
       setEmail(tenant.email ?? "");
       setPhone(tenant.phone ?? "");
@@ -470,6 +474,8 @@ export default function SettingsPage() {
         voicemail_greeting_url: voicemailGreetingUrlInput,
         missed_call_reply_template: missedCallReplyInput,
         missed_call_excluded_numbers: missedCallExcludedInput,
+        call_ring_targets: ringTargetsInput,
+        call_ring_seconds: ringSecondsInput,
       });
       if (!result.success) throw new Error(result.error.issues[0]?.message ?? "Invalid value");
       const { error } = await supabase
@@ -478,6 +484,8 @@ export default function SettingsPage() {
           voicemail_greeting_url: result.data.voicemail_greeting_url,
           missed_call_reply_template: result.data.missed_call_reply_template,
           missed_call_excluded_numbers: result.data.missed_call_excluded_numbers,
+          call_ring_targets: result.data.call_ring_targets,
+          call_ring_seconds: result.data.call_ring_seconds,
         })
         .eq("id", profile.tenant_id);
       if (error) throw error;
@@ -753,10 +761,51 @@ export default function SettingsPage() {
           )}
         </div>
         <p className="mb-3" style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-body)" }}>
-          Uses the SMS number above - a call that your carrier forwards here when you don't answer gets greeted,
-          can leave a voicemail (saved to Channels), and the caller is texted back immediately. See docs/SETUP.md's
-          Missed-call text-back section for the carrier forwarding code and Twilio setup.
+          Uses the SMS number above. A call to it rings the phones below first. If nobody answers, the caller hears
+          your greeting, can leave a voicemail (saved to Channels), and is texted back straight away.
         </p>
+        <label className="mb-1 block font-semibold" style={{ color: "var(--jms-text)", fontSize: "var(--jms-font-label)" }}>
+          Ring these first
+        </label>
+        <p className="mb-2" style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-label)" }}>
+          One per line: the SIP address your phone app (e.g. Linphone) signs in with, like
+          sip:yourname@yourdomain.sip.twilio.com, and/or a mobile number. They all ring at once. Leave it empty if
+          your mobile forwards unanswered calls to this number instead; then every call goes straight to voicemail.
+        </p>
+        <textarea
+          value={ringTargetsInput}
+          onChange={(e) => setRingTargetsInput(e.target.value)}
+          rows={2}
+          data-testid="ring-targets"
+          placeholder={"sip:yourname@yourdomain.sip.twilio.com\n0412 345 678"}
+          className="mb-3 w-full rounded-md border px-3 py-2 focus:outline-none"
+          style={{
+            backgroundColor: "var(--jms-bg)",
+            borderColor: "var(--jms-border)",
+            color: "var(--jms-text)",
+            fontFamily: "var(--jms-font)",
+            fontSize: "var(--jms-font-body)",
+          }}
+        />
+        <label className="mb-1 block font-semibold" style={{ color: "var(--jms-text)", fontSize: "var(--jms-font-label)" }}>
+          Ring for (seconds) before voicemail
+        </label>
+        <input
+          type="number"
+          min={5}
+          max={60}
+          value={ringSecondsInput}
+          onChange={(e) => setRingSecondsInput(e.target.value)}
+          data-testid="ring-seconds"
+          className="mb-3 w-32 rounded-md border px-3 py-2 focus:outline-none"
+          style={{
+            backgroundColor: "var(--jms-bg)",
+            borderColor: "var(--jms-border)",
+            color: "var(--jms-text)",
+            fontFamily: "var(--jms-font)",
+            fontSize: "var(--jms-font-body)",
+          }}
+        />
         <label className="mb-1 block font-semibold" style={{ color: "var(--jms-text)", fontSize: "var(--jms-font-label)" }}>
           Voicemail greeting (optional)
         </label>
