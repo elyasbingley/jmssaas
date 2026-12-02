@@ -35,9 +35,8 @@ export interface QuoteProfit {
   totalCostCents: number;
   totalChargedCents: number;
   profitCents: number;
-  // Profit as a % of the price (margin) and of the cost (markup).
+  // Profit as a % of the price.
   marginPercent: number;
-  markupPercent: number;
   labourCostEstimated: boolean;
 }
 
@@ -138,12 +137,11 @@ export function quoteProfit(
     totalChargedCents,
     profitCents,
     marginPercent: pct(profitCents, totalChargedCents),
-    markupPercent: pct(profitCents, totalCostCents),
     labourCostEstimated,
   };
 }
 
-// Markup on a part: profit as a % of its cost.
-export function partMarkupPercent(part: ProfitPart): number {
-  return pct(part.chargedCents - part.costCents, part.costCents);
+// Margin on a part: its profit as a % of what's charged for it.
+export function partMarginPercent(part: ProfitPart): number {
+  return pct(part.chargedCents - part.costCents, part.chargedCents);
 }

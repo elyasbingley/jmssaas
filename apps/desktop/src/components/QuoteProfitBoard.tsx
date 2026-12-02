@@ -5,7 +5,7 @@ import {
   calculateLabour,
   formatCentsAsAud,
   optionLines,
-  partMarkupPercent,
+  partMarginPercent,
   quoteProfit,
   type CostOfOpsSettings,
   type LabourCostEntry,
@@ -17,7 +17,7 @@ import { supabase } from "../lib/supabase";
 import { ThemedPanel } from "./theme/ThemedPanel";
 
 // Job profit board on a quote (admins only): labour cost vs charged,
-// material cost vs charged with the markup in % and $, subcontractors, and
+// material cost vs charged with the margin in % and $, subcontractors, and
 // the profit on the job. Live from the lines on screen (see
 // packages/shared/src/job-profit.ts for how each figure is worked out).
 
@@ -76,7 +76,7 @@ export function QuoteProfitBoard({
           {formatCentsAsAud(profit)}
         </td>
         <td className={cell} style={muted}>
-          {part.costCents > 0 ? pctText(partMarkupPercent(part)) : "—"}
+          {part.chargedCents !== 0 && key !== "other" ? pctText(partMarginPercent(part)) : "—"}
         </td>
       </tr>
     );
@@ -126,7 +126,7 @@ export function QuoteProfitBoard({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {tile("Price (ex GST)", formatCentsAsAud(p.totalChargedCents))}
           {tile("Cost", formatCentsAsAud(p.totalCostCents))}
-          {tile("Profit", formatCentsAsAud(p.profitCents), `${pctText(p.marginPercent)} margin · ${pctText(p.markupPercent)} markup`, p.profitCents < 0 ? "var(--jms-danger)" : "var(--jms-accent)")}
+          {tile("Profit", formatCentsAsAud(p.profitCents), `${pctText(p.marginPercent)} margin`, p.profitCents < 0 ? "var(--jms-danger)" : "var(--jms-accent)")}
         </div>
 
         <div className="overflow-x-auto">
@@ -137,7 +137,7 @@ export function QuoteProfitBoard({
                 <th className="px-3 py-2 text-right font-semibold">Cost</th>
                 <th className="px-3 py-2 text-right font-semibold">Charged</th>
                 <th className="px-3 py-2 text-right font-semibold">Profit</th>
-                <th className="px-3 py-2 text-right font-semibold">Markup</th>
+                <th className="px-3 py-2 text-right font-semibold">Margin</th>
               </tr>
             </thead>
             <tbody>
@@ -163,7 +163,7 @@ export function QuoteProfitBoard({
                 <td className={cell} style={{ color: p.profitCents < 0 ? "var(--jms-danger)" : "var(--jms-accent)" }}>
                   {formatCentsAsAud(p.profitCents)}
                 </td>
-                <td className={cell}>{p.totalCostCents > 0 ? pctText(p.markupPercent) : "—"}</td>
+                <td className={cell}>{p.totalChargedCents !== 0 ? pctText(p.marginPercent) : "—"}</td>
               </tr>
             </tbody>
           </table>

@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computeItemizedLinePricing, computeLineItemUnitPriceCents, calculateDocumentTotals } from "../src/money.ts";
-import { quoteProfit, partMarkupPercent } from "../src/job-profit.ts";
+import { quoteProfit, partMarginPercent } from "../src/job-profit.ts";
 
 const legacy = (over) => {
   const item = { quantity: 1, labour_rate_cents: 0, labour_hours: 0, material_cost_cents: 0, markup_percent: 0, gst_applicable: true, ...over };
   return { ...item, unit_price_cents: computeLineItemUnitPriceCents(item) };
 };
 
-test("legacy line: labour at the true cost rate, markup split over labour and materials", () => {
+test("legacy line: labour at the true cost rate, the line's percentage split over labour and materials", () => {
   // 2 lines of 3 hrs at $90 charge + $50 material, 20% markup; true labour cost $45/hr.
   const line = legacy({ quantity: 2, labour_rate_cents: 9000, labour_hours: 3, material_cost_cents: 5000, markup_percent: 20 });
   const p = quoteProfit([line], { trueLabourRateCents: 4500 });
@@ -17,7 +17,7 @@ test("legacy line: labour at the true cost rate, markup split over labour and ma
   assert.equal(p.labour.chargedCents, 64800); // 6 h x $90 x 1.2
   assert.equal(p.materials.costCents, 10000);
   assert.equal(p.materials.chargedCents, 12000);
-  assert.equal(partMarkupPercent(p.materials), 20);
+  assert.equal(Math.round(partMarginPercent(p.materials) * 100) / 100, 16.67); // $20 profit on $120 charged
   assert.equal(p.totalChargedCents, calculateDocumentTotals([line]).subtotal_cents);
   assert.equal(p.profitCents, 76800 - 37000);
   assert.equal(p.labourCostEstimated, false);
