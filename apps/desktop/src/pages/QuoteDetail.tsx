@@ -14,6 +14,7 @@ import {
   type EmailAttachment,
   type FinePrintTemplate,
   type LineItemFormInput,
+  headlineOption,
   orderForSave,
   type QuoteOption,
   type QuoteOptionInput,
@@ -37,6 +38,7 @@ import { ThemedModal } from "../components/theme/ThemedModal";
 import { ThemedButton } from "../components/theme/ThemedButton";
 import { PaymentsPanel, QuoteDepositControl } from "../components/PaymentsPanel";
 import { EmailComposeModal } from "../components/EmailComposeModal";
+import { QuoteProfitBoard } from "../components/QuoteProfitBoard";
 import { SendSmsModal, type PhoneOption } from "../components/channels/SendSmsModal";
 import { RealEstateAssignmentModal } from "../components/RealEstateAssignmentModal";
 import { WorkOrderNumberModal } from "../components/WorkOrderNumberModal";
@@ -924,6 +926,15 @@ export default function QuoteDetailPage() {
         membershipDiscountCents={data.quote.membership_discount_cents}
         tenantId={profile?.tenant_id ?? ""}
       />
+
+      {isAdmin ? (
+        <QuoteProfitBoard
+          items={lineItems}
+          options={options}
+          initialOptionId={data.quote.chosen_option_id ?? headlineOption(data.options, data.quote.chosen_option_id)?.id ?? null}
+          membershipDiscountCents={data.quote.membership_discount_cents}
+        />
+      ) : null}
 
       <div className="mt-4">
         <label className="mb-1 block font-semibold uppercase tracking-wide" style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-label)" }}>

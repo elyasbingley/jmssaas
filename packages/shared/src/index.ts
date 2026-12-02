@@ -1,6 +1,7 @@
 export * from "./types";
 export * from "./client-name";
 export * from "./money";
+export * from "./job-profit";
 export * from "./geo";
 export * from "./placeholders";
 export * from "./reports";

@@ -56,6 +56,10 @@ export interface ItemizedLinePricing {
   labourCostCents: number;
   materialCostCents: number;
   subcontractorCostCents: number;
+  // What the client is charged for each of those (whole line, ex GST).
+  labourChargeCents: number;
+  materialChargeCents: number;
+  subcontractorChargeCents: number;
   // What computeLineItemUnitPriceCents produces for a legacy line:
   // Math.round(totalChargeCents / quantity), so quantity * unitPriceCents
   // still equals totalChargeCents and lineItemSubtotalCents/
@@ -157,6 +161,9 @@ export function computeItemizedLinePricing(
     labourCostCents,
     materialCostCents: materialBasisCents,
     subcontractorCostCents,
+    labourChargeCents,
+    materialChargeCents,
+    subcontractorChargeCents,
     unitPriceCents: item.quantity > 0 ? Math.round(totalChargeCents / item.quantity) : totalChargeCents,
     profitCents,
     marginPercent: totalChargeCents > 0 ? (profitCents / totalChargeCents) * 100 : 0,
