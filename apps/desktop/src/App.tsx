@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { RequireAdmin } from "./components/RequireAdmin";
+import JobProfitExportPage from "./pages/JobProfitExport";
 import { Layout } from "./components/Layout";
 import LoginPage from "./pages/Login";
 import DashboardPage from "./pages/Dashboard";
@@ -140,6 +141,7 @@ export default function App() {
                   <Route path=":id" element={<TaskDetailPage />} />
                 </Route>
                 <Route path="/jobs" element={<JobsPage />} />
+                <Route path="/jobs/export" element={<JobProfitExportPage />} />
                 <Route path="/jobs/:id" element={<JobDetailPage />} />
                 <Route path="/quotes" element={<QuotesPage />} />
                 <Route path="/quotes/new" element={<QuoteNewPage />} />

@@ -40,7 +40,7 @@ export interface QuoteProfit {
   labourCostEstimated: boolean;
 }
 
-type ProfitLine = Pick<
+export type ProfitLine = Pick<
   LineItemInput,
   | "quantity"
   | "unit_price_cents"
@@ -70,6 +70,53 @@ type ProfitLine = Pick<
 
 const pct = (part: number, whole: number) => (whole !== 0 ? (part / whole) * 100 : 0);
 
+export interface LineProfitParts {
+  hours: number;
+  labour: ProfitPart;
+  materials: ProfitPart;
+  subcontractors: ProfitPart;
+  // Line price not explained by its parts (a typed-in price, rounding).
+  other: ProfitPart;
+  // quantity x unit price, before any membership waiver.
+  lineChargedCents: number;
+  waivedCents: number;
+  labourCostEstimated: boolean;
+}
+
+// One line's cost and charge, split into labour, materials and
+// subcontractors (see the header comment for how each is worked out).
+export function lineProfitParts(item: ProfitLine, trueLabourRateCents: number): LineProfitParts {
+  const q = Number(item.quantity) || 0;
+  const lineChargedCents = Math.round(q * (Number(item.unit_price_cents) || 0));
+  const hours = lineItemLabourHours(item);
+  let labour: ProfitPart, materials: ProfitPart, subcontractors: ProfitPart;
+  let labourCostEstimated = false;
+  if (item.pricing_model === "itemized") {
+    const p = computeItemizedLinePricing(item);
+    labour = { costCents: p.labourCostCents, chargedCents: p.labourChargeCents };
+    materials = { costCents: p.materialCostCents, chargedCents: p.materialChargeCents };
+    subcontractors = { costCents: p.subcontractorCostCents, chargedCents: p.subcontractorChargeCents };
+  } else {
+    const markup = 1 + (Number(item.markup_percent) || 0) / 100;
+    labour = { costCents: lineItemLabourCostCents(item, trueLabourRateCents), chargedCents: Math.round(q * item.labour_rate_cents * item.labour_hours * markup) };
+    materials = { costCents: Math.round(q * item.material_cost_cents), chargedCents: Math.round(q * item.material_cost_cents * markup) };
+    const sub = item.subcontractor_cost_cents ?? 0;
+    subcontractors = { costCents: Math.round(q * sub), chargedCents: Math.round(q * sub * markup) };
+    if (item.labour_hours > 0 && !(trueLabourRateCents > 0)) labourCostEstimated = true;
+  }
+  const partsCharged = labour.chargedCents + materials.chargedCents + subcontractors.chargedCents;
+  return {
+    hours,
+    labour,
+    materials,
+    subcontractors,
+    other: { costCents: 0, chargedCents: lineChargedCents - partsCharged },
+    lineChargedCents,
+    waivedCents: Number(item.waived_amount_cents) || 0,
+    labourCostEstimated,
+  };
+}
+
 export function quoteProfit(
   items: ProfitLine[],
   opts: { trueLabourRateCents: number; membershipDiscountCents?: number }
@@ -84,39 +131,18 @@ export function quoteProfit(
 
   for (const item of items) {
     if (item.is_optional && !item.is_included) continue;
-    const q = Number(item.quantity) || 0;
-    const lineCharged = Math.round(q * (Number(item.unit_price_cents) || 0));
-    waivedCents += Number(item.waived_amount_cents) || 0;
+    const parts = lineProfitParts(item, opts.trueLabourRateCents);
+    waivedCents += parts.waivedCents;
     if (item.gst_applicable) anyGst = true;
-    labour.hours += lineItemLabourHours(item);
-
-    let partsCharged: number;
-    if (item.pricing_model === "itemized") {
-      const p = computeItemizedLinePricing(item);
-      labour.costCents += p.labourCostCents;
-      labour.chargedCents += p.labourChargeCents;
-      materials.costCents += p.materialCostCents;
-      materials.chargedCents += p.materialChargeCents;
-      subcontractors.costCents += p.subcontractorCostCents;
-      subcontractors.chargedCents += p.subcontractorChargeCents;
-      partsCharged = p.labourChargeCents + p.materialChargeCents + p.subcontractorChargeCents;
-    } else {
-      const markup = 1 + (Number(item.markup_percent) || 0) / 100;
-      const labourCharged = Math.round(q * item.labour_rate_cents * item.labour_hours * markup);
-      const materialCost = Math.round(q * item.material_cost_cents);
-      const materialCharged = Math.round(q * item.material_cost_cents * markup);
-      const subCost = Math.round(q * (item.subcontractor_cost_cents ?? 0));
-      const subCharged = Math.round(q * (item.subcontractor_cost_cents ?? 0) * markup);
-      if (item.labour_hours > 0 && !(opts.trueLabourRateCents > 0)) labourCostEstimated = true;
-      labour.costCents += lineItemLabourCostCents(item, opts.trueLabourRateCents);
-      labour.chargedCents += labourCharged;
-      materials.costCents += materialCost;
-      materials.chargedCents += materialCharged;
-      subcontractors.costCents += subCost;
-      subcontractors.chargedCents += subCharged;
-      partsCharged = labourCharged + materialCharged + subCharged;
-    }
-    other.chargedCents += lineCharged - partsCharged;
+    if (parts.labourCostEstimated) labourCostEstimated = true;
+    labour.hours += parts.hours;
+    labour.costCents += parts.labour.costCents;
+    labour.chargedCents += parts.labour.chargedCents;
+    materials.costCents += parts.materials.costCents;
+    materials.chargedCents += parts.materials.chargedCents;
+    subcontractors.costCents += parts.subcontractors.costCents;
+    subcontractors.chargedCents += parts.subcontractors.chargedCents;
+    other.chargedCents += parts.other.chargedCents;
   }
 
   // The membership discount comes off the GST-inclusive total.

@@ -291,7 +291,12 @@ export default function JobsPage() {
             {sortedJobs.length !== (jobs ?? []).length ? `${sortedJobs.length} of ${jobs?.length ?? 0} jobs` : `${jobs?.length ?? 0} jobs`}
           </p>
         </div>
-        <ThemedButton onClick={() => setModalOpen(true)}>+ New job</ThemedButton>
+        <div className="flex items-center gap-2">
+          <ThemedButton variant="secondary" onClick={() => navigate("/jobs/export")}>
+            Profit export
+          </ThemedButton>
+          <ThemedButton onClick={() => setModalOpen(true)}>+ New job</ThemedButton>
+        </div>
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">

@@ -23,7 +23,8 @@
     "react-markdown": "^10.1.0",
     "react-router-dom": "^6.28.0",
     "read-excel-file": "5.8.0",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "write-excel-file": "4.1.1"
   },
   "devDependencies": {
     "@types/google.maps": "^3.65.4",
