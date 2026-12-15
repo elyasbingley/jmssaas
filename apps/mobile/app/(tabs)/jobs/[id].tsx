@@ -1,3 +1,4 @@
+import { CaseStudyApproval } from "../../../components/CaseStudyApproval";
 import { useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -1371,6 +1372,10 @@ export default function JobDetailScreen() {
           <Text style={styles.bigLinkLabel}>Diary</Text>
           <Text style={styles.bigLinkMeta}>Notes · Photos · Files ›</Text>
         </Pressable>
+
+        {isAdmin && !!stage?.is_closed && (
+          <CaseStudyApproval key={job.id} jobId={job.id} online={!!isOnline} />
+        )}
 
         {job.is_real_estate_job ? (
           <View style={styles.agencyCard}>
