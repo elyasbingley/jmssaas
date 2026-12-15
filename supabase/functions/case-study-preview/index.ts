@@ -10,15 +10,18 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const reply = (status: number, url?: string) => Response.json({ url }, { status, headers: cors });
-const text = (max: number) => z.string().trim().min(1).max(max)
-  .refine(s => !/@|https?:|www\.|\$|\[|<|(?:\d[ ()+-]*){8}/i.test(s));
+const marker = /^\[\[photo:([1-4])\]\]$/gm;
+const text = (max: number, article = false) => z.string().trim().min(1).max(max)
+  .refine(s => !/@|https?:|www\.|\$|\[|<|(?:\d[ ()+-]*){8}/i.test(article ? s.replace(marker, "") : s));
 const schema = z.object({
   suburb: z.string().trim().regex(/^[A-Za-z][A-Za-z '-]{1,59}$/),
-  title: text(120), body: text(6000), description: text(250),
+  title: text(120), body: text(6000, true), description: text(250),
   service: z.enum(["Roof leak or repair", "Roof inspection", "Gutters or downpipes", "Leak investigation",
     "Roof restoration", "Blocked drain", "Hot water problem", "Other / not sure"]),
   photos: z.array(z.object({ id: z.string().uuid(), alt: text(180) }).strict()).min(1).max(4),
-}).strict();
+}).strict().refine(({ body, photos }) =>
+  Array.from(body.matchAll(marker)).every(match => Number(match[1]) <= photos.length)
+);
 
 const repo = "elyasbingley/bingley-growth-plan";
 async function github(path: string, body?: unknown) {
@@ -30,7 +33,10 @@ async function github(path: string, body?: unknown) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (!response.ok) throw Error("Website review failed");
+  if (!response.ok) {
+    console.error("Website request failed", path.split("/").slice(0, 2).join("/"), response.status);
+    throw Error("Website review failed");
+  }
   return response.json();
 }
 
@@ -115,7 +121,10 @@ Deno.serve(async req => {
     const pr = await github("pulls", { head: branch, base: "main", title, draft: true,
       body: "Check photo permission, orientation, privacy and job details in the website preview before publishing." });
     return reply(200, pr.html_url);
-  } catch {
+  } catch (err) {
+    // Log field names or exception types only. Never log customer content.
+    if (err instanceof z.ZodError) console.error("Invalid draft fields", err.issues.map(i => i.path.join(".")));
+    else console.error("Review failed", err instanceof Error ? err.name : "unknown");
     return reply(400);
   }
 });
