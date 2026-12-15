@@ -16,8 +16,8 @@ type Draft = {
   photos: { id: string; alt: string }[];
 };
 type Approval = { id: string; draft: Draft | null };
-const field = "mt-1 block w-full rounded-md border border-gray-300 p-2 text-sm font-normal";
-const button = "rounded-md bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-50";
+const field = "mt-1 block w-full rounded-md border border-[var(--jms-border)] bg-[var(--jms-bg)] text-[var(--jms-text)] p-2 text-sm font-normal";
+const button = "rounded-md bg-[var(--jms-accent)] px-4 py-2 font-semibold text-[var(--jms-bg)] disabled:opacity-50";
 
 export function CaseStudy(props: Props) {
   const cache = useQueryClient();
@@ -48,13 +48,13 @@ export function CaseStudy(props: Props) {
       await refetch();
     } finally { setBusy(false); }
   }
-  return <section className="mb-6 rounded-lg border border-gray-200 bg-white p-6 text-sm">
+  return <section className="mb-6 rounded border border-[var(--jms-border)] bg-[var(--jms-surface)] p-6 text-[var(--jms-text)] accent-[var(--jms-accent)]" style={{ fontSize: "var(--jms-font-body)" }} aria-label="Case study">
     {isError ? <button onClick={() => refetch()}>Could not check case study approval. Retry</button> :
       <label className="flex items-center gap-3 font-semibold">
         <input className="h-5 w-5" type="checkbox" checked={!!data} disabled={busy || data === undefined} onChange={toggle}/>
         Approved for case study
       </label>}
-    <p className="mt-2 text-gray-600">Private until you send a reviewed copy to GitHub. Reopening this job clears the draft.</p>
+    <p className="mt-2 text-[var(--jms-text-muted)]">Private until you send a reviewed copy to GitHub. Reopening this job clears the draft.</p>
     {error && <p role="alert">{error}</p>}
     {data && !isError && <Editor key={data.id} {...props} approval={data}/>}
   </section>;
@@ -125,7 +125,7 @@ function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { app
     finally { lock(false); }
   }
   return <details className="mt-4">
-    <summary className="cursor-pointer font-semibold text-blue-700">Review case study</summary>
+    <summary className="cursor-pointer font-semibold text-[var(--jms-accent)]">Review case study</summary>
     <fieldset disabled={busy} className="mt-4 space-y-4">
       <label className="block font-semibold">Job suburb only
         <input className={field} value={draft.suburb} onChange={e => edit({ suburb: e.target.value })}/>
@@ -163,14 +163,14 @@ function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { app
       {missing && <button onClick={() => edit({photos:[]})}>Some photos are unavailable. Clear selection</button>}
       <div className="flex flex-wrap gap-3">
         <button className={button} onClick={() => save(false)}>Save private draft</button>
-        <button type="button" className="rounded-md border px-4 py-2 font-semibold disabled:opacity-50"
+        <button type="button" className="rounded-md border border-[var(--jms-border)] px-4 py-2 font-semibold disabled:opacity-50"
           disabled={missing || !draft.photos.length} onClick={checkSize}>Check compressed sizes</button>
       </div>
       <label className="block"><input type="checkbox" checked={checked} onChange={e => check(e.target.checked)}/> I approve sending this draft to GitHub and have permission to share these photos and have checked the text for accuracy and private details.</label>
       <button className={button} disabled={!checked || missing || !draft.photos.length || draft.photos.some(p => !p.alt.trim()) ||
         ![draft.suburb,draft.title,draft.description,draft.body].every(t => t.trim())}
         onClick={() => save(true)}>Send to GitHub for website review</button>
-      <p role="status">{message}{url && <a href={url} className="text-blue-700 underline" target="_blank" rel="noreferrer">Review website pull request</a>}</p>
+      <p role="status">{message}{url && <a href={url} className="text-[var(--jms-accent)] underline" target="_blank" rel="noreferrer">Review website pull request</a>}</p>
     </fieldset>
   </details>;
 }

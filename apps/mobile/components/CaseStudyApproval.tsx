@@ -1,9 +1,12 @@
+import { useTheme } from "../lib/theme-context";
 import { useCallback, useState } from "react";
 import { Alert, Switch, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { supabase } from "../lib/supabase";
 
 export function CaseStudyApproval({ jobId, online }: { jobId: string; online: boolean }) {
+  const { tokens, font, fontFamily } = useTheme();
+  const caption = { color: tokens.textMuted, fontSize: font.label, fontFamily: fontFamily.mobileFontFamily };
   const [approval, setApproval] = useState<string | null>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -40,15 +43,15 @@ export function CaseStudyApproval({ jobId, online }: { jobId: string; online: bo
 
   return <View style={{ paddingVertical: 16, gap: 6 }}>
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      <Text style={{ flex: 1, fontWeight: "600" }}>Approved for case study</Text>
+      <Text style={{ ...caption, flex: 1, color: tokens.textPrimary, fontSize: font.body, fontWeight: "600" }}>Approved for case study</Text>
       <Switch accessibilityLabel="Approved for case study" value={!!approval}
         disabled={!online || busy || approval === undefined}
         onValueChange={() => approval ? Alert.alert("Remove approval?", "This deletes the private draft. Existing website copies remain.", [
           { text: "Cancel", style: "cancel" }, { text: "Remove", style: "destructive", onPress: save }
         ]) : void save()} />
     </View>
-    {!online ? <Text>Connect to check approval.</Text> : failed ?
-      <Text accessibilityRole="button" onPress={() => setRefresh(n => n + 1)}>Could not load approval. Tap to retry.</Text> :
-      <Text>{busy || approval === undefined ? "Checking approval…" : "Select photos and review the draft on desktop. Nothing is published here."}</Text>}
+    {!online ? <Text style={caption}>Connect to check approval.</Text> : failed ?
+      <Text style={{ ...caption, color: tokens.accent }} accessibilityRole="button" onPress={() => setRefresh(n => n + 1)}>Could not load approval. Tap to retry.</Text> :
+      <Text style={caption}>{busy || approval === undefined ? "Checking approval…" : "Select photos and review the draft on desktop. Nothing is published here."}</Text>}
   </View>;
 }
