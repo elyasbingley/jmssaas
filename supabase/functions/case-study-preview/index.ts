@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.25.76";
 import jpeg from "npm:jpeg-js@0.4.4";
-import { encodeBase64 } from "jsr:@std/encoding@1/base64";
+import { decodeBase64, encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { equal } from "jsr:@std/assert@1/equal";
 
 const cors = {
@@ -39,7 +39,7 @@ function cleanPhoto(bytes: Uint8Array) {
   const decoded = jpeg.decode(bytes, {
     useTArray: true, maxResolutionInMP: 5, maxMemoryUsageInMB: 96, tolerantDecoding: false,
   });
-  return encodeBase64(jpeg.encode(decoded, 85).data);
+  return encodeBase64(jpeg.encode({ data: decoded.data, width: decoded.width, height: decoded.height }, 85).data);
 }
 
 Deno.serve(async req => {
@@ -73,12 +73,25 @@ Deno.serve(async req => {
     const tree = await github("git/trees/" + base.commit.tree.sha + "?recursive=1");
     if (tree.truncated || tree.tree.some((f: {path:string}) => f.path === path ||
       f.path === folder + "cards/" + slug + ".json" || f.path === "client/public/images/blog/jobs/" + slug)) return reply(409);
+    // Keep the original file IDs in the approved draft. The short-lived web
+    // copies travel only in this request. Older clients can still send originals.
+    const copies = z.array(z.object({
+      id: z.string().uuid(), jpeg: z.string().min(4).max(600000),
+    }).strict()).min(1).max(4).optional().parse(input.copies);
+    if (copies && copies.length !== photos.length) return reply(400);
     const images: string[] = [];
     for (const photo of photos) {
       const file = files.find(f => f.id === photo.id);
       if (!file || !file.storage_path.startsWith(tenant + "/" + job + "/") ||
         !/^[a-z0-9-]+\.jpe?g$/i.test(file.storage_path.split("/").at(-1)) ||
-        file.storage_path.split("/").length !== 3 || file.size_bytes > 6000000) return reply(400);
+        file.storage_path.split("/").length !== 3) return reply(400);
+      if (copies) {
+        const copy = copies[images.length];
+        if (!copy || copy.id !== photo.id) return reply(400);
+        images.push(cleanPhoto(decodeBase64(copy.jpeg)));
+        continue;
+      }
+      if (file.size_bytes > 6000000) return reply(400);
       const { data } = await db.storage.from("job-files").download(file.storage_path);
       if (!data || data.size > 6000000) return reply(400);
       images.push(cleanPhoto(new Uint8Array(await data.arrayBuffer())));

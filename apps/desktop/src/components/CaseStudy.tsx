@@ -1,3 +1,4 @@
+import { webPhoto } from "../lib/webPhoto";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
@@ -75,6 +76,31 @@ function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { app
     link("");
   }
   const missing = draft.photos.some(p => !photos.some(f => f.id === p.id && f.url));
+  async function prepare() {
+      const copies: { id: string; jpeg: string }[] = [];
+      for (const photo of draft.photos) {
+        const number = copies.length + 1;
+        report("Preparing website photo " + number + " of " + draft.photos.length + "…");
+        const original = photos.find(f => f.id === photo.id);
+        try {
+          if (!original?.url) throw new Error("Photo missing");
+          copies.push({ id: photo.id, jpeg: await webPhoto(original.url) });
+        } catch {
+          report("Could not prepare photo " + number + ". Refresh the job or choose another photo.");
+          return;
+        }
+      }
+      return copies;
+  }
+  async function checkSize() {
+    lock(true);
+    try {
+      const copies = await prepare();
+      if (copies) report("Website copies ready. " + copies.map((p, i) =>
+        "Photo " + (i + 1) + " (" + Math.ceil(p.jpeg.length * 0.75 / 1000) + " KB)"
+      ).join(", ") + ". Nothing sent.");
+    } finally { lock(false); }
+  }
   async function save(send: boolean) {
     lock(true);
     report("");
@@ -84,11 +110,15 @@ function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { app
       if (result.error) throw result.error;
       cache.setQueryData(["case-study", jobId], { id: approval.id, draft });
       if (!send) { report("Private draft saved."); return; }
-      const response = await supabase.functions.invoke("case-study-preview", { body: { id: approval.id, draft } });
+      const copies = await prepare();
+      if (!copies) return;
+      report("Creating the website preview…");
+      const response = await supabase.functions.invoke("case-study-preview", { body: { id: approval.id, draft, copies } });
       if (response.error || !response.data?.url) {
-        report("Draft saved. Check the website connection, photo formats and existing GitHub previews before retrying.");
+        report("Draft saved. Check the website connection and existing GitHub previews before retrying.");
         return;
       }
+      report("");
       link(response.data.url);
       check(false);
     } catch { report("Could not confirm the save. Check your connection and approval."); }
@@ -116,7 +146,7 @@ function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { app
         <textarea rows={k === "body" ? 9 : 2} maxLength={{title:120,description:250,body:6000}[k]}
           className={field} value={draft[k]} onChange={e => edit({ [k]: e.target.value })}/>
       </label>)}
-      <p>Choose 1–4 JPEG photos (up to 5 megapixels and 6 MB each). The first selected photo is the cover. Check for faces, house numbers and other private details.</p>
+      <p>Choose 1–4 JPEG photos. Website copies are compressed automatically. Originals stay in JMS. The first selected photo is the cover. Check for faces, house numbers and other private details.</p>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {photos.filter(p => p.url).map(p => {
           const index = draft.photos.findIndex(x => x.id === p.id);
@@ -131,7 +161,11 @@ function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { app
         <input className={field} maxLength={180} value={p.alt} onChange={e => edit({ photos: draft.photos.map(x => x.id === p.id ? {...x, alt:e.target.value} : x) })}/>
       </label>)}
       {missing && <button onClick={() => edit({photos:[]})}>Some photos are unavailable. Clear selection</button>}
-      <button className={button} onClick={() => save(false)}>Save private draft</button>
+      <div className="flex flex-wrap gap-3">
+        <button className={button} onClick={() => save(false)}>Save private draft</button>
+        <button type="button" className="rounded-md border px-4 py-2 font-semibold disabled:opacity-50"
+          disabled={missing || !draft.photos.length} onClick={checkSize}>Check compressed sizes</button>
+      </div>
       <label className="block"><input type="checkbox" checked={checked} onChange={e => check(e.target.checked)}/> I approve sending this draft to GitHub and have permission to share these photos and have checked the text for accuracy and private details.</label>
       <button className={button} disabled={!checked || missing || !draft.photos.length || draft.photos.some(p => !p.alt.trim()) ||
         ![draft.suburb,draft.title,draft.description,draft.body].every(t => t.trim())}
