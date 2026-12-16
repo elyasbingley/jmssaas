@@ -1,3 +1,4 @@
+import { CaseStudyWriter } from "./CaseStudyWriter";
 import { webPhoto } from "../lib/webPhoto";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -127,6 +128,8 @@ function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { app
   return <details className="mt-4">
     <summary className="cursor-pointer font-semibold text-[var(--jms-accent)]">Review case study</summary>
     <fieldset disabled={busy} className="mt-4 space-y-4">
+      <CaseStudyWriter jobId={jobId} approvalId={approval.id} selected={draft.photos}
+        hasText={!!(draft.title || draft.description || draft.body)} apply={edit} />
       <label className="block font-semibold">Job suburb only
         <input className={field} value={draft.suburb} onChange={e => edit({ suburb: e.target.value })}/>
       </label>
