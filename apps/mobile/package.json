@@ -1,7 +1,7 @@
 {
   "name": "mobile",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "beta/index.js",
   "dependencies": {
     "@expo-google-fonts/jetbrains-mono": "^0.4.1",
     "@expo-google-fonts/share-tech-mono": "^0.4.1",
@@ -62,5 +62,23 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "exclude": [
+        "@stripe/stripe-terminal-react-native",
+        "react-native-maps",
+        "expo-notifications",
+        "expo-dev-client",
+        "expo-dev-launcher",
+        "expo-dev-menu",
+        "expo-dev-menu-interface",
+        "expo-updates",
+        "expo-location",
+        "expo-camera",
+        "expo-image-picker",
+        "expo-router"
+      ]
+    }
+  }
 }

@@ -1,19 +1,15 @@
 {
   "cli": {
-    "appVersionSource": "remote"
+    "appVersionSource": "local"
   },
   "build": {
-    "development": {
-      "developmentClient": true,
+    "pixel-beta": {
       "distribution": "internal",
-      "channel": "development",
-      "android": {
-        "buildType": "apk"
-      }
-    },
-    "preview": {
-      "distribution": "internal",
-      "channel": "preview",
+      "environment": "development",
+      "env": {
+        "EXPO_NO_DOTENV": "1",
+        "EXPO_NO_CLIENT_ENV_VARS": "1"
+      },
       "android": {
         "buildType": "apk"
       }

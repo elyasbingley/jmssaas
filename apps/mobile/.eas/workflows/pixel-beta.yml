@@ -1,0 +1,16 @@
+name: JMS Beta offline APK
+on:
+  workflow_dispatch: {}
+jobs:
+  verify:
+    environment: development
+    steps:
+      - uses: eas/checkout
+      - name: Check trial isolation
+        run: node --test beta/check.cjs
+  android:
+    needs: [verify]
+    type: build
+    params:
+      platform: android
+      profile: pixel-beta
