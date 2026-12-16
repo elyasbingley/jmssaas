@@ -73,7 +73,20 @@ export const attachmentQueue = new AttachmentQueue({
 
 let syncStarted = false;
 
-export async function connectPowerSync(): Promise<void> {
+// Keep startup, sign-out and manual retry in order. A slow initial disconnect
+// must not finish after the restored session connects. Never clear local data.
+let lifecycle = Promise.resolve();
+function scheduleSync(action: () => Promise<void>): Promise<void> {
+  const result = lifecycle.then(action);
+  lifecycle = result.catch(() => undefined);
+  return result;
+}
+
+export function connectPowerSync(): Promise<void> {
+  return scheduleSync(startSync);
+}
+
+async function startSync(): Promise<void> {
   await powersync.connect(connector);
   if (!syncStarted) {
     await attachmentQueue.startSync();
@@ -81,7 +94,11 @@ export async function connectPowerSync(): Promise<void> {
   }
 }
 
-export async function disconnectPowerSync(): Promise<void> {
+export function disconnectPowerSync(): Promise<void> {
+  return scheduleSync(stopSync);
+}
+
+async function stopSync(): Promise<void> {
   if (syncStarted) {
     await attachmentQueue.stopSync();
     syncStarted = false;

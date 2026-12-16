@@ -149,9 +149,31 @@ export class SupabaseConnector implements PowerSyncBackendConnector {
       for (const op of transaction.crud) {
         const table = supabase.from(op.table);
         switch (op.op) {
-          case UpdateType.PUT:
-            await table.upsert({ ...coerceOutgoingColumns(op.table, op.opData ?? {}), id: op.id }).throwOnError();
+          case UpdateType.PUT: {
+            const data = coerceOutgoingColumns(op.table, op.opData ?? {});
+            if (op.table !== "job_files") {
+              await table.upsert({ ...data, id: op.id }).throwOnError();
+              break;
+            }
+
+            // Photo links allow insert and read. Retrying a committed insert
+            // with merge-duplicates attempts an UPDATE and blocks the queue.
+            const { error } = await table.insert({ ...data, id: op.id });
+            if (!error) break;
+            if (error.code !== "23505") throw error;
+            // Only acknowledge an accessible, matching link. Leave unrelated
+            // collisions and failed reads queued. Preserve server-side flags.
+            const { data: existing, error: readError } = await table
+              .select("tenant_id,job_card_id,storage_path,uploaded_by,file_name")
+              .eq("id", op.id)
+              .maybeSingle();
+            if (readError) throw readError;
+            if (!existing || !data.storage_path || !data.job_card_id || !data.tenant_id ||
+                existing.tenant_id !== data.tenant_id || existing.job_card_id !== data.job_card_id ||
+                existing.storage_path !== data.storage_path || existing.uploaded_by !== data.uploaded_by ||
+                existing.file_name !== data.file_name) throw error;
             break;
+          }
           case UpdateType.PATCH:
             await table.update(coerceOutgoingColumns(op.table, op.opData ?? {})).eq("id", op.id).throwOnError();
             break;

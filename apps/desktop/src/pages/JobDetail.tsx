@@ -486,7 +486,13 @@ export default function JobDetailPage() {
   const { data: categories } = useQuery({ queryKey: ["service-categories"], queryFn: fetchCategories });
   const { data: stages } = useQuery({ queryKey: ["job-lifecycle-stages"], queryFn: fetchStages });
   const { data: technicians } = useQuery({ queryKey: ["technicians"], queryFn: fetchTechnicians });
-  const { data: notes } = useQuery({ queryKey: ["job-notes", id], queryFn: () => fetchNotes(id!), enabled: !!id });
+  const notesQuery = useQuery({
+    queryKey: ["job-notes", id],
+    queryFn: () => fetchNotes(id!),
+    enabled: !!id,
+    refetchInterval: 30_000,
+  });
+  const notes = notesQuery.data;
   const { data: linkedQuotes } = useQuery({
     queryKey: ["job-quotes", id],
     queryFn: () => fetchLinkedQuotes(id!),
@@ -543,12 +549,22 @@ export default function JobDetailPage() {
     if (!costOfOpsSettings || !labourCostEntries) return 0;
     return averageLabourCostPerHourCents(calculateLabour(labourCostEntries, costOfOpsSettings));
   }, [costOfOpsSettings, labourCostEntries]);
-  const { data: files } = useQuery({ queryKey: ["job-files", id], queryFn: () => fetchFiles(id!), enabled: !!id });
-  const { data: fileUrls } = useQuery({
+  const filesQuery = useQuery({
+    queryKey: ["job-files", id],
+    queryFn: () => fetchFiles(id!),
+    enabled: !!id,
+    refetchInterval: 30_000,
+  });
+  const files = filesQuery.data;
+  const urlsQuery = useQuery({
     queryKey: ["job-file-urls", id, files?.map((f) => f.id).join(",")],
     queryFn: () => fetchFileUrls(files!),
     enabled: !!files && files.length > 0,
+    // Storage can finish after the database row arrives. Links expire after an hour.
+    refetchInterval: ({ state }) =>
+      state.error || Object.values(state.data ?? {}).some(url => !url) ? 30_000 : 50 * 60_000,
   });
+  const fileUrls = urlsQuery.data;
 
   const { data: jobTasks } = useQuery({ queryKey: ["job-tasks", id], queryFn: () => fetchJobTasks(id!), enabled: !!id });
   const [taskTitle, setTaskTitle] = useState("");
@@ -1618,6 +1634,23 @@ export default function JobDetailPage() {
       <h2 className="mb-2 font-bold uppercase tracking-wide" style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-label)" }}>
         Diary
       </h2>
+      <div className="mb-3 flex flex-wrap items-center gap-3" style={{ fontSize: "var(--jms-font-body)" }}>
+        <button type="button" style={{ color: "var(--jms-accent)" }}
+          disabled={filesQuery.isFetching || notesQuery.isFetching || urlsQuery.isFetching}
+          onClick={() => {
+            void notesQuery.refetch();
+            void filesQuery.refetch();
+            if (files?.length) void urlsQuery.refetch();
+          }}>
+          {filesQuery.isFetching || notesQuery.isFetching || urlsQuery.isFetching ? "Refreshing…" : "Refresh diary"}
+        </button>
+        <span role="status" style={{ color: "var(--jms-danger)" }}>
+          {filesQuery.isError && "Couldn’t refresh files. "}
+          {notesQuery.isError && "Couldn’t refresh notes. "}
+          {!!files?.length && (urlsQuery.isError || (fileUrls && files.some(f => !fileUrls[f.id]))) &&
+            "Some files are unavailable. Retrying automatically."}
+        </span>
+      </div>
       <div className="mb-6 grid grid-cols-2 gap-4">
         <ThemedPanel
           title="Files"
@@ -1672,9 +1705,11 @@ export default function JobDetailPage() {
               {photoError}
             </p>
           ) : null}
-          {!files || files.length === 0 ? (
+          {!files && !filesQuery.isError && <p>Loading files…</p>}
+          {files && !filesQuery.isError && files.length === 0 && (
             <p style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-body)" }}>No files yet.</p>
-          ) : (
+          )}
+          {files && files.length > 0 && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6">
               {files.map((f) => {
                 // mime_type isn't reliably populated for every upload (some
@@ -1811,7 +1846,8 @@ export default function JobDetailPage() {
               </div>
             )
           )}
-          {notes && notes.length === 0 ? (
+          {!notes && !notesQuery.isError && <p>Loading notes…</p>}
+          {notes && !notesQuery.isError && notes.length === 0 ? (
             <p style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-body)" }}>No notes yet.</p>
           ) : null}
         </div>

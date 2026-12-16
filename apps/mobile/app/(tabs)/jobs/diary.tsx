@@ -2,7 +2,7 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useQuery } from "@powersync/react";
+import { useQuery, useStatus } from "@powersync/react";
 import type { JobCard } from "@jmssaas/shared";
 import { useJobNotes } from "../../../lib/use-job-notes";
 import { useThemedStyles, type StyleTheme } from "../../../lib/use-themed-styles";
@@ -11,9 +11,8 @@ import { ThemedButton } from "../../../components/theme/ThemedButton";
 import { ThemedFormField } from "../../../components/theme/ThemedFormField";
 import { ThemedPhotoAttachments } from "../../../components/theme/ThemedPhotoAttachments";
 import { SnapSupplierBill } from "../../../components/SnapSupplierBill";
-import { addJobPhoto } from "../../../lib/powersync";
+import { addJobPhoto, AttachmentState, connectPowerSync } from "../../../lib/powersync";
 import { useAuth } from "../../../lib/auth-context";
-import { useIsOnline } from "../../../lib/connectivity";
 import { getErrorMessage } from "../../../lib/errors";
 import { flagPhotoForMarketing, unflagPhotoForMarketing } from "../../../lib/marketing-photo";
 import { decode as decodeBase64 } from "base64-arraybuffer";
@@ -74,10 +73,25 @@ export default function JobDiaryScreen() {
     }
   };
 
+  const status = useStatus();
+  const isOnline = status.connected;
+  const [retrying, setRetrying] = useState(false);
+  const waiting = files.filter(file => file.upload_state === AttachmentState.QUEUED_UPLOAD).length;
+  const retrySync = async () => {
+    if (retrying || status.connecting || uploading) return;
+    setRetrying(true);
+    try {
+      await connectPowerSync();
+    } catch {
+      Alert.alert("Couldn’t restart sync", "Keep your local data and stay signed in. Check your connection and try again.");
+    } finally {
+      setRetrying(false);
+    }
+  };
+
   // Hold a photo: "OK for marketing" (Google Business Profile posts). Makes
   // a copy without location data in the marketing bucket, so it needs a
   // connection; the flag syncs back down like any other change.
-  const isOnline = useIsOnline();
   const [marketingBusy, setMarketingBusy] = useState(false);
   const handleMarketing = (item: { id: string; local_uri: string | null }) => {
     const file = files.find((f) => f.id === item.id);
@@ -167,6 +181,23 @@ export default function JobDiaryScreen() {
       {job ? <Text style={styles.jobTitle}>{job.title}</Text> : null}
 
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+        <Panel title="Device sync">
+          <Text style={styles.noteBody}>
+            {status.connecting ? "Connecting…" : isOnline ? "Connected" : "Disconnected"}
+            {" · Last database sync: "}{status.lastSyncedAt?.toLocaleString() ?? "Unknown"}
+          </Text>
+          {status.dataFlowStatus.uploadError ? (
+            <Text style={styles.dangerText}>Database upload failed. Changes are waiting on this device.</Text>
+          ) : null}
+          {status.dataFlowStatus.downloadError ? (
+            <Text style={styles.dangerText}>Download failed. New desktop changes may be missing.</Text>
+          ) : null}
+          {waiting > 0 ? <Text style={styles.noteMeta}>Files waiting to upload for this job: {waiting}</Text> : null}
+          <Pressable accessibilityRole="button" disabled={retrying || status.connecting || uploading}
+            style={{ paddingVertical: 10 }} onPress={retrySync}>
+            <Text style={styles.backLink}>{retrying || status.connecting ? "Connecting…" : "Reconnect sync"}</Text>
+          </Pressable>
+        </Panel>
         <Panel title="Photos & Files">
           <ThemedPhotoAttachments
             photos={files}
