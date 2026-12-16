@@ -1,0 +1,11 @@
+name: Publish JMS Android preview
+on:
+  workflow_dispatch: {}
+jobs:
+  publish_android:
+    type: update
+    environment: preview
+    params:
+      platform: android
+      channel: preview
+      message: "JMS Diary sync status, reconnect and photo retry fixes"
