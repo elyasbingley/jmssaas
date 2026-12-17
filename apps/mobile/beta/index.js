@@ -254,11 +254,11 @@ function App() {
     else{go("dismiss");show(target)}
   }
   const alerts=[
-    ...queue.map(q=>({id:"p"+q.id,job:q.job,title:q.job+" · Review photo"})),
-    ...entries.filter(x=>x.kind==="Task"&&!x.done).map(x=>({id:"t"+x.id,job:x.job,title:"Task · "+x.body})),
-    ...timeline(jobs,today()).filter(v=>v.day===today()&&v.job.worker===role).map(v=>({id:"v"+v.id+v.day+v.start,job:v.job.id,title:clock(v.start)+" · "+v.job.client}))
+    ...queue.map(q=>({id:"p"+q.id,job:q.job,category:"Photos",title:q.job+" · Review photo",body:"A photo is waiting for review."})),
+    ...entries.filter(x=>x.kind==="Task"&&!x.done).map(x=>({id:"t"+x.id,job:x.job,task:x,category:"Task",title:x.body,body:[x.job,x.priority,x.due].filter(Boolean).join(" · "),time:new Date(x.created).toLocaleString("en-AU")})),
+    ...timeline(jobs,today()).filter(v=>v.day===today()&&v.job.worker===role).map(v=>({id:"v"+v.id+v.day+v.start,job:v.job.id,category:"Today",body:v.job.id+" · "+v.job.suburb,title:clock(v.start)+" · "+v.job.client}))
   ];
-  const desk={record,newFor:c=>show("Job",null,c),role,setRole,page,show,local,entries,jobs,current:job,open:openJob,run,linked,alerts,clock:(name)=>run(()=>punch(db,role,name))};
+  const desk={record,newFor:c=>show("Job",null,c),role,setRole,page,show,local,entries,jobs,current:job,open:openJob,run,linked,alerts,clock:(name,jobId)=>run(()=>punch(db,role,name,jobId))};
   if(job&&sheet==="camera")return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <PhotoBoundary close={exitPhotos}><PhotoScreen job={job} initial={waiting} onClose={exitPhotos}/></PhotoBoundary>
@@ -266,7 +266,7 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / PRACTICE</Text></Text><Text style={s.meta}>BETA 1.14.0</Text>{tab==='Home'&&<Bell count={alerts.filter(a=>!local['seen'+role]?.includes(a.id)).length} open={()=>show('Notifications')}/>}</View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / PRACTICE</Text></Text><Text style={s.meta}>BETA 1.15.0</Text>{tab==='Home'&&<Bell count={alerts.filter(a=>!local['seen'+role]?.includes(a.id)).length} open={()=>show('Notifications')}/>}</View>
       {detail&&<View style={s.between}>
         <Pressable accessibilityRole="button" accessibilityLabel={origin==="Calendar"?"Back to calendar":"Back to jobs"} disabled={busy} onPress={()=>go("back")} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>‹  Back to {origin==="Calendar"?"calendar":"jobs"}</Text></Pressable>
         <Text style={s.meta}>{id}</Text>
@@ -302,6 +302,7 @@ function App() {
             <Row label="Job details" value={job.worker} press={()=>show("Job details",id)}/>
             {!!local["job:"+id]?.category&&<Text style={s.body}>{local["job:"+id].category}</Text>}
             {local["job:"+id]?.agencyJob&&<Text style={s.phone}>{local["job:"+id].agency} · {local["job:"+id].order} · {local["job:"+id].keys||"Not collected"}</Text>}
+            <Row label={local["activity"+role]?.job===id?"Stop job timer":"Start job timer"} active={local["activity"+role]?.job===id} press={()=>desk.clock("Job",id)}/>
             <Text style={s.meta}>VISITS</Text>
             {job.visits.map(v=><Pressable key={v.id} accessibilityRole="button" disabled={busy} onPress={()=>editVisit(v)} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>{label(v.day)} · {clock(v.start)}  ›</Text></Pressable>)}
             <View style={s.row}><Button disabled={busy} label="+ Book visit" onPress={()=>editVisit(visitDefaults(today(),id,prefs))}/></View>

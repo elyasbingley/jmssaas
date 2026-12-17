@@ -45,7 +45,14 @@ export function useNotifications() {
     refetch();
   };
 
-  return { notifications: data ?? [], loading, error, refetch, markRead };
+  const markMany = async (ids: string[]) => {
+    if(!profile || !ids.length)return;
+    const {error}=await supabase.from("notifications").update({read_at:new Date().toISOString()})
+      .eq("profile_id",profile.id).is("read_at",null).in("id",ids);
+    if(error)throw error;
+    await refetch();
+  };
+  return { notifications: data ?? [], loading, error, refetch, markRead, markMany };
 }
 
 // Lightweight count-only poll for the tab bar badge (app/(tabs)/_layout.tsx)

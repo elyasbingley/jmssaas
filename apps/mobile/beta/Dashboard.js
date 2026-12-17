@@ -382,6 +382,7 @@ export function Dashboard({
         <Button wide active title={desk.local["clock"+role]?"Clock off · "+new Date(desk.local["clock"+role]).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"}):"Clock on"} press={()=>desk.local["clock"+role]?Alert.alert("Clock off?","This ends your shift and the current activity.",[{text:"Cancel"},{text:"Clock off",onPress:()=>desk.clock()}]):desk.clock()}/>
         <Button title="Timesheet" press={()=>desk.show("My Timesheet")}/>
       </View>
+      {desk.local["activity"+role]?.job&&<Button title={"Stop job · "+desk.local["activity"+role].job} active press={()=>desk.clock("Job",desk.local["activity"+role].job)}/>}
       {!!desk.local["clock"+role]&&<View style={s.row}>
         {["Travel","Break","Admin"].map(name=>{
           const active=desk.local["activity"+role]?.name===name;

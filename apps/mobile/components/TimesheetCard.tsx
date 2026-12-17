@@ -101,7 +101,7 @@ export function TimesheetCard() {
 
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
-  const button = { borderRadius: 3, borderWidth: 1, paddingVertical: 12, alignItems: "center" as const };
+  const button = { borderRadius: 16, borderWidth: 1, paddingVertical: 12, alignItems: "center" as const };
   return {
     card: {
       marginHorizontal: 12,
@@ -111,12 +111,12 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 4,
+      borderRadius: 16,
     },
     headerRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const },
     heading: { fontSize: font.label, fontWeight: "700" as const, color: tokens.textMuted, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, fontSize: font.label, ...mono },
-    status: { color: tokens.textPrimary, fontSize: font.body, fontWeight: "700" as const, ...mono },
+    status: { color: tokens.textPrimary, fontSize: font.body + 3, fontWeight: "700" as const, ...mono },
     current: { color: tokens.textMuted, fontSize: font.label, ...mono },
     warning: { color: tokens.warning, fontSize: font.label, ...mono },
     activityRow: { flexDirection: "row" as const, gap: 8 },

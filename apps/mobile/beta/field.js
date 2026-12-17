@@ -31,25 +31,46 @@ async function snapshot(db){
  for(const row of await db.getAll("SELECT * FROM beta_local"))local[row.k]=JSON.parse(row.v);
  return {local,entries:require("./records").hydrate(await db.getAll("SELECT * FROM beta_entries ORDER BY id DESC"),local)};
 }
-async function activity(db,role,name){
- const k="activity"+role;
- const [r]=await db.getAll("SELECT v FROM beta_local WHERE k=?",[k]);
- const current=r&&JSON.parse(r.v);
- if(current)await record(db,"Timesheet",role+" · "+current.name+" · "+new Date(current.start).toLocaleString("en-AU")+" · "+Math.round((Date.now()-current.start)/60000)+" min");
- await put(db,k,name&&name!==current?.name?{name,start:Date.now()}:null);
+async function timeEntry(db,role,entry){
+ const {start,end,type,job=null,note="",id,source="timer",archived=false}=entry;
+ if(!Number.isFinite(start)||!Number.isFinite(end)||end<start||!["Shift","Travel","Break","Admin","Job"].includes(type))throw Error("Invalid duration");
+ if(type==="Job"&&(!job||!(await db.getAll("SELECT id FROM beta_jobs WHERE id=?",[job])).length))throw Error("Missing job");
+ const body=role+" · "+type+" · "+new Date(start).toLocaleString("en-AU")+" · "+Math.round((end-start)/60000)+" min";
+ let key=id;
+ if(id){
+   const changed=await db.execute("UPDATE beta_entries SET body=?,job=? WHERE id=? AND kind='Timesheet' AND body LIKE ?",[body,job,id,role+" · %"]);
+   if(!changed.changes)throw Error("Unknown time entry");
+ }else{
+   const result=await db.execute("INSERT INTO beta_entries(kind,body,job,created) VALUES('Timesheet',?,?,?)",[body,job,new Date().toISOString()]);
+   key=result.lastInsertRowId??result.lastInsertRowid;
+ }
+ await put(db,"entry:"+key,{role,start,end,type,note,source,archived,edited:!!id});
 }
-async function punch(db,role,name){
- const k="clock"+role;
+async function manualTime(db,role,entry){
+ if(!entry.archived&&(entry.end<=entry.start||entry.end>Date.now()))throw Error("Invalid finish");
  await db.execute("BEGIN IMMEDIATE");
  try{
-  const [r]=await db.getAll("SELECT v FROM beta_local WHERE k=?",[k]);
-  const start=r&&JSON.parse(r.v);
-  if(name&&!start)throw Error("Clock on first");
-  if(start)await activity(db,role,name);
-  if(!name){
-  if(start)await record(db,"Timesheet",role+" · "+new Date(start).toLocaleString("en-AU")+" – "+new Date().toLocaleString("en-AU")+" · "+Math.round((Date.now()-start)/60000)+" min");
-  await put(db,k,start?null:Date.now());}
+  await timeEntry(db,role,{...entry,source:entry.source||"manual"});
   await db.execute("COMMIT");
+ }catch(e){await db.execute("ROLLBACK");throw e}
+}
+async function punch(db,role,name,job=null){
+ const k="clock"+role,ak="activity"+role;
+ await db.execute("BEGIN IMMEDIATE");
+ try{
+   const get=async key=>JSON.parse((await db.getAll("SELECT v FROM beta_local WHERE k=?",[key]))[0]?.v||"null");
+   const start=await get(k),current=await get(ak),now=Date.now();
+   if(name&&!start&&name!=="Job")throw Error("Clock on first");
+   if(name==="Job"&&(!job||!(await db.getAll("SELECT id FROM beta_jobs WHERE id=?",[job])).length))throw Error("Pick a job");
+   if(current)await timeEntry(db,role,{start:current.start,end:now,type:current.name,job:current.job||null});
+   const stop=current?.name===name&&(current?.job||null)===job;
+   await put(db,ak,name&&!stop?{name,start:now,job}:null);
+   if(!start)await put(db,k,now);
+   else if(!name){
+     await timeEntry(db,role,{start,end:now,type:"Shift"});
+     await put(db,k,null);
+   }
+   await db.execute("COMMIT");
  }catch(e){await db.execute("ROLLBACK");throw e}
 }
 function groups(jobs,done,role,now=new Date()){
@@ -64,4 +85,4 @@ function groups(jobs,done,role,now=new Date()){
  }
  return groups;
 }
-module.exports={initField,createJob,record,rows,put,snapshot,punch,stages,groups};
+module.exports={initField,createJob,record,rows,put,snapshot,punch,manualTime,stages,groups};

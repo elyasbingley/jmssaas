@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,17);
+  assert.equal(app.android.versionCode,18);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,9 +22,9 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["records.js","RecordBook.js","../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
+  for (const file of ["TimeScreen.js","workweek.js","../components/Daybook.tsx","records.js","RecordBook.js","../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
-    assert.doesNotMatch(code.replaceAll('"../components/FieldUI"','""').replaceAll('"../components/FieldBar"','""').replaceAll('"../lib/fieldModel"','""'),/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
+    assert.doesNotMatch(code.replaceAll('"../../../packages/shared/src/timesheets"','""').replaceAll('"../components/Daybook"','""').replaceAll('"../components/FieldUI"','""').replaceAll('"../components/FieldBar"','""').replaceAll('"../lib/fieldModel"','""'),/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
 });
 test("isolated SQLite, relaunch, upgrade seed and job boundaries", async t => {
@@ -614,4 +614,61 @@ test("Practice tools calculate dimensions, waste and counted runs",()=>{
  assert.equal(measure({kind:"Concrete",Length:"5",Width:"2",Depth:"0.1",Waste:"10"}),"1.100 m³  ·  119 bags");
  assert.equal(measure({kind:"Roof area",Length:5,Width:2,Pitch:60}),"20.00 m²");
  assert.equal(measure({kind:"Linear runs",items:[{qty:2.5},{qty:4}]}),"6.50 m");
+});
+
+test("Weekly totals use shared JMS shift math, keep manual records isolated and exclude loose time",async t=>{
+ const {registerHooks}=require("node:module");
+ const hook=registerHooks({resolve(spec,ctx,next){
+  return next(spec==="./analytics"&&ctx.parentURL?.endsWith("/timesheets.ts")?"./analytics.ts":spec,ctx);
+ }});
+ let math;
+ try{math=require("../../../packages/shared/src/timesheets.ts")}finally{hook.deregister()}
+ const {weekData,inputTime,stamp}=require("./workweek");
+ const {manualTime,snapshot,record}=require("./field");
+ const conn=new DatabaseSync(":memory:");
+ t.after(()=>conn.close());
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ await initialise(db);
+ await record(db,"Timesheet","Owner · previous beta");
+ const start=inputTime("2024-05-06 08:00");
+ assert.equal(stamp(start),"2024-05-06 08:00");
+ assert.ok(Number.isNaN(inputTime("2024-02-30 09:00")));
+ const save=(type,a,b,job)=>manualTime(db,"Owner",{type,start:start+a*60000,end:start+b*60000,job});
+ await save("Shift",0,480);
+ await save("Job",0,150,"B02");
+ await save("Break",150,180);
+ await save("Admin",600,625);
+ await assert.rejects(save("Job",5,10,"bad"));
+ await assert.rejects(save("Travel",10,5));
+ const week=async(role="Owner")=>weekData({...await snapshot(db),role},"2024-05-06",new Date().toISOString(),math);
+ const data=await week();
+ assert.equal(data.days[0],450);assert.equal(data.paid,450);assert.equal(data.jobs,150);
+ assert.equal(data.breaks,30);assert.equal(data.loose.length,1);
+ assert.equal((await week("Technician")).paid,0);
+ const shift=data.summaries[0].shift;
+ await assert.rejects(manualTime(db,"Technician",{...shift,archived:true}));
+ await manualTime(db,"Owner",{...shift,end:start+420*60000});
+ assert.equal((await week()).paid,390);
+ await manualTime(db,"Owner",{...shift,archived:true});
+ assert.equal((await week()).paid,0);
+ assert.equal((await snapshot(db)).entries.length,4);
+});
+test("Job timers start a shift, switch jobs and preserve open timers across reload",async t=>{
+ const {punch,snapshot}=require("./field");
+ const conn=new DatabaseSync(":memory:");
+ t.after(()=>conn.close());
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ await initialise(db);
+ await punch(db,"Owner","Job","B02");await initialise(db);
+ assert.equal((await snapshot(db)).local.activityOwner.job,"B02");
+ await punch(db,"Owner","Job","B01");
+ await punch(db,"Owner","Job","B01");
+ const state=await snapshot(db);
+ assert.equal(state.local.activityOwner,null);assert.ok(state.local.clockOwner);
+ assert.deepEqual(state.entries.map(e=>e.job),["B01","B02"]);
+ await punch(db,"Owner");assert.equal((await snapshot(db)).entries[0].type,"Shift");
+});
+test("Reading alerts keeps previous read IDs and deduplicates new ones",()=>{
+ const {seenIds}=require("./workweek");
+ assert.deepEqual(seenIds(["t1"],["p2","t1"]),["t1","p2"]);
 });

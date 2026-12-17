@@ -1,3 +1,6 @@
+import {Feed} from "../components/Daybook";
+import {TimeScreen} from "./TimeScreen";
+import {seenIds} from "./workweek";
 import React,{useState} from "react";
 import {Alert,View,Modal,Text,TextInput,ScrollView,KeyboardAvoidingView,StyleSheet} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
@@ -30,8 +33,7 @@ export function Desk({desk,settings}){
  const [pending,wait]=useState(false);
  const close=()=>{if(!pending)show(null)};
  const field=(name,label)=><TextInput key={name} style={s.input} placeholderTextColor="#abc1bc" placeholder={label} accessibilityLabel={label} value={draft[name]} onChangeText={value=>patch({...draft,[name]:value})} maxLength={180}/>;
- const types={"My Timesheet":"Timesheet"};
- const kind=types[page];
+
  const save=async()=>{
    if(pending)return;
    wait(true);
@@ -43,7 +45,8 @@ export function Desk({desk,settings}){
      if(ok){show(null);if(id)open(id)}
    }finally{wait(false)}
  };
- const list=entries.filter(x=>x.kind===kind&&(kind!=="Timesheet"||x.body.startsWith(role)));
+ const seen=local["seen"+role]||[];
+ const mark=ids=>run(()=>put(db,"seen"+role,seenIds(seen,ids)));
  function content(){
    if(page==="Job")return <>
      {field("title","Job title *")}{field("client","Client name *")}
@@ -55,29 +58,27 @@ export function Desk({desk,settings}){
      {stages.slice(0,-1).map(stage=><Row key={stage} label={stage} active={stage===draft.stage} press={()=>patch({...draft,stage})}/>)}
      <Row label="Create job" active press={()=>draft.title.trim()&&draft.client.trim()&&draft.suburb.trim()?save():Alert.alert("Enter a title, client and site")}/>
    </>;
-   if(kind)return <>
-     {kind==="Timesheet"&&local["clock"+role]&&<Text style={s.body}>Clocked on since {new Date(local["clock"+role]).toLocaleString("en-AU")}</Text>}
-     {!list.length&&<Text style={s.body}>No new entries.</Text>}
-     {list.map(x=><View key={x.id} style={s.box}><Text style={s.body} selectable>{x.body}</Text><Text style={s.tag}>{new Date(x.created).toLocaleDateString("en-AU")}</Text></View>)}
-   </>;
-   if(page==="Notifications")return <>
-    <Text style={s.body}>Practice reminders on this phone</Text>
-    {!desk.alerts.length&&<Text style={s.body}>You’re up to date.</Text>}
-    {desk.alerts.map(a=><Row key={a.id} label={a.title} press={()=>{show(null);a.job?open(a.job):show("Tasks")}}/>)}
-    {!!desk.alerts.length&&<Row label="Mark all as read" press={()=>run(()=>put(db,"seen"+role,desk.alerts.map(a=>a.id)))}/>}
-   </>;
+   if(page==="Notifications")return <Feed items={desk.alerts.map(a=>({...a,read:seen.includes(a.id)}))}
+      mark={mark} open={async id=>{
+       const a=desk.alerts.find(x=>x.id===id);
+       if(!a)return;
+       if(!seen.includes(id))await mark([id]);
+       if(a.task)show("Task",a.job,a.task);
+       else{show(null);open(a.job)}
+      }}/>;
    if(["Quote","Invoice","Quotes & Invoices"].includes(page)&&role==="Owner")return <>
     <Text style={s.body}>Select a job to open its quotes and invoices.</Text>
     {jobs.map(j=><Row key={j.id} label={j.id+" · "+j.client} press={()=>{show(null);open(j.id,page)}}/>)}
    </>;
    return <Text style={s.body}>{liveOnly}</Text>;
  }
+ if(page==="My Timesheet")return <TimeScreen desk={desk}/>;
  return <Modal visible onRequestClose={close} animationType="slide">
   <SafeAreaView style={s.page}><KeyboardAvoidingView style={{flex:1}} behavior="height">
    <View style={{paddingHorizontal:16}}><Row label="‹  Back" press={close}/></View>
    {page==="Settings"?<Settings {...settings} shortcuts={<ActionPicker list={four(local["quick"+role],shortcuts(role))} allowed={shortcuts(role)} save={v=>run(()=>put(db,"quick"+role,v))}/>}/>:
     <ScrollView contentContainerStyle={s.stack} keyboardShouldPersistTaps="handled">
-      <Text style={s.title}>{page}</Text>{content()}
+      {page!=="Notifications"&&<Text style={s.title}>{page}</Text>}{content()}
     </ScrollView>}
   </KeyboardAvoidingView></SafeAreaView>
  </Modal>

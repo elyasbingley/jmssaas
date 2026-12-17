@@ -1,3 +1,4 @@
+import {AgendaFilter} from "../components/Daybook";
 import { visitDefaults, choices } from "./preferences";
 import React, { useState, useRef } from "react";
 import {
@@ -350,11 +351,13 @@ export function Editor({ jobs, entries=[], initial, rows, close, commit }) {
     </Modal>
   );
 }
-export function Calendar({ prefs, entries, jobs, open, day, mode, change, commit }) {
+export function Calendar({ prefs, entries=[], jobs, open, day, mode, change, commit }) {
   const [editing, edit] = useState(null);
   const [extra,setExtra]=useState([]);
   React.useEffect(()=>{events(db).then(setExtra).catch(()=>Alert.alert("Couldn’t read events"))},[]);
-  const rows = [...timeline(jobs,key()),...extra].sort(byDate),
+  const [query,search]=useState("");
+  const allRows=[...timeline(jobs,key()),...extra].sort(byDate);
+  const rows=allRows.filter(r=>(r.event?[r.title,r.location,entries.find(e=>e.id===r.task)?.body]:[r.job.id,r.job.client,r.job.suburb,r.job.worker,contact(r.job).title]).join(" ").toLowerCase().includes(query.trim().toLowerCase())),
     dates = mode === "Week" ? range(day, "Week") : [day];
   const pick = (date) => change(date, mode);
   const newVisit = () => edit(visitDefaults(day, jobs[0].id, prefs));
@@ -366,9 +369,9 @@ export function Calendar({ prefs, entries, jobs, open, day, mode, change, commit
           title="Today"
           press={() => change(key(), mode === "Year" ? "Day" : mode)}
         />
-        <Tap title="+ Visit" active press={newVisit} />
+
       </View>
-      <Tap title="+ Event" press={()=>edit({event:true,day,start:540,duration:60,title:""})}/>
+      <AgendaFilter value={query} change={search}/>
       <View style={s.row}>
         {modes.map((m) => (
           <Tap
@@ -380,7 +383,8 @@ export function Calendar({ prefs, entries, jobs, open, day, mode, change, commit
           />
         ))}
       </View>
-      <ScrollView key={mode + day} contentContainerStyle={s.stack}>
+      <ScrollView key={mode + day} contentContainerStyle={s.stack} keyboardShouldPersistTaps="handled">
+        <View style={s.row}><Tap wide title="+ Visit" active press={newVisit}/><Tap wide title="+ Event" press={()=>edit({event:true,day,start:540,duration:60,title:""})}/></View>
         <Period day={day} mode={mode} pick={pick} />
         {mode === "Year" ? (
           <View style={s.row}>
@@ -416,22 +420,24 @@ export function Calendar({ prefs, entries, jobs, open, day, mode, change, commit
             )}
             {dates
               .filter(
-                (date) => date === day || rows.some((r) => r.day === date),
+                (date) => mode==="Week" || date===day,
               )
               .map((date) => {
                 const items = rows.filter((r) => r.day === date);
                 return (
                   <View key={date} style={{ gap: 9 }}>
+                    <Pressable onPress={()=>change(date,"Day")} style={{paddingVertical:10,flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}>
                     <Text style={[s.tag, date !== day && { color: grey }]}>
                       {days[(local(date).getDay() + 6) % 7]} · {label(date)}
-                      {date === day ? "   /   SELECTED" : ""}
-                    </Text>
+                      {date===key()?"   ·   TODAY":""}
+                    </Text><Text style={s.tag}>{items.length}  ›</Text></Pressable>
                     {!items.length && (
-                      <Tap title="No visits · Book this day" press={newVisit} />
+                      query.trim()?<Text style={s.body}>No matches</Text>:<Tap title="Free · Book this day" press={()=>edit(visitDefaults(date,jobs[0].id,prefs))} />
                     )}
                     {items.map((r) => r.event?<Pressable key={r.id} style={[s.card,{borderLeftWidth:4,borderLeftColor:"#b6c9ff"}]} onPress={()=>edit(r)}>
                        <Text style={s.tag}>{r.allDay?"All day":clock(r.start)+" – "+clock(r.start+r.duration)}</Text>
                        <Text style={s.name}>{r.title} ›</Text>
+                       {!!r.description&&<Text numberOfLines={2} style={s.body}>{r.description}</Text>}
                        {!!r.location&&<Text style={s.body}>{r.location}</Text>}
                        {!!r.task&&<Text style={s.body}>Task · {entries.find(x=>x.id===r.task)?.body}</Text>}
                      </Pressable>:(
@@ -456,7 +462,7 @@ export function Calendar({ prefs, entries, jobs, open, day, mode, change, commit
                             {r.job.worker} · {r.job.id} · {r.job.client} · {r.job.suburb}
                           </Text>
                         </Pressable>
-                        {!!conflicts(rows, r).length && (
+                        {!!conflicts(allRows, r).length && (
                           <Text style={{ color: gold }}>
                             Overlaps another visit
                           </Text>
@@ -473,9 +479,10 @@ export function Calendar({ prefs, entries, jobs, open, day, mode, change, commit
         <Editor
           entries={entries} initial={editing}
           jobs={jobs}
-          rows={rows}
+          rows={allRows}
           close={() => edit(null)}
           commit={(v, remove) => {
+            search("");
             if(v.event)setExtra(old=>[...old.filter(x=>x.id!==v.id),...(remove?[]:[v])]);else commit(v, remove);
             change(v.day, mode === "Year" ? "Day" : mode);
             edit(null);
@@ -496,7 +503,7 @@ const s = StyleSheet.create({
   split: { ...row, justifyContent: "space-between" },
   page: { flex: 1, backgroundColor: ink, paddingHorizontal: 15, gap: 10 },
   stack: { gap: 13, paddingVertical: 10 },
-  title: { fontSize: 22, fontWeight: "800", color: pale, flexShrink: 1 },
+  title: { fontSize: 28, fontWeight: "800", color: pale, flexShrink: 1 },
   name: { fontSize: 17, fontWeight: "700", color: pale },
   body: { fontSize: 15, color: grey, lineHeight: 21 },
   tag: { fontSize: 14, color: mint, fontWeight: "700" },
