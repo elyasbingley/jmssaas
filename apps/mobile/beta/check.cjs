@@ -8,6 +8,12 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
+  assert.equal(app.android.versionCode,2);
+  assert.ok(app.android.blockedPermissions.includes("android.permission.CAMERA"));
+  const ui=fs.readFileSync(path.join(__dirname,"index.js"),"utf8");
+  assert.equal((ui.match(/Linking\.openURL\(/g)||[]).length,2);
+  assert.ok(ui.includes("Linking.openURL(call ? info.dial : info.directions)"));
+  assert.ok(ui.includes("Linking.openURL(info.map)"));
   assert.equal(app.name,"JMS Beta");
   assert.equal(app.updates.enabled,false);
   assert.ok(app.android.blockedPermissions.includes("android.permission.INTERNET"));
@@ -16,7 +22,7 @@ test("beta identity and offline boundaries", () => {
   assert.equal(filename,"pixel-trial-v1.sqlite");
   for (const file of ["index.js","store.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
-    assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|Linking\.|expo-router/i);
+    assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
 });
 test("isolated SQLite, relaunch, upgrade seed and job boundaries", async t => {
@@ -30,9 +36,20 @@ test("isolated SQLite, relaunch, upgrade seed and job boundaries", async t => {
   await addNote(db,"B02","Field trial 'one'");
   await assert.rejects(addNote(db,"B02","  "));
   await assert.rejects(addNote(db,"live","invalid"));
+  const { contact, addPhoto, allPhotos } = require("./store");
+  assert.equal(contact(rows[1]).dial,"tel:0491570156");
+  for(const row of rows) {
+    const c = contact(row);
+    assert.ok(c.address.includes(row.suburb));
+    assert.equal(decodeURIComponent(c.directions),"google.navigation:q="+c.address);
+    assert.equal(decodeURIComponent(c.map),"geo:0,0?q="+c.address);
+  }
+  await addPhoto(db,"B03","file:///test.jpg");
+  await assert.rejects(addPhoto(db,"B01","https://example.org/photo"));
   conn.close();
   conn=open();
   assert.equal((await initialise(db)).length,3);
+  assert.deepEqual((await allPhotos(db)).map(p=>[p.job,p.uri]),[["B03","file:///test.jpg"]]);
   const notes=await allNotes(db);
   assert.equal(notes.length,1);
   assert.equal(notes[0].job,"B02");
