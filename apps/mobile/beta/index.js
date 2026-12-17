@@ -8,7 +8,7 @@ import {Navigation} from "../components/FieldBar";
 import {JobDocuments} from "./JobDocuments";
 import {standard,loadPreferences,savePreferences,visitDefaults,listDefaults} from "./preferences";
 import {Calendar,Editor} from "./Calendar";
-import {key as today,attach,loadSchedule,timeline,byDate,clock,label} from "./schedule";
+import {events,key as today,attach,loadSchedule,timeline,byDate,clock,label} from "./schedule";
 import {JobList} from "./JobList";
 import {initial,jobRoute} from "./jobListModel";
 import {Quick} from "./Navigation";
@@ -89,6 +89,8 @@ function App() {
   }
   const [calendar,setCalendar]=useState(()=>({day:today(),mode:"Week"}));
   const [booking,book]=useState(null);
+  const [extraEvents,remember]=useState([]);
+  async function editVisit(v){try{remember(await events(db));book(v)}catch{Alert.alert("Couldn’t load calendar")}}
   function commit(v,remove){
     setJobs(old=>old.map(j=>{
       if(j.id!==v.job)return j;
@@ -254,7 +256,7 @@ function App() {
     ...entries.filter(x=>x.kind==="Task"&&!x.done).map(x=>({id:"t"+x.id,job:x.job,title:"Task · "+x.body})),
     ...timeline(jobs,today()).filter(v=>v.day===today()&&v.job.worker===role).map(v=>({id:"v"+v.id+v.day+v.start,job:v.job.id,title:clock(v.start)+" · "+v.job.client}))
   ];
-  const desk={role,setRole,page,show,local,entries,jobs,current:job,open:openJob,run,linked,alerts,clock:()=>run(()=>punch(db,role))};
+  const desk={role,setRole,page,show,local,entries,jobs,current:job,open:openJob,run,linked,alerts,clock:(name)=>run(()=>punch(db,role,name))};
   if(job&&sheet==="camera")return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <PhotoBoundary close={exitPhotos}><PhotoScreen job={job} initial={waiting} onClose={exitPhotos}/></PhotoBoundary>
@@ -262,7 +264,7 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.13.0</Text>{tab==='Home'&&<Bell count={alerts.filter(a=>!local['seen'+role]?.includes(a.id)).length} open={()=>show('Notifications')}/>}</View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / PRACTICE</Text></Text><Text style={s.meta}>BETA 1.13.0</Text>{tab==='Home'&&<Bell count={alerts.filter(a=>!local['seen'+role]?.includes(a.id)).length} open={()=>show('Notifications')}/>}</View>
       {detail&&<View style={s.between}>
         <Pressable accessibilityRole="button" accessibilityLabel={origin==="Calendar"?"Back to calendar":"Back to jobs"} disabled={busy} onPress={()=>go("back")} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>‹  Back to {origin==="Calendar"?"calendar":"jobs"}</Text></Pressable>
         <Text style={s.meta}>{id}</Text>
@@ -272,7 +274,7 @@ function App() {
     {!job&&!error&&<Text style={s.body}>Opening practice jobs…</Text>}
     {job&&<>
       <Animated.View style={{flex:1,opacity:transition}}>
-      {tab==="Calendar"&&<Calendar prefs={prefs} jobs={jobs} open={openJob} {...calendar} change={(day,mode)=>setCalendar({day,mode})} commit={commit}/>}
+      {tab==="Calendar"&&<Calendar entries={entries} prefs={prefs} jobs={jobs} open={openJob} {...calendar} change={(day,mode)=>setCalendar({day,mode})} commit={commit}/>}
       {tab==="Home"&&<Dashboard {...{jobs,notes,photos,queue,drafts,openContact,desk}} open={openJob}/>}
       {tab==="More"&&<More desk={desk}/>}
       {!!page&&<Desk key={page} desk={desk} settings={{prefs,save:changePreferences,busy,changed:()=>bumpRules(v=>v+1)}}/>}
@@ -295,8 +297,8 @@ function App() {
             {detail&&<JobDocuments key={id} initialKind={doc} job={job} reduce={reduce} disabled={busy}/>}
             <Row label="Job details" value={job.worker} press={()=>show("Job details",id)}/>
             <Text style={s.meta}>VISITS</Text>
-            {job.visits.map(v=><Pressable key={v.id} accessibilityRole="button" disabled={busy} onPress={()=>book(v)} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>{label(v.day)} · {clock(v.start)}  ›</Text></Pressable>)}
-            <View style={s.row}><Button disabled={busy} label="+ Book visit" onPress={()=>book(visitDefaults(today(),id,prefs))}/></View>
+            {job.visits.map(v=><Pressable key={v.id} accessibilityRole="button" disabled={busy} onPress={()=>editVisit(v)} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>{label(v.day)} · {clock(v.start)}  ›</Text></Pressable>)}
+            <View style={s.row}><Button disabled={busy} label="+ Book visit" onPress={()=>editVisit(visitDefaults(today(),id,prefs))}/></View>
             <CompletionPanel key={id+"-"+rulesKey} job={id} disabled={busy} counts={{photos:album.length,notes:diary.length}}
               pending={waiting.length} draft={!!draft.trim()} photo={startPhoto} note={()=>setSheet("note")}/>
           </View>
@@ -326,7 +328,7 @@ function App() {
       </View>
       </Animated.View>
       <Navigation active={tab} disabled={busy} go={target=>{if(target==="Jobs"){setFilters(listDefaults(prefs));listOffset.current=0}go(target)}}/>
-      {booking&&<Editor jobs={[job]} initial={booking} rows={timeline(jobs,today())} close={()=>book(null)} commit={(v,remove)=>{commit(v,remove);book(null);setCalendar({day:v.day,mode:"Day"})}}/>}
+      {booking&&<Editor jobs={[job]} initial={booking} rows={[...timeline(jobs,today()),...extraEvents]} close={()=>book(null)} commit={(v,remove)=>{commit(v,remove);book(null);setCalendar({day:v.day,mode:"Day"})}}/>}
       {quick&&<Quick actions={four(local["quick"+role],shortcuts(role))} jobs={jobs} job={job} waiting={waiting.length} draft={draft} close={()=>go("dismiss")} choose={choose}/>}
       <Modal visible={sheet==="note"} transparent animationType={reduce?"none":"slide"} onRequestClose={close}>
         <SafeAreaView style={s.overlay}>
@@ -356,7 +358,7 @@ const s=StyleSheet.create({
   page:{flex:1,backgroundColor:ink},
   header:{paddingHorizontal:19,paddingTop:12,paddingBottom:14,gap:16},
   between:{...row,justifyContent:"space-between",gap:14},
-  row,logo:{fontSize:19,fontWeight:"900",letterSpacing:0.7,color:pale},
+  row,logo:{fontSize:16,fontWeight:"900",letterSpacing:0.7,color:pale},
   meta:{color:grey,fontFamily:"monospace",fontSize:12,fontWeight:"bold",letterSpacing:1.4},
   stack:{paddingHorizontal:18,paddingTop:4,paddingBottom:24},
   card:{...surface,padding:18,gap:18},

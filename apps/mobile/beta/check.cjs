@@ -546,3 +546,28 @@ test("Live job filters count distinct bookings, midnight overlap, natural number
  assert.deepEqual([...today],["1","3"]);
  assert.deepEqual([...upcoming],["1","2"]);
 });
+
+test("Activity transitions and non-job calendar events stay separate from visits",async t=>{
+ const {punch,snapshot}=require("./field");
+ const {events,writeEvent,loadSchedule}=require("./schedule");
+ const conn=new DatabaseSync(":memory:");
+ t.after(()=>conn.close());
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ await initialise(db);
+ await assert.rejects(punch(db,"Owner","Break"));
+ await punch(db,"Owner");await punch(db,"Owner","Travel");await punch(db,"Owner","Admin");
+ assert.equal((await snapshot(db)).local.activityOwner.name,"Admin");
+ await punch(db,"Owner");
+ assert.equal((await snapshot(db)).entries.length,3);
+ assert.equal((await snapshot(db)).local.activityOwner,null);
+ const visits=await loadSchedule(db);
+ const v={title:"Site training",day:"2026-12-18",start:0,duration:1440,allDay:true,task:2,location:"Office"};
+ const id=await writeEvent(db,v);
+ assert.ok(id<0);
+ assert.equal((await events(db))[0].location,"Office");
+ await writeEvent(db,{...v,id,day:"2026-12-19"});
+ assert.equal((await events(db))[0].day,"2026-12-19");
+ await writeEvent(db,{...v,id},true);
+ assert.equal((await events(db)).length,0);
+ assert.deepEqual(await loadSchedule(db),visits);
+});

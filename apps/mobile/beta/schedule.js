@@ -85,6 +85,7 @@ async function loadSchedule(db, today = key()) {
   await db.execute(
     "CREATE TABLE IF NOT EXISTS beta_visits(id INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT NOT NULL REFERENCES beta_jobs(id),day TEXT NOT NULL,start INTEGER NOT NULL,duration INTEGER NOT NULL,removed INTEGER NOT NULL DEFAULT 0)",
   );
+  await db.execute("CREATE TABLE IF NOT EXISTS beta_events(id INTEGER PRIMARY KEY AUTOINCREMENT,body TEXT NOT NULL)");
   // Keep removed rows so clearing every visit never causes a reseed.
   const values = seed(today).flatMap((v) => [
     v.job,
@@ -139,7 +140,22 @@ async function writeVisit(db, v, remove = false) {
   if (result.changes !== 1) throw Error("Visit unavailable");
   return id ?? result.lastInsertRowId ?? result.lastInsertRowid;
 }
+async function events(db){
+ const rows=await db.getAll("SELECT id,body FROM beta_events");
+ return rows.map(r=>({...JSON.parse(r.body),event:true,id:-r.id}));
+}
+async function writeEvent(db,v,remove){
+ const {id,day,start,duration,title,location="",description="",guests="",task=null,allDay=false}=v;
+ if(!title.trim()||key(local(day))!==day||!Number.isInteger(start)||!Number.isInteger(duration)||start<0||duration<1||start+duration>1440)throw Error("Invalid event");
+ const body=JSON.stringify({day,start,duration,title,location,description,guests,task,allDay});
+ const result=remove?await db.execute("DELETE FROM beta_events WHERE id=?",[-id]):
+  id?await db.execute("UPDATE beta_events SET body=? WHERE id=?",[body,-id]):
+  await db.execute("INSERT INTO beta_events(body) VALUES(?)",[body]);
+ if(result.changes!==1)throw Error("Missing event");
+ return id??-(result.lastInsertRowId??result.lastInsertRowid);
+}
 module.exports = {
+  events,writeEvent,
   key,
   local,
   shift,

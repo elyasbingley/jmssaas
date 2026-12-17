@@ -1,7 +1,7 @@
 import { visitDefaults, choices } from "./preferences";
 import React, { useState, useRef } from "react";
 import {
-  View,
+  View,TextInput,
   Text,
   ScrollView,
   Modal,
@@ -22,7 +22,7 @@ import {
   clock,
   timeline,
   conflicts,
-  writeVisit,
+  writeVisit,writeEvent,events,byDate,
 } from "./schedule";
 const mint = "#59e8d3",
   ink = "#071311",
@@ -169,20 +169,20 @@ function Step({ title, value, minus, plus }) {
     </View>
   );
 }
-export function Editor({ jobs, initial, rows, close, commit }) {
+export function Editor({ jobs, entries=[], initial, rows, close, commit }) {
   const [v, set] = useState(initial),
     [busy, working] = useState(false),
     [dates, showDates] = useState(false),
     lock = useRef(false);
   const update = (patch) => set((old) => ({ ...old, ...patch }));
   const clashes = conflicts(rows, v),
-    valid = v.start + v.duration <= 1440;
+    valid = (!v.event||v.title.trim().length>0)&&v.start + v.duration <= 1440;
   async function save(remove) {
     if (lock.current) return;
     lock.current = true;
     working(true);
     try {
-      const id = await writeVisit(db, v, remove);
+      const id = await (v.event?writeEvent:writeVisit)(db, v, remove);
       commit({ ...v, id: v.id ?? id }, remove);
     } catch {
       Alert.alert("Couldn’t save the visit", "Check the visit and try again.");
@@ -193,7 +193,7 @@ export function Editor({ jobs, initial, rows, close, commit }) {
   function confirm(remove) {
     if (remove)
       Alert.alert(
-        "Remove this visit?",
+        v.event?"Remove this event?":"Remove this visit?",
         "The job, notes, photos and other visits will stay.",
         [
           { text: "Cancel" },
@@ -204,7 +204,7 @@ export function Editor({ jobs, initial, rows, close, commit }) {
       Alert.alert(
         "Visits overlap",
         clashes
-          .map((r) => r.job.id + " · " + r.job.client + " · " + clock(r.start))
+          .map((r) => (r.event?r.title:r.job.id + " · " + r.job.client) + " · " + clock(r.start))
           .join("\n"),
         [
           { text: "Cancel" },
@@ -223,10 +223,16 @@ export function Editor({ jobs, initial, rows, close, commit }) {
     >
       <SafeAreaView style={s.page}>
         <View style={s.split}>
-          <Text style={s.title}>{v.id ? "Edit visit" : "New visit"}</Text>
+          <Text style={s.title}>{(v.id?"Edit ":"New ")+(v.event?"event":"visit")}</Text>
           <Tap title="Cancel" disabled={busy} press={close} />
         </View>
         <ScrollView contentContainerStyle={s.stack}>
+          {v.event?<View style={s.card}>
+            {[["title","Event title"],["location","Location"],["description","Description or link"],["guests","Guests · stored locally"]].map(([k,name])=>
+             <TextInput key={k} style={{color:pale,padding:14,borderRadius:14,backgroundColor:ink,fontSize:16}} accessibilityLabel={name} placeholder={name} placeholderTextColor={grey} value={v[k]||""} onChangeText={text=>update({[k]:text})}/>)}
+            <Tap title="All day" active={v.allDay} press={()=>update(v.allDay?{allDay:false,start:540,duration:60}:{allDay:true,start:0,duration:1440})}/>
+            {entries.filter(e=>e.kind==="Task"&&(!e.done||v.task===e.id)).map(e=><Tap key={e.id} title={"Task · "+e.body} active={v.task===e.id} press={()=>update({task:v.task===e.id?null:e.id})}/>)}
+          </View>:<>
           <Text style={s.tag}>PRACTICE JOB</Text>
           {jobs
             .filter((j) => !v.id || j.id === v.job)
@@ -237,7 +243,7 @@ export function Editor({ jobs, initial, rows, close, commit }) {
                 title={j.id + "  ·  " + j.client + "  ·  " + j.suburb}
                 press={() => update({ job: j.id })}
               />
-            ))}
+            ))}</>}
           <View style={s.card}>
             <View style={s.split}>
               <Text style={s.name}>{label(v.day)}</Text>
@@ -264,7 +270,7 @@ export function Editor({ jobs, initial, rows, close, commit }) {
                 />
               </>
             )}
-            <Step
+            {!v.allDay&&<><Step
               title="Start"
               value={clock(v.start)}
               minus={v.start > 0 ? () => update({ start: v.start - 15 }) : null}
@@ -309,11 +315,11 @@ export function Editor({ jobs, initial, rows, close, commit }) {
                   press={() => update({ duration: n })}
                 />
               ))}
-            </View>
+            </View></>}
           </View>
           {v.id != null && (
             <Tap
-              title="Remove visit"
+              title={v.event?"Remove event":"Remove visit"}
               press={() => confirm(true)}
               disabled={busy}
             />
@@ -327,14 +333,14 @@ export function Editor({ jobs, initial, rows, close, commit }) {
             style={[s.name, (!valid || !!clashes.length) && { color: gold }]}
           >
             {!valid
-              ? "Choose an end time by midnight"
+              ? v.event&&!v.title.trim()?"Enter an event title":"Choose an end time by midnight"
               : clock(v.start) +
                 " – " +
                 clock(v.start + v.duration) +
                 (clashes.length ? " · Overlap" : "")}
           </Text>
           <Tap
-            title={v.id ? "Save changes" : "Book visit"}
+            title={v.id ? "Save changes" : v.event?"Save event":"Book visit"}
             active
             disabled={busy || !valid}
             press={() => confirm(false)}
@@ -344,9 +350,11 @@ export function Editor({ jobs, initial, rows, close, commit }) {
     </Modal>
   );
 }
-export function Calendar({ prefs, jobs, open, day, mode, change, commit }) {
+export function Calendar({ prefs, entries, jobs, open, day, mode, change, commit }) {
   const [editing, edit] = useState(null);
-  const rows = timeline(jobs, key()),
+  const [extra,setExtra]=useState([]);
+  React.useEffect(()=>{events(db).then(setExtra).catch(()=>Alert.alert("Couldn’t read events"))},[]);
+  const rows = [...timeline(jobs,key()),...extra].sort(byDate),
     dates = mode === "Week" ? range(day, "Week") : [day];
   const pick = (date) => change(date, mode);
   const newVisit = () => edit(visitDefaults(day, jobs[0].id, prefs));
@@ -360,6 +368,7 @@ export function Calendar({ prefs, jobs, open, day, mode, change, commit }) {
         />
         <Tap title="+ Visit" active press={newVisit} />
       </View>
+      <Tap title="+ Event" press={()=>edit({event:true,day,start:540,duration:60,title:""})}/>
       <View style={s.row}>
         {modes.map((m) => (
           <Tap
@@ -394,7 +403,7 @@ export function Calendar({ prefs, jobs, open, day, mode, change, commit }) {
                     })}
                   </Text>
                   <Text style={s.body}>
-                    {count} {count === 1 ? "visit" : "visits"}
+                    {count} {count === 1 ? "event" : "events"}
                   </Text>
                 </Pressable>
               );
@@ -420,7 +429,12 @@ export function Calendar({ prefs, jobs, open, day, mode, change, commit }) {
                     {!items.length && (
                       <Tap title="No visits · Book this day" press={newVisit} />
                     )}
-                    {items.map((r) => (
+                    {items.map((r) => r.event?<Pressable key={r.id} style={[s.card,{borderLeftWidth:4,borderLeftColor:"#b6c9ff"}]} onPress={()=>edit(r)}>
+                       <Text style={s.tag}>{r.allDay?"All day":clock(r.start)+" – "+clock(r.start+r.duration)}</Text>
+                       <Text style={s.name}>{r.title} ›</Text>
+                       {!!r.location&&<Text style={s.body}>{r.location}</Text>}
+                       {!!r.task&&<Text style={s.body}>Task · {entries.find(x=>x.id===r.task)?.body}</Text>}
+                     </Pressable>:(
                       <View style={[s.card,{borderLeftWidth:4,borderLeftColor:r.job.worker==="Owner"?gold:mint}]} key={r.id}>
                         <View style={s.split}>
                           <Text style={s.tag}>
@@ -457,12 +471,12 @@ export function Calendar({ prefs, jobs, open, day, mode, change, commit }) {
       </ScrollView>
       {editing && (
         <Editor
-          initial={editing}
+          entries={entries} initial={editing}
           jobs={jobs}
           rows={rows}
           close={() => edit(null)}
           commit={(v, remove) => {
-            commit(v, remove);
+            if(v.event)setExtra(old=>[...old.filter(x=>x.id!==v.id),...(remove?[]:[v])]);else commit(v, remove);
             change(v.day, mode === "Year" ? "Day" : mode);
             edit(null);
           }}

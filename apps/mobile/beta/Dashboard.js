@@ -379,9 +379,15 @@ export function Dashboard({
         ))}
       </View>
       <View style={s.row}>
-        <Button wide active title={desk.local["clock"+role]?"Clock off · "+new Date(desk.local["clock"+role]).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"}):"Clock on"} press={desk.clock}/>
+        <Button wide active title={desk.local["clock"+role]?"Clock off · "+new Date(desk.local["clock"+role]).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"}):"Clock on"} press={()=>desk.local["clock"+role]?Alert.alert("Clock off?","This ends your shift and the current activity.",[{text:"Cancel"},{text:"Clock off",onPress:()=>desk.clock()}]):desk.clock()}/>
         <Button title="Timesheet" press={()=>desk.show("My Timesheet")}/>
       </View>
+      {!!desk.local["clock"+role]&&<View style={s.row}>
+        {["Travel","Break","Admin"].map(name=>{
+          const active=desk.local["activity"+role]?.name===name;
+          return <Button key={name} title={active?"Stop "+name.toLowerCase():name} active={active} press={()=>desk.clock(name)}/>;
+        })}
+      </View>}
       {layout[role].map((key) => (
         <React.Fragment key={key}>{widget(key)}</React.Fragment>
       ))}

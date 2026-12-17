@@ -31,14 +31,25 @@ async function snapshot(db){
  for(const row of await db.getAll("SELECT * FROM beta_local"))local[row.k]=JSON.parse(row.v);
  return {local,entries:await db.getAll("SELECT * FROM beta_entries ORDER BY id DESC")};
 }
-async function punch(db,role){
+async function activity(db,role,name){
+ const k="activity"+role;
+ const [r]=await db.getAll("SELECT v FROM beta_local WHERE k=?",[k]);
+ const current=r&&JSON.parse(r.v);
+ if(current)await record(db,"Timesheet",role+" · "+current.name+" · "+new Date(current.start).toLocaleString("en-AU")+" · "+Math.round((Date.now()-current.start)/60000)+" min");
+ await put(db,k,name&&name!==current?.name?{name,start:Date.now()}:null);
+}
+async function punch(db,role,name){
  const k="clock"+role;
  await db.execute("BEGIN IMMEDIATE");
  try{
   const [r]=await db.getAll("SELECT v FROM beta_local WHERE k=?",[k]);
   const start=r&&JSON.parse(r.v);
+  if(name&&!start)throw Error("Clock on first");
+  if(start)await activity(db,role,name);
+  if(!name){
   if(start)await record(db,"Timesheet",role+" · "+new Date(start).toLocaleString("en-AU")+" – "+new Date().toLocaleString("en-AU")+" · "+Math.round((Date.now()-start)/60000)+" min");
-  await put(db,k,start?null:Date.now());await db.execute("COMMIT");
+  await put(db,k,start?null:Date.now());}
+  await db.execute("COMMIT");
  }catch(e){await db.execute("ROLLBACK");throw e}
 }
 function groups(jobs,done,role,now=new Date()){
