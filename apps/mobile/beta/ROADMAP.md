@@ -1,0 +1,28 @@
+# JMS mobile roadmap
+
+## Stage 3 – Personalised home and navigation
+
+Option D combines the day’s schedule, a business overview and configurable widgets. Use role-based defaults. Owners who work on site need both views. Widget choices must respect existing permissions.
+
+- [ ] 3.1 Agree bottom navigation and screen transitions. Preserve job context and unsaved work when switching tabs.
+- [ ] 3.2 Build the home screen with today’s jobs, next visit and configurable widgets. Include quotes, outstanding invoices and revenue for authorised users.
+- [ ] 3.3 Job list, search and filters.
+- [ ] 3.4 Calendar and scheduling.
+- [ ] 3.5 Settings and personalisation. Move completion rules off the job card into company settings with administrator controls. Leave the completion checklist on the job.
+- [ ] Fix clipped Required and Remind labels. Verify the final wording on Pixel with large text. Keep the existing stored rules.
+
+## After Stage 3 – Return to job cards
+
+Before moving on, compare the current JMS mobile and desktop job cards with the beta again. Plan and test each missing workflow. The practice card covers only part of JMS.
+
+- [ ] Quotes and invoices including viewing linked documents and creating new ones.
+- [ ] Communication log, client notifications and On the Way ETA by SMS or email.
+- [ ] Costing including labour, materials, charges and margins.
+- [ ] Job edits, contacts, category, lifecycle stage, technician assignment and tasks.
+- [ ] Agency work orders, spending limits and key pickup, van and return tracking.
+- [ ] Roof measurements, reports and safety, subcontractor assignments and requests.
+- [ ] Case study approval, drafting and review.
+- [ ] Retain photo capture, review, swipe gallery, markup, folders, diary history and completion checks.
+- [ ] Verify roles, offline behaviour, retries and mobile–desktop sync before production rollout. Test upgrades without losing existing work.
+
+Reference files in the main app are apps/mobile/app/(tabs)/sales/jobs/[id].tsx and apps/desktop/src/pages/JobDetail.tsx. Recheck the live version at integration time.
