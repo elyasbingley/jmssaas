@@ -17,7 +17,8 @@ Option D combines the day’s schedule, a business overview and configurable wid
 
 Before moving on, compare the current JMS mobile and desktop job cards with the beta again. Plan and test each missing workflow. The practice card covers only part of JMS.
 
-- [ ] Quotes and invoices including viewing linked documents and creating new ones.
+- [x] 4.1 Owner preview can create, view and edit job-linked practice quotes and invoices and convert a saved quote once.
+- [ ] Before live billing, verify permissions, templates and price book, document numbering, approval and delivery, payments, financial reporting and sync. Keep practice documents isolated.
 - [ ] Communication log, client notifications and On the Way ETA by SMS or email.
 - [ ] Costing including labour, materials, charges and margins.
 - [ ] Job edits, contacts, category, lifecycle stage, technician assignment and tasks.

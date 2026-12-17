@@ -1,3 +1,4 @@
+import {JobDocuments} from "./JobDocuments";
 import {standard,loadPreferences,savePreferences,visitDefaults,listDefaults} from "./preferences";
 import {Calendar,Editor} from "./Calendar";
 import {key as today,attach,loadSchedule,timeline,byDate,clock,label} from "./schedule";
@@ -227,7 +228,7 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.10.0</Text></View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.11.0</Text></View>
       {detail&&<View style={s.between}>
         <Pressable accessibilityRole="button" accessibilityLabel={origin==="Calendar"?"Back to calendar":"Back to jobs"} disabled={busy} onPress={()=>go("back")} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>‹  Back to {origin==="Calendar"?"calendar":"jobs"}</Text></Pressable>
         <Text style={s.meta}>{id}</Text>
@@ -256,6 +257,7 @@ function App() {
             <View style={s.between}><Text style={s.meta}>JOB SUMMARY</Text><Text style={[s.pill,{color:accent,backgroundColor:accent+"18"}]}>{job.stage}</Text></View>
             <Text style={s.heading}>{info.title}</Text>
             <Text style={s.body}>{job.summary}</Text>
+            {detail&&<JobDocuments key={id} job={job} reduce={reduce} disabled={busy}/>}
             <Text style={s.meta}>VISITS</Text>
             {job.visits.map(v=><Pressable key={v.id} accessibilityRole="button" disabled={busy} onPress={()=>book(v)} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>{label(v.day)} · {clock(v.start)}  ›</Text></Pressable>)}
             <View style={s.row}><Button disabled={busy} label="+ Book visit" onPress={()=>book(visitDefaults(today(),id,prefs))}/></View>

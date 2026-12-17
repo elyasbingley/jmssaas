@@ -15,6 +15,7 @@ async function initialise(db) {
   await db.execute("CREATE TABLE IF NOT EXISTS beta_folders (id INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT NOT NULL REFERENCES beta_jobs(id), name TEXT NOT NULL COLLATE NOCASE, position INTEGER NOT NULL, UNIQUE(job,name))");
   await db.execute("CREATE TABLE IF NOT EXISTS beta_album (job TEXT NOT NULL, uri TEXT NOT NULL, folder INTEGER NOT NULL REFERENCES beta_folders(id), PRIMARY KEY(job,uri))");
   await initVersions(db);
+  await require("./billing").initBilling(db);
   await require("./completion").initCompletion(db);
   for (const job of fixtures) await db.execute("INSERT OR IGNORE INTO beta_jobs VALUES (?,?,?,?,?)",job);
   return db.getAll("SELECT * FROM beta_jobs ORDER BY id");

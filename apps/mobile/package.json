@@ -1,6 +1,6 @@
 {
   "name": "mobile",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "main": "beta/index.js",
   "dependencies": {
     "expo": "57.0.34",

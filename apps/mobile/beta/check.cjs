@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,13);
+  assert.equal(app.android.versionCode,14);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,7 +22,7 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js"]) {
+  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
     assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
@@ -422,4 +422,56 @@ test("Personal settings persist and reset without changing practice data or comp
 test("Personal preferences reject invalid screens and never contain access rights",()=>{
  const {clean,standard}=require("./preferences");
  assert.deepEqual(clean({launch:"Add",sort:"unknown",mode:"Invalid",role:"Owner",start:-1,duration:0}),standard);
+});
+test("Draft amounts use cents, fractional quantities and GST rounded on each taxable line",()=>{
+ const {money,totals,draft,validate}=require("./billing");
+ const d=draft("B01","quote");
+ const item={description:"Flashing",qty:"1.25",price:"80.04",gst:true};
+ d.lines=[item,{...item,qty:"2",price:"5.25",gst:false}];
+ assert.deepEqual(validate(d),{subtotal:11055,gst:1001,total:12056,amounts:[10005,1050]});
+ assert.equal(money(1234567),"$12,345.67");
+ for(const qty of ["","0","1.555","-1","1e3"])assert.throws(()=>totals([{...item,qty}]));
+ for(const price of ["","-1","a","1.001"])assert.throws(()=>totals([{...item,price}]));
+ assert.throws(()=>validate({...d,date:"2026-02-29"}));
+ assert.throws(()=>validate({...d,lines:[{...item,description:" "}]}));
+});
+test("Practice billing links jobs, isolates clients, converts once and survives restart",async t=>{
+ const {initBilling,draft,saveDocument,documents,convert}=require("./billing");
+ const {loadHome,saveHome}=require("./homeLayout");
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"beta-bills-"));
+ const open=()=>new DatabaseSync(path.join(dir,filename));
+ let conn=open();
+ t.after(()=>{conn.close();fs.rmSync(dir,{recursive:true,force:true})});
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ await initialise(db);
+ await addNote(db,"B01","existing");
+ await initBilling(db);
+ const d=draft("B01","quote");
+ d.lines[0].description="Repair";d.lines[0].price="125";d.date="2027-01-31";
+ await assert.rejects(saveDocument(db,"B02",d));
+ const id=await saveDocument(db,"B01",d);
+ const [first]=await documents(db,"B01");
+ assert.equal(first.id,id);
+ await saveDocument(db,"B01",{...first,notes:"Scope"});
+ await assert.rejects(saveDocument(db,"B01",first));
+ await assert.rejects(convert(db,"B01",first));
+ const [updated]=await documents(db,"B01");
+ await assert.rejects(convert(db,"B02",updated));
+ const attempts=await Promise.allSettled([convert(db,"B01",updated),convert(db,"B01",updated)]);
+ assert.equal(attempts.filter(a=>a.status==="fulfilled").length,1);
+ const [inv,source]=await documents(db,"B01");
+ assert.equal(inv.source,id);assert.equal(source.invoice,inv.id);
+ assert.equal(inv.date,"");assert.equal(inv.notes,"Scope");assert.deepEqual(inv.lines,d.lines);
+ await assert.rejects(saveDocument(db,"B01",source));
+ await assert.rejects(convert(db,"B01",inv));
+ await saveDocument(db,"B01",{...inv,notes:"New terms",date:"2027-02-14"});
+ assert.deepEqual(await documents(db,"B02"),[]);
+ await saveDocument(db,"B02",{...d,kind:"invoice",job:"B02"});
+ conn.close();conn=open();await initialise(db);
+ const result=await documents(db,"B01");
+ assert.equal(result.length,2);assert.equal(result[0].notes,"New terms");assert.equal(result[1].notes,"Scope");
+ assert.equal((await documents(db,"B02"))[0].source,null);
+ assert.equal((await allNotes(db))[0].body,"existing");
+ const {layout}=await loadHome(db);await saveHome(db,{...layout,role:"Technician"});
+ await assert.rejects(documents(db,"B01"));await assert.rejects(saveDocument(db,"B01",d));await assert.rejects(convert(db,"B01",updated));
 });
