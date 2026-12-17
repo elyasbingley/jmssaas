@@ -1,6 +1,8 @@
 name: JMS Beta offline APK
 on:
   workflow_dispatch: {}
+  push:
+    branches: ['codex/pixel-140-build-6']
 jobs:
   verify:
     environment: development
