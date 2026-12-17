@@ -114,8 +114,28 @@ jobs:
           trap 'rm -f "$RUNNER_TEMP/beta.jks"' EXIT
           printf '%s' "$STORE" | base64 -d > "$RUNNER_TEMP/beta.jks"
           "$tools/apksigner" sign --ks "$RUNNER_TEMP/beta.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out "$APK_NAME.apk" "$APK_NAME-unsigned.apk"
-          actual=$("$tools/apksigner" verify --print-certs "$APK_NAME.apk" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}')
-          test -n "$actual" && test "$actual" = "$(echo "$CERT" | tr -d ':' | tr 'A-F' 'a-f')" || exit 1
+          unset STORE STORE_PASS KEY_PASS KEY_ALIAS
+          "$tools/apksigner" verify "$APK_NAME.apk"
+          cat > "$RUNNER_TEMP/VerifyBeta.java" <<'JAVA'
+          import com.android.apksig.ApkVerifier;
+          import java.io.File;
+          import java.security.MessageDigest;
+          import java.util.HexFormat;
+          class VerifyBeta {
+            public static void main(String[] args) throws Exception {
+              var result = new ApkVerifier.Builder(new File(args[0])).build().verify();
+              var certs = result.getSignerCertificates();
+              if (!result.isVerified() || certs.size() != 1)
+                throw new SecurityException("Expected one verified APK signer");
+              var actual = MessageDigest.getInstance("SHA-256").digest(certs.get(0).getEncoded());
+              var expected = HexFormat.of().parseHex(System.getenv("CERT").replace(":", "").trim());
+              if (!MessageDigest.isEqual(actual, expected))
+                throw new SecurityException("APK signer does not match the configured beta certificate");
+              System.out.println("Verified APK signature and matched the beta certificate.");
+            }
+          }
+          JAVA
+          java -cp "$tools/lib/apksigner.jar" "$RUNNER_TEMP/VerifyBeta.java" "$APK_NAME.apk"
           echo "### Verified signed update · $APK_NAME.apk" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
