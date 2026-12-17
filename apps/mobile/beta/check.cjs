@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,9);
+  assert.equal(app.android.versionCode,10);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,7 +22,7 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js"]) {
+  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
     assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
@@ -269,4 +269,41 @@ test("More after loading settings never requires a job or renders a hidden check
   }
   assert.equal(panelState(true,"check",rules).visible,false);
   assert.equal(panelState(false,"check",rules,{photos:0,notes:1}).blocked,true);
+});
+
+test("Home restores independent role layouts, prevents empty layouts and excludes technician finances",async t=>{
+ const {loadHome,saveHome,adjust,normalise,defaults}=require("./homeLayout");
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"beta-home-"));
+ const open=()=>new DatabaseSync(path.join(dir,filename));
+ let conn=open();
+ t.after(()=>{conn.close();fs.rmSync(dir,{recursive:true,force:true})});
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ await initialise(db);
+ await addNote(db,"B01","Existing");
+ const {layout}=await loadHome(db);
+ assert.deepEqual(layout.Owner,defaults.Owner);
+ const order=adjust(adjust(layout.Owner,"today",-1),"next",0);
+ assert.deepEqual(order,["today","business","pending","jobs"]);
+ assert.deepEqual(adjust(["next"],"next",0),["next"]);
+ assert.deepEqual(adjust(["jobs"],"pending",0),["jobs","pending"]);
+ await saveHome(db,{Owner:order,Technician:["jobs","business","jobs","unknown"],role:"Technician"});
+ conn.close();conn=open();
+ const saved=await loadHome(db);
+ assert.deepEqual(saved.layout,{Owner:order,Technician:["jobs"],role:"Technician"});
+ assert.equal((await allNotes(db))[0].body,"Existing");
+ assert.deepEqual(normalise({Technician:["business"]}).Technician,defaults.Technician);
+ conn.exec("UPDATE beta_home SET layout='bad'");
+ assert.deepEqual((await loadHome(db)).layout.Owner,defaults.Owner);
+});
+test("dashboard progress follows the calendar and reopens the first outstanding visit",()=>{
+ const {visits}=require("./homeLayout");
+ const jobs=["B01","B02","B03"].map(id=>({id}));
+ const plan=(...ids)=>visits(new Date(),jobs,ids);
+ assert.equal(plan().next.job.id,"B01");
+ assert.equal(plan("B01").next.job.id,"B02");
+ assert.equal(plan("B01","B02").next.when,"Tomorrow");
+ assert.equal(plan("B01","B02").finished,2);
+ assert.equal(plan("B01","B02","B03").next,undefined);
+ assert.equal(plan("B02","B03").next.job.id,"B01");
+ assert.equal(visits(new Date(),[],[]).next,undefined);
 });

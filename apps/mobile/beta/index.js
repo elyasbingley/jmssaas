@@ -167,7 +167,7 @@ function App() {
   },[sheet,tab,quick,busy]);
   function choose(target){
     if(target==="close"){go(tab);return}
-    if(target==="Home"){go("Home");return}
+    if(jobs.some(j=>j.id===target)){select(target);go("Jobs");return}
     go("Jobs");
     if(target==="photo")startPhoto();
     else setSheet("note");
@@ -179,7 +179,7 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.6.1</Text></View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.7.0</Text></View>
       {tab==="Jobs"&&<View style={s.row}>{jobs.map(j=><Button key={j.id} label={j.id+(queue.some(p=>p.job===j.id)?" •":"")} selected={j.id===id} primary={j.id===id}
         disabled={busy} onPress={()=>{if(!lock.current) select(j.id);}}/>)}</View>}
     </View>
@@ -187,7 +187,7 @@ function App() {
     {!job&&!error&&<Text style={s.body}>Opening practice jobs…</Text>}
     {job&&<>
       <Animated.View style={{flex:1,opacity:transition}}>
-      {tab!=="Jobs"&&<Overview tab={tab} jobs={jobs} current={job} photos={photos} notes={notes} drafts={drafts} queue={queue}
+      {tab!=="Jobs"&&<Overview openContact={openContact} tab={tab} jobs={jobs} current={job} photos={photos} notes={notes} drafts={drafts} queue={queue}
         changed={()=>bumpRules(v=>v+1)} open={target=>{if(!busy&&!lock.current){select(target);go("Jobs")}}}/>}
       <View style={{flex:1,display:tab==="Jobs"?"flex":"none"}}>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={s.stack}>
@@ -224,7 +224,7 @@ function App() {
       </View>
       </Animated.View>
       <Navigation active={tab} disabled={busy} go={go}/>
-      {quick&&<Quick job={job} waiting={waiting.length} draft={draft} close={()=>go(tab)} choose={choose}/>}
+      {quick&&<Quick jobs={jobs} job={job} waiting={waiting.length} draft={draft} close={()=>go(tab)} choose={choose}/>}
       <Modal visible={sheet==="note"} transparent animationType={reduce?"none":"slide"} onRequestClose={close}>
         <SafeAreaView style={s.overlay}>
           <KeyboardAvoidingView behavior="height" style={{flex:1,justifyContent:"flex-end"}}>

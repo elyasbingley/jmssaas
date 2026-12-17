@@ -1,3 +1,4 @@
+import { Dashboard } from "./Dashboard";
 import React from "react";
 import {
   View,
@@ -82,7 +83,7 @@ export function Navigation({ active, go, disabled }) {
 export function Overview({
   tab,
   jobs,
-  current,
+  openContact,
   open,
   notes,
   photos,
@@ -91,20 +92,21 @@ export function Overview({
   changed,
 }) {
   const [day, setDay] = React.useState(0);
+  if (tab === "Home")
+    return (
+      <Dashboard
+        {...{ jobs, open, notes, photos, queue, drafts, openContact }}
+      />
+    );
   const days = practiceAgenda(new Date(), jobs);
-  const calendar = tab === "Calendar";
-  const rows = calendar ? days[day].jobs : jobs;
+  const rows = days[day].jobs;
   return (
     <ScrollView key={tab} style={{ flex: 1 }} contentContainerStyle={s.stack}>
       <Text style={s.tag}>
-        {tab === "More"
-          ? "JMS BETA"
-          : calendar
-            ? "SAMPLE SCHEDULE"
-            : "WORKSPACE"}
+        {tab === "More" ? "JMS BETA" : "SAMPLE SCHEDULE"}
       </Text>
       <Text accessibilityRole="header" style={s.title}>
-        {tab === "More" ? "Settings" : calendar ? "Calendar" : "Home"}
+        {tab === "More" ? "Settings" : "Calendar"}
       </Text>
       {tab === "More" ? (
         <View style={s.card}>
@@ -121,45 +123,26 @@ export function Overview({
         </View>
       ) : (
         <>
-          {calendar ? (
-            <View style={s.card}>
-              <View style={s.line}>
-                {days.map((d, i) => (
-                  <Pressable
-                    key={i}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: i === day }}
-                    style={[s.day, i === day && s.selected]}
-                    onPress={() => setDay(i)}
-                  >
-                    <Text style={[s.body, i === day && { color: mint }]}>
-                      {i === 0 ? "Today" : d.weekday}
-                    </Text>
-                    <Text style={s.heading}>{d.date}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Text style={s.body}>
-                Example visits for navigation practice.
-              </Text>
+          <View style={s.card}>
+            <View style={s.line}>
+              {days.map((d, i) => (
+                <Pressable
+                  key={i}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: i === day }}
+                  style={[s.day, i === day && s.selected]}
+                  onPress={() => setDay(i)}
+                >
+                  <Text style={[s.body, i === day && { color: mint }]}>
+                    {i === 0 ? "Today" : d.weekday}
+                  </Text>
+                  <Text style={s.heading}>{d.date}</Text>
+                </Pressable>
+              ))}
             </View>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              style={({ pressed }) => [s.card, s.focus, pressed && s.press]}
-              onPress={() => open(current.id)}
-            >
-              <Text style={s.tag}>OPEN JOB / {current.id}</Text>
-              <Text style={s.heading}>{current.client} →</Text>
-              <Text style={s.body}>
-                {contact(current).title} · {current.suburb}
-              </Text>
-            </Pressable>
-          )}
-          {!calendar && <Text style={s.tag}>PRACTICE JOBS</Text>}
+            <Text style={s.body}>Example visits for navigation practice.</Text>
+          </View>
           {rows.map((j, i) => {
-            const count = (list) =>
-              list.filter((item) => item.job === j.id).length;
             return (
               <Pressable
                 key={j.id}
@@ -168,22 +151,13 @@ export function Overview({
                 style={({ pressed }) => [s.card, pressed && s.press]}
               >
                 <Text style={s.tag}>
-                  {calendar
-                    ? ["8:00 AM", "11:00 AM", "2:00 PM"][i] + "   /   "
-                    : ""}
+                  {["8:00 AM", "11:00 AM", "2:00 PM"][i] + "   /   "}
                   {j.id} • {j.suburb}
                 </Text>
                 <Text style={s.heading}>{contact(j).title}</Text>
                 <Text style={s.body}>
                   {j.client} · {j.stage}
                 </Text>
-                {!calendar && (
-                  <Text style={s.body}>
-                    Photos {count(photos)} · Notes {count(notes)}
-                    {count(queue) ? "   ·   In review " + count(queue) : ""}
-                    {drafts[j.id] ? "   ·   Draft" : ""}
-                  </Text>
-                )}
               </Pressable>
             );
           })}
@@ -195,7 +169,8 @@ export function Overview({
     </ScrollView>
   );
 }
-export function Quick({ job, waiting, draft, close, choose }) {
+export function Quick({ jobs, job, waiting, draft, close, choose }) {
+  const [picking, pick] = React.useState(false);
   return (
     <View style={s.scrim}>
       <Pressable
@@ -210,17 +185,23 @@ export function Quick({ job, waiting, draft, close, choose }) {
           <Text style={s.heading}>
             {job.client} · {job.suburb}
           </Text>
-          {[
-            [waiting ? "Review photos" : "Add photo", "photo"],
-            [draft ? "Resume note" : "Add note", "note"],
-            ["Choose another job", "Home"],
-            ["Cancel", "close"],
-          ].map(([label, key]) => (
+          {(picking
+            ? [
+                ...jobs.map((j) => [j.id + " · " + j.client, j.id]),
+                ["Cancel", "close"],
+              ]
+            : [
+                [waiting ? "Review photos" : "Add photo", "photo"],
+                [draft ? "Resume note" : "Add note", "note"],
+                ["Choose another job", "Home"],
+                ["Cancel", "close"],
+              ]
+          ).map(([label, key]) => (
             <Pressable
               key={key}
               accessibilityRole="button"
               style={({ pressed }) => [s.option, pressed && s.press]}
-              onPress={() => choose(key)}
+              onPress={() => (key === "Home" ? pick(true) : choose(key))}
             >
               <Text
                 style={{
