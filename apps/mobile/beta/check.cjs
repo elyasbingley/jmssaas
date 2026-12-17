@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,7);
+  assert.equal(app.android.versionCode,8);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,7 +22,7 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js"]) {
+  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
     assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
@@ -243,4 +243,18 @@ test("completion matrix, isolation, reopen and persistence", async t=>{
  assert.equal((await allNotes(db))[0].body,"Other job");
  await finish(db,"B02");
  await assert.rejects(finish(db,"B99",true));
+});
+
+test("quick actions retain the active section and Back returns home",()=>{
+ const {tabs,destination,practiceAgenda}=require("./routes");
+ assert.deepEqual(tabs,["Home","Jobs","Add","Calendar","More"]);
+ for(const tab of tabs.filter(t=>t!=="Add")){
+   assert.deepEqual(destination(tab,"Add"),{tab,quick:true});
+   assert.deepEqual(destination(tab,"back"),{tab:"Home",quick:false});
+   assert.deepEqual(destination(tab,"Jobs"),{tab:"Jobs",quick:false});
+ }
+ const jobs=["B01","B02","B03"];
+ const days=practiceAgenda(new Date(2026,11,31),jobs);
+ assert.deepEqual(days.map(d=>d.date),[31,1,2]);
+ assert.deepEqual(days.flatMap(d=>d.jobs),jobs);
 });

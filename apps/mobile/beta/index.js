@@ -1,3 +1,6 @@
+import {Navigation,Overview,Quick} from "./Navigation";
+import {destination} from "./routes";
+import {BackHandler} from "react-native";
 import {CompletionPanel} from "./CompletionPanel";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -54,6 +57,9 @@ function PhotoScreen(props) {
   return <Capture {...props}/>;
 }
 function App() {
+  const [{tab,quick},route]=useState({tab:"Home",quick:false});
+  const transition=useRef(new Animated.Value(1)).current;
+  const [rulesKey,bumpRules]=useState(0);
   const [queue,setQueue]=useState([]);
   const [jobs,setJobs]=useState([]), [id,select]=useState("B01");
   const [notes,setNotes]=useState([]), [photos,setPhotos]=useState([]);
@@ -144,6 +150,28 @@ function App() {
       {text:"Camera",onPress:()=>openPhotos("camera")}
     ],{cancelable:true});
   }
+  useEffect(()=>{
+    transition.setValue(reduce?1:0.55);
+    if(!reduce) Animated.timing(transition,{toValue:1,duration:145,useNativeDriver:true}).start();
+    return ()=>transition.stopAnimation();
+  },[tab,reduce]);
+  const go=target=>{if(!busy&&!lock.current)route(destination(tab,target))};
+  useEffect(()=>{
+    const sub=BackHandler.addEventListener("hardwareBackPress",()=>{
+      if(sheet)return false;
+      if(quick){go(tab);return true}
+      if(tab==="Home")return false;
+      go("back");return true;
+    });
+    return ()=>sub.remove();
+  },[sheet,tab,quick,busy]);
+  function choose(target){
+    if(target==="close"){go(tab);return}
+    if(target==="Home"){go("Home");return}
+    go("Jobs");
+    if(target==="photo")startPhoto();
+    else setSheet("note");
+  }
   if(job&&sheet==="camera")return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <PhotoBoundary close={exitPhotos}><PhotoScreen job={job} initial={waiting} onClose={exitPhotos}/></PhotoBoundary>
@@ -151,13 +179,17 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.5.0</Text></View>
-      <View style={s.row}>{jobs.map(j=><Button key={j.id} label={j.id+(queue.some(p=>p.job===j.id)?" •":"")} selected={j.id===id} primary={j.id===id}
-        disabled={busy} onPress={()=>{if(!lock.current) select(j.id);}}/>)}</View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.6.0</Text></View>
+      {tab==="Jobs"&&<View style={s.row}>{jobs.map(j=><Button key={j.id} label={j.id+(queue.some(p=>p.job===j.id)?" •":"")} selected={j.id===id} primary={j.id===id}
+        disabled={busy} onPress={()=>{if(!lock.current) select(j.id);}}/>)}</View>}
     </View>
     {!!error&&<View style={s.block}><Text accessibilityRole="alert" style={s.body}>{error}</Text><View style={s.row}><Button label="Reload" onPress={load}/></View></View>}
     {!job&&!error&&<Text style={s.body}>Opening practice jobs…</Text>}
     {job&&<>
+      <Animated.View style={{flex:1,opacity:transition}}>
+      {tab!=="Jobs"&&<Overview tab={tab} jobs={jobs} current={job} photos={photos} notes={notes} drafts={drafts} queue={queue}
+        changed={()=>bumpRules(v=>v+1)} open={target=>{if(!busy&&!lock.current){select(target);go("Jobs")}}}/>}
+      <View style={{flex:1,display:tab==="Jobs"?"flex":"none"}}>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={s.stack}>
         <Animated.View style={{gap:16,opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[9,0]})}]}}>
           <View style={s.card}>
@@ -172,7 +204,7 @@ function App() {
             <View style={s.between}><Text style={s.meta}>JOB SUMMARY</Text><Text style={[s.pill,{color:accent,backgroundColor:accent+"18"}]}>{job.stage}</Text></View>
             <Text style={s.heading}>{info.title}</Text>
             <Text style={s.body}>{job.summary}</Text>
-            <CompletionPanel key={id} job={id} disabled={busy} counts={{photos:album.length,notes:diary.length}}
+            <CompletionPanel key={id+"-"+rulesKey} job={id} disabled={busy} counts={{photos:album.length,notes:diary.length}}
               pending={waiting.length} draft={!!draft.trim()} photo={startPhoto} note={()=>setSheet("note")}/>
           </View>
           <View style={s.section} onLayout={e=>{offsets.current.photo=e.nativeEvent.layout.y;}}>
@@ -189,6 +221,10 @@ function App() {
         <Button icon="note" label={draft?"Edit draft":"Add note"} disabled={busy} onPress={()=>setSheet("note")}/>
       </View>
 
+      </View>
+      </Animated.View>
+      <Navigation active={tab} disabled={busy} go={go}/>
+      {quick&&<Quick job={job} waiting={waiting.length} draft={draft} close={()=>go(tab)} choose={choose}/>}
       <Modal visible={sheet==="note"} transparent animationType={reduce?"none":"slide"} onRequestClose={close}>
         <SafeAreaView style={s.overlay}>
           <KeyboardAvoidingView behavior="height" style={{flex:1,justifyContent:"flex-end"}}>
@@ -236,7 +272,7 @@ const s=StyleSheet.create({
   primary:{backgroundColor:mint},down:{opacity:0.78,transform:[{scale:0.97}]},
   entry:{...surface,padding:15,borderRadius:14},
   thumb:{height:102,width:108,borderRadius:14,backgroundColor:"#1c3532"},
-  dock:{...row,paddingHorizontal:18,paddingVertical:14,borderTopWidth:1,borderColor:"#23403a",backgroundColor:"#0d1c1b"},
+  dock:{...row,paddingHorizontal:18,paddingVertical:5,borderTopWidth:1,borderColor:"#23403a",backgroundColor:ink},
   overlay:{flex:1,backgroundColor:"#000a"},
   close:{width:48,height:48,alignItems:"center",justifyContent:"center"},
   panel:{...surface,padding:18,gap:14},

@@ -57,6 +57,8 @@ function Action({
 }
 export function CompletionPanel({
   job,
+  settingsOnly = false,
+  changed,
   disabled,
   counts,
   pending,
@@ -103,8 +105,10 @@ export function CompletionPanel({
     lock.current = true;
     setBusy(true);
     try {
-      if (settings) await saveRules(db, edit);
-      else if (done) await reopen(db, job);
+      if (settings) {
+        await saveRules(db, edit);
+        changed?.();
+      } else if (done) await reopen(db, job);
       else await finish(db, job, warn);
       setPage(null);
     } catch {
@@ -126,28 +130,33 @@ export function CompletionPanel({
       }}
     >
       <View style={s.row}>
-        <Text style={[s.kicker, { color: done ? mint : muted }]}>
-          {done ? "✓ COMPLETED" : "COMPLETION"}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          disabled={disabled || busy}
-          style={{ minHeight: 48, justifyContent: "center" }}
-          onPress={() => {
-            setEdit(rules);
-            setPage("settings");
-          }}
-        >
-          <Text style={{ color: mint, fontWeight: "600" }}>
-            Completion settings
+        {!settingsOnly ? (
+          <Text style={[s.kicker, { color: done ? mint : muted }]}>
+            {done ? "✓ COMPLETED" : "COMPLETION"}
           </Text>
-        </Pressable>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            disabled={disabled || busy}
+            style={{ minHeight: 48, justifyContent: "center" }}
+            onPress={() => {
+              setEdit(rules);
+              setPage("settings");
+            }}
+          >
+            <Text style={{ color: mint, fontWeight: "600" }}>
+              Completion settings
+            </Text>
+          </Pressable>
+        )}
       </View>
-      <Action
-        disabled={disabled || busy}
-        label={done ? "Reopen job" : "Complete job"}
-        onPress={() => setPage("check")}
-      />
+      {!settingsOnly && (
+        <Action
+          disabled={disabled || busy}
+          label={done ? "Reopen job" : "Complete job"}
+          onPress={() => setPage("check")}
+        />
+      )}
       <Modal
         visible={!!page}
         transparent
@@ -219,14 +228,23 @@ export function CompletionPanel({
                         </Text>
                         <Text
                           style={{
+                            paddingHorizontal: 8,
+                            flexShrink: 1,
+                            fontWeight: "700",
                             color: counts[k]
                               ? mint
                               : rules[k] === "Optional"
                                 ? muted
-                                : gold,
+                                : rules[k] === "Required"
+                                  ? "#ff9187"
+                                  : gold,
                           }}
                         >
-                          {counts[k] ? "✓ Saved" : rules[k]}
+                          {counts[k]
+                            ? "✓ Saved"
+                            : rules[k] === "Remind"
+                              ? "Recommended"
+                              : rules[k]}
                         </Text>
                       </View>
                       {k === "photos" && pending > 0 && (
