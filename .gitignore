@@ -28,3 +28,10 @@ supabase/.temp/
 !.vscode/extensions.json
 .vercel
 .env*
+
+# Android beta signing material downloaded locally from EAS
+/apps/mobile/credentials.json
+/apps/mobile/credentials/
+/apps/mobile/**/*.keystore
+/apps/mobile/**/*.jks
+/apps/mobile/**/*.p12
