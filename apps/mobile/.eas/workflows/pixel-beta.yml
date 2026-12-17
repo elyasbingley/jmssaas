@@ -1,13 +1,15 @@
 name: JMS Beta offline APK
 on:
   workflow_dispatch: {}
+  push:
+    branches: ['codex/pixel-1120-build-15']
 jobs:
   verify:
     environment: development
     steps:
       - uses: eas/checkout
       - name: Check trial isolation
-        run: node --test beta/check.cjs
+        run: node --experimental-strip-types --test beta/check.cjs
   android:
     needs: [verify]
     type: build
