@@ -1,3 +1,4 @@
+import {CompletionPanel} from "./CompletionPanel";
 
 import React, { useEffect, useRef, useState } from "react";
 import { registerRootComponent } from "expo";
@@ -150,7 +151,7 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.4.0</Text></View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.5.0</Text></View>
       <View style={s.row}>{jobs.map(j=><Button key={j.id} label={j.id+(queue.some(p=>p.job===j.id)?" •":"")} selected={j.id===id} primary={j.id===id}
         disabled={busy} onPress={()=>{if(!lock.current) select(j.id);}}/>)}</View>
     </View>
@@ -171,6 +172,8 @@ function App() {
             <View style={s.between}><Text style={s.meta}>JOB SUMMARY</Text><Text style={[s.pill,{color:accent,backgroundColor:accent+"18"}]}>{job.stage}</Text></View>
             <Text style={s.heading}>{info.title}</Text>
             <Text style={s.body}>{job.summary}</Text>
+            <CompletionPanel key={id} job={id} disabled={busy} counts={{photos:album.length,notes:diary.length}}
+              pending={waiting.length} draft={!!draft.trim()} photo={startPhoto} note={()=>setSheet("note")}/>
           </View>
           <View style={s.section} onLayout={e=>{offsets.current.photo=e.nativeEvent.layout.y;}}>
             <Gallery key={id} job={id} album={album} reduce={reduce} refresh={refreshPhotos}/>

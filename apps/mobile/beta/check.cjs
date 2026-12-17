@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,6);
+  assert.equal(app.android.versionCode,7);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,7 +22,7 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js"]) {
+  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
     assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
@@ -202,4 +202,45 @@ test("failed note writes cannot separate the diary from version history",async t
   conn.exec("CREATE TEMP TRIGGER fail_version BEFORE INSERT ON beta_note_versions BEGIN SELECT RAISE(ABORT,'test'); END");
   await assert.rejects(addNote(db,"B02","Missing history"));
   assert.equal(conn.prepare("SELECT count(*) AS n FROM beta_notes").get().n,1);
+});
+
+const {finish,reopen,saveRules,rulesForJobs,completed,assess,modes}=require("./completion");
+test("completion matrix, isolation, reopen and persistence", async t=>{
+ const conn=new DatabaseSync(":memory:");
+ t.after(()=>conn.close());
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ await initialise(db);
+ assert.deepEqual({...await rulesForJobs(db)},{photos:"Remind",notes:"Remind"});
+ await addNote(db,"B02","Other job");
+ conn.exec("INSERT INTO beta_photos(job,uri) VALUES ('B02','other'); INSERT INTO beta_review(job,uri,decision) VALUES ('B01','pending','keep')");
+ for(const photos of modes)for(const notes of modes){
+ const rules={photos,notes};
+ await saveRules(db,rules);
+ for(const p of [0,1])for(const n of [0,1]){
+ conn.exec("SAVEPOINT scenario");
+ if(p)conn.exec("INSERT INTO beta_photos(job,uri) VALUES ('B01','saved')");
+ if(n)await addNote(db,"B01","Saved note");
+ const blocked=(!p&&photos==="Required")||(!n&&notes==="Required");
+ const warn=(!p&&photos==="Remind")||(!n&&notes==="Remind");
+ assert.deepEqual(assess(rules,{photos:p,notes:n}),{blocked,warn});
+ for(const skip of [false,true]){
+ if(blocked||(warn&&!skip))await assert.rejects(finish(db,"B01",skip));
+ else{
+ await finish(db,"B01",skip);
+ assert.deepEqual(await completed(db),["B01"]);
+ await reopen(db,"B01");
+ }
+ assert.deepEqual(await completed(db),[]);
+ }
+ conn.exec("ROLLBACK TO scenario; RELEASE scenario");
+ }}
+ await finish(db,"B02");
+ await saveRules(db,{photos:"Required",notes:"Optional"});
+ await initialise(db);
+ assert.deepEqual(await completed(db),["B02"]);
+ assert.deepEqual({...await rulesForJobs(db)},{photos:"Required",notes:"Optional"});
+ await reopen(db,"B02");
+ assert.equal((await allNotes(db))[0].body,"Other job");
+ await finish(db,"B02");
+ await assert.rejects(finish(db,"B99",true));
 });
