@@ -190,10 +190,10 @@ export function Dashboard({
     { rows, next, finished } = visits(date, jobs, done);
   const count = (items, j) => items.filter((item) => item.job === j.id).length;
   const pending = jobs.filter((j) => count(queue, j) || drafts[j.id]?.trim());
-  function line(j, heading, detail) {
+  function line(j, heading, detail, rowKey) {
     return (
       <Pressable
-        key={j.id}
+        key={rowKey ?? j.id + heading}
         accessibilityRole="button"
         onPress={() => open(j.id)}
         style={({ pressed }) => [s.item, pressed && s.down]}
@@ -211,10 +211,8 @@ export function Dashboard({
       if (!next)
         return (
           <View style={s.card}>
-            <Text style={s.label}>All visits complete</Text>
-            <Text style={s.body}>
-              You’re up to date across the practice schedule.
-            </Text>
+            <Text style={s.label}>No upcoming visits</Text>
+            <Text style={s.body}>Open Calendar to book a visit.</Text>
           </View>
         );
       const { job, time, when } = next,
@@ -284,7 +282,7 @@ export function Dashboard({
           <View style={s.row}>
             {rows.map((r) => (
               <View
-                key={r.job.id}
+                key={r.id ?? r.job.id}
                 style={{
                   flex: 1,
                   height: 5,
@@ -294,11 +292,13 @@ export function Dashboard({
               />
             ))}
           </View>
-          {rows.map(({ job, time, finished }) =>
+          {!rows.length && <Text style={s.body}>No visits booked today.</Text>}
+          {rows.map(({ job, time, finished, id }) =>
             line(
               job,
               time + "   ·   " + job.suburb + (finished ? "   ✓" : ""),
               contact(job).title + " · " + job.client,
+              id,
             ),
           )}
         </View>

@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,11);
+  assert.equal(app.android.versionCode,12);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,7 +22,7 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js"]) {
+  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
     assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
@@ -332,4 +332,56 @@ test("Jobs tab always opens list, detail and quick actions return correctly",()=
  assert.deepEqual(jobRoute(detail,"Jobs"),list);
  assert.deepEqual(jobRoute(jobRoute(detail,"Add"),"dismiss"),detail);
  assert.equal(jobRoute(list,"back").tab,"Home");
+});
+test("calendar ranges, leap years, local dates and back navigation",()=>{
+ const {shift,month,range,clock}=require("./schedule");
+ assert.equal(month("2028-01-31",1),"2028-02-29");
+ assert.equal(month("2028-02-29",12),"2029-02-28");
+ assert.equal(shift("2026-10-04",1),"2026-10-05");
+ assert.deepEqual(range("2027-01-01","Week").slice(-3),["2027-01-01","2027-01-02","2027-01-03"]);
+ assert.equal(range("2026-12-31","Month").length,42);
+ assert.equal(clock(720),"12:00 pm");assert.equal(clock(1440),"12:00 am");
+ const {jobRoute}=require("./jobListModel");
+ assert.equal(jobRoute(jobRoute({tab:"Calendar"},"detail"),"back").tab,"Calendar");
+});
+test("calendar upgrade, overlap, multiple visits, move, persistence and removal", async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"schedule-"));
+ const open=()=>new DatabaseSync(path.join(dir,filename));
+ let conn=open();
+ t.after(()=>{conn.close();fs.rmSync(dir,{recursive:true,force:true})});
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ const {key,shift,local,attach,conflicts,writeVisit,loadSchedule,timeline}=require("./schedule");
+ const {visits}=require("./homeLayout"),{listRows,initial}=require("./jobListModel");
+ const jobs=await initialise(db),today=key(),tomorrow=shift(today,1);
+ await addNote(db,"B01","Retain");
+ const first=await loadSchedule(db,today);
+ assert.equal(first.length,3);
+ const extra={job:"B03",day:today,start:465,duration:30};
+ assert.equal(conflicts(first,extra).length,1);
+ assert.equal(conflicts(first,{...extra,duration:15}).length,0);
+ assert.equal(conflicts(first,first[0]).length,0);
+ const id=await writeVisit(db,extra);
+ let saved=attach(jobs,await loadSchedule(db));
+ assert.equal(saved[2].visits.length,2);
+ assert.equal(visits(local(today),saved,[]).next.job.id,"B03");
+ assert.equal(listRows(saved,[],initial)[0].job.id,"B03");
+ await assert.rejects(writeVisit(db,{...extra,id,job:"B01"}));
+ await assert.rejects(writeVisit(db,{...extra,start:1425}));
+ await assert.rejects(writeVisit(db,{...extra,day:"2027-02-29"}));
+ await writeVisit(db,{...extra,id,day:tomorrow,start:600});
+ conn.close();conn=open();
+ await initialise(db);
+ const reopened=await loadSchedule(db,tomorrow);
+ assert.equal(reopened.length,4);
+ assert.equal(reopened.find(v=>v.id===id).start,600);
+ assert.equal(visits(local(today),attach(jobs,reopened),[]).rows.length,2);
+ for(const v of reopened)await writeVisit(db,v,true);
+ const empty=await loadSchedule(db,tomorrow);
+ assert.equal(empty.length,0);
+ saved=attach(jobs,empty);
+ assert.equal(timeline(saved,today).length,0);
+ assert.equal(visits(local(today),saved,[]).next,undefined);
+ assert.equal(listRows(saved,[],initial).length,3);
+ assert.equal(listRows(saved,[],initial)[0].visit,"Unscheduled");
+ assert.equal((await allNotes(db))[0].body,"Retain");
 });

@@ -10,8 +10,8 @@ import {
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { CompletionPanel } from "./CompletionPanel";
-import { contact } from "./store";
-import { tabs, practiceAgenda } from "./routes";
+
+import { tabs } from "./routes";
 const mint = "#59e8d3",
   ink = "#071311",
   grey = "#aac2bd",
@@ -91,81 +91,30 @@ export function Overview({
   drafts,
   changed,
 }) {
-  const [day, setDay] = React.useState(0);
   if (tab === "Home")
     return (
       <Dashboard
         {...{ jobs, open, notes, photos, queue, drafts, openContact }}
       />
     );
-  const days = practiceAgenda(new Date(), jobs);
-  const rows = days[day].jobs;
   return (
-    <ScrollView key={tab} style={{ flex: 1 }} contentContainerStyle={s.stack}>
-      <Text style={s.tag}>
-        {tab === "More" ? "JMS BETA" : "SAMPLE SCHEDULE"}
-      </Text>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={s.stack}>
+      <Text style={s.tag}>JMS BETA</Text>
       <Text accessibilityRole="header" style={s.title}>
-        {tab === "More" ? "Settings" : "Calendar"}
+        Settings
       </Text>
-      {tab === "More" ? (
-        <View style={s.card}>
-          <Text style={s.heading}>Job management</Text>
-          <Text style={s.body}>
-            Choose which photos and notes you need before completing a practice
-            job.
-          </Text>
-          <CompletionPanel settingsOnly changed={changed} />
-          <Text style={s.body}>
-            Practice data stays on this phone. Company settings and live jobs
-            are unchanged.
-          </Text>
-        </View>
-      ) : (
-        <>
-          <View style={s.card}>
-            <View style={s.line}>
-              {days.map((d, i) => (
-                <Pressable
-                  key={i}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: i === day }}
-                  style={[s.day, i === day && s.selected]}
-                  onPress={() => setDay(i)}
-                >
-                  <Text style={[s.body, i === day && { color: mint }]}>
-                    {i === 0 ? "Today" : d.weekday}
-                  </Text>
-                  <Text style={s.heading}>{d.date}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <Text style={s.body}>Example visits for navigation practice.</Text>
-          </View>
-          {rows.map((j, i) => {
-            return (
-              <Pressable
-                key={j.id}
-                accessibilityRole="button"
-                onPress={() => open(j.id)}
-                style={({ pressed }) => [s.card, pressed && s.press]}
-              >
-                <Text style={s.tag}>
-                  {["8:00 AM", "11:00 AM", "2:00 PM"][i] + "   /   "}
-                  {j.id} • {j.suburb}
-                </Text>
-                <Text style={s.heading}>{contact(j).title}</Text>
-                <Text style={s.body}>
-                  {j.client} · {j.stage}
-                </Text>
-              </Pressable>
-            );
-          })}
-          {!rows.length && (
-            <Text style={s.body}>No practice visits scheduled.</Text>
-          )}
-        </>
-      )}
+      <View style={s.card}>
+        <Text style={s.heading}>Job management</Text>
+        <Text style={s.body}>
+          Choose which photos and notes you need before completing a practice
+          job.
+        </Text>
+        <CompletionPanel settingsOnly changed={changed} />
+        <Text style={s.body}>
+          Practice data stays on this phone. Company settings and live jobs are
+          unchanged.
+        </Text>
+      </View>
     </ScrollView>
   );
 }

@@ -1,4 +1,4 @@
-const { practiceAgenda } = require("./routes");
+const { key, timeline, clock, relative } = require("./schedule");
 const { completed } = require("./completion");
 const labels = {
   next: "Next visit",
@@ -53,18 +53,19 @@ function adjust(list, key, step) {
   return result;
 }
 function visits(date, jobs, done) {
-  const [today, tomorrow] = practiceAgenda(date, jobs);
-  const plan = (day, when) =>
-    day.jobs.map((job, i) => ({
-      job,
-      when,
-      time: ["8:00 am", "11:00 am", "2:00 pm"][i],
-      finished: done.includes(job.id),
+  const today = key(date);
+  const plan = timeline(jobs, today)
+    .filter((v) => v.day >= today)
+    .map((v) => ({
+      ...v,
+      time: clock(v.start),
+      when: relative(v.day, today),
+      finished: done.includes(v.job.id),
     }));
-  const rows = plan(today, "Today");
+  const rows = plan.filter((v) => v.day === today);
   return {
     rows,
-    next: [...rows, ...plan(tomorrow, "Tomorrow")].find((r) => !r.finished),
+    next: plan.find((v) => !v.finished),
     finished: rows.filter((r) => r.finished).length,
   };
 }

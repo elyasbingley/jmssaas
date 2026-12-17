@@ -1,0 +1,527 @@
+import React, { useState, useRef } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Alert,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { contact } from "./store";
+import { db } from "./db";
+import {
+  key,
+  local,
+  shift,
+  month,
+  range,
+  label,
+  clock,
+  timeline,
+  conflicts,
+  writeVisit,
+} from "./schedule";
+const mint = "#59e8d3",
+  ink = "#071311",
+  pale = "#eef8f6",
+  grey = "#aac2bd",
+  gold = "#ffd08a";
+const modes = ["Day", "Week", "Month", "Year"];
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+function Tap({ title, press, active, disabled, hint, wide }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={hint || title}
+      accessibilityState={{ selected: !!active, disabled: !!disabled }}
+      disabled={disabled}
+      onPress={press}
+      style={({ pressed }) => [
+        s.btn,
+        active && { backgroundColor: mint },
+        wide && { flexGrow: 1 },
+        pressed && s.down,
+        disabled && { opacity: 0.4 },
+      ]}
+    >
+      <Text
+        style={{
+          fontWeight: "700",
+          color: active ? ink : mint,
+          textAlign: "center",
+          fontSize: 14,
+        }}
+      >
+        {title}
+      </Text>
+    </Pressable>
+  );
+}
+function Dates({ day, mode, rows, pick }) {
+  const dates = range(day, mode);
+  return (
+    <View>
+      {Array.from({ length: dates.length / 7 }, (_, week) => (
+        <View key={week} style={{ flexDirection: "row" }}>
+          {dates.slice(week * 7, week * 7 + 7).map((date, i) => {
+            const selected = date === day,
+              marked = rows.some((r) => r.day === date);
+            return (
+              <Pressable
+                accessibilityRole="button"
+                key={date}
+                accessibilityLabel={label(date) + (marked ? ", booked" : "")}
+                accessibilityState={{ selected }}
+                onPress={() => pick(date)}
+                style={({ pressed }) => [
+                  s.date,
+                  selected && { backgroundColor: mint },
+                  pressed && s.down,
+                ]}
+              >
+                {week === 0 && (
+                  <Text style={{ fontSize: 11, color: selected ? ink : grey }}>
+                    {days[i]}
+                  </Text>
+                )}
+                <Text
+                  style={{
+                    fontSize: 16,
+                    fontWeight: "700",
+                    color: selected
+                      ? ink
+                      : date === key()
+                        ? mint
+                        : mode === "Month" &&
+                            day.slice(0, 7) !== date.slice(0, 7)
+                          ? "#82958e"
+                          : pale,
+                  }}
+                >
+                  {Number(date.slice(-2))}
+                </Text>
+                <View
+                  style={{
+                    width: 5,
+                    height: 5,
+                    borderRadius: 3,
+                    backgroundColor: marked
+                      ? selected
+                        ? ink
+                        : mint
+                      : "transparent",
+                  }}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+function Period({ day, mode, pick }) {
+  const move = (n) =>
+    pick(
+      mode === "Month" || mode === "Year"
+        ? month(day, n * (mode === "Year" ? 12 : 1))
+        : shift(day, n * (mode === "Week" ? 7 : 1)),
+    );
+  return (
+    <View style={s.split}>
+      <Tap title="‹" hint={"Previous " + mode} press={() => move(-1)} />
+      <Text style={s.title}>
+        {mode === "Year"
+          ? day.slice(0, 4)
+          : mode === "Day"
+            ? label(day)
+            : local(day).toLocaleDateString("en-AU", {
+                month: "long",
+                year: "numeric",
+              })}
+      </Text>
+      <Tap title="›" hint={"Next " + mode} press={() => move(1)} />
+    </View>
+  );
+}
+function Step({ title, value, minus, plus }) {
+  return (
+    <View style={s.split}>
+      <Text style={s.body}>{title}</Text>
+      <View style={s.row}>
+        <Tap
+          title="−"
+          hint={"Decrease " + title}
+          disabled={!minus}
+          press={minus}
+        />
+        <Text style={s.name}>{value}</Text>
+        <Tap
+          title="+"
+          hint={"Increase " + title}
+          disabled={!plus}
+          press={plus}
+        />
+      </View>
+    </View>
+  );
+}
+export function Editor({ jobs, initial, rows, close, commit }) {
+  const [v, set] = useState(initial),
+    [busy, working] = useState(false),
+    [dates, showDates] = useState(false),
+    lock = useRef(false);
+  const update = (patch) => set((old) => ({ ...old, ...patch }));
+  const clashes = conflicts(rows, v),
+    valid = v.start + v.duration <= 1440;
+  async function save(remove) {
+    if (lock.current) return;
+    lock.current = true;
+    working(true);
+    try {
+      const id = await writeVisit(db, v, remove);
+      commit({ ...v, id: v.id ?? id }, remove);
+    } catch {
+      Alert.alert("Couldn’t save the visit", "Check the visit and try again.");
+      lock.current = false;
+      working(false);
+    }
+  }
+  function confirm(remove) {
+    if (remove)
+      Alert.alert(
+        "Remove this visit?",
+        "The job, notes, photos and other visits will stay.",
+        [
+          { text: "Cancel" },
+          { text: "Remove", style: "destructive", onPress: () => save(true) },
+        ],
+      );
+    else if (clashes.length)
+      Alert.alert(
+        "Visits overlap",
+        clashes
+          .map((r) => r.job.id + " · " + r.job.client + " · " + clock(r.start))
+          .join("\n"),
+        [
+          { text: "Cancel" },
+          { text: "Book anyway", onPress: () => save(false) },
+        ],
+      );
+    else save(false);
+  }
+  return (
+    <Modal
+      visible
+      animationType="slide"
+      onRequestClose={() => {
+        if (!busy) close();
+      }}
+    >
+      <SafeAreaView style={s.page}>
+        <View style={s.split}>
+          <Text style={s.title}>{v.id ? "Edit visit" : "New visit"}</Text>
+          <Tap title="Cancel" disabled={busy} press={close} />
+        </View>
+        <ScrollView contentContainerStyle={s.stack}>
+          <Text style={s.tag}>PRACTICE JOB</Text>
+          {jobs
+            .filter((j) => !v.id || j.id === v.job)
+            .map((j) => (
+              <Tap
+                key={j.id}
+                active={j.id === v.job}
+                title={j.id + "  ·  " + j.client + "  ·  " + j.suburb}
+                press={() => update({ job: j.id })}
+              />
+            ))}
+          <View style={s.card}>
+            <View style={s.split}>
+              <Text style={s.name}>{label(v.day)}</Text>
+              <Tap
+                title={dates ? "Done" : "Change date"}
+                press={() => showDates(!dates)}
+              />
+            </View>
+            {dates && (
+              <>
+                <Period
+                  mode="Month"
+                  day={v.day}
+                  pick={(day) => update({ day })}
+                />
+                <Dates
+                  mode="Month"
+                  rows={rows}
+                  day={v.day}
+                  pick={(day) => {
+                    update({ day });
+                    showDates(false);
+                  }}
+                />
+              </>
+            )}
+            <Step
+              title="Start"
+              value={clock(v.start)}
+              minus={v.start > 0 ? () => update({ start: v.start - 15 }) : null}
+              plus={
+                v.start < 1425 ? () => update({ start: v.start + 15 }) : null
+              }
+            />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ ...s.row, flexWrap: "nowrap" }}
+            >
+              {[6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((h) => (
+                <Tap
+                  key={h}
+                  active={v.start === h * 60}
+                  title={clock(h * 60)}
+                  press={() => update({ start: h * 60 })}
+                />
+              ))}
+            </ScrollView>
+            <Step
+              title="Duration"
+              value={v.duration + " min"}
+              minus={
+                v.duration > 15
+                  ? () => update({ duration: v.duration - 15 })
+                  : null
+              }
+              plus={
+                v.duration < 1440
+                  ? () => update({ duration: v.duration + 15 })
+                  : null
+              }
+            />
+            <View style={s.row}>
+              {[30, 60, 90, 120, 240, 480].map((n) => (
+                <Tap
+                  key={n}
+                  title={n < 60 ? "30m" : n / 60 + "h"}
+                  active={v.duration === n}
+                  press={() => update({ duration: n })}
+                />
+              ))}
+            </View>
+          </View>
+          {v.id != null && (
+            <Tap
+              title="Remove visit"
+              press={() => confirm(true)}
+              disabled={busy}
+            />
+          )}
+          <Text style={s.body}>
+            Local phone time · Practice only. No client notifications.
+          </Text>
+        </ScrollView>
+        <View style={s.footer}>
+          <Text
+            style={[s.name, (!valid || !!clashes.length) && { color: gold }]}
+          >
+            {!valid
+              ? "Choose an end time by midnight"
+              : clock(v.start) +
+                " – " +
+                clock(v.start + v.duration) +
+                (clashes.length ? " · Overlap" : "")}
+          </Text>
+          <Tap
+            title={v.id ? "Save changes" : "Book visit"}
+            active
+            disabled={busy || !valid}
+            press={() => confirm(false)}
+          />
+        </View>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+export function Calendar({ jobs, open, day, mode, change, commit }) {
+  const [editing, edit] = useState(null);
+  const rows = timeline(jobs, key()),
+    dates = mode === "Week" ? range(day, "Week") : [day];
+  const pick = (date) => change(date, mode);
+  const newVisit = () =>
+    edit({ day, start: 480, duration: 60, job: jobs[0].id });
+  return (
+    <View style={s.page}>
+      <View style={s.split}>
+        <Text style={s.title}>Calendar</Text>
+        <Tap
+          title="Today"
+          press={() => change(key(), mode === "Year" ? "Day" : mode)}
+        />
+        <Tap title="+ Visit" active press={newVisit} />
+      </View>
+      <View style={s.row}>
+        {modes.map((m) => (
+          <Tap
+            key={m}
+            wide
+            active={mode === m}
+            title={m}
+            press={() => change(day, m)}
+          />
+        ))}
+      </View>
+      <ScrollView key={mode + day} contentContainerStyle={s.stack}>
+        <Period day={day} mode={mode} pick={pick} />
+        {mode === "Year" ? (
+          <View style={s.row}>
+            {Array.from({ length: 12 }, (_, i) => {
+              const date =
+                day.slice(0, 4) + "-" + String(i + 1).padStart(2, "0") + "-01";
+              const count = rows.filter(
+                (r) => r.day.slice(0, 7) === date.slice(0, 7),
+              ).length;
+              return (
+                <Pressable
+                  key={date}
+                  accessibilityRole="button"
+                  style={s.tile}
+                  onPress={() => change(date, "Month")}
+                >
+                  <Text style={s.name}>
+                    {local(date).toLocaleDateString("en-AU", {
+                      month: "short",
+                    })}
+                  </Text>
+                  <Text style={s.body}>
+                    {count} {count === 1 ? "visit" : "visits"}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : (
+          <>
+            {mode !== "Day" && (
+              <Dates day={day} mode={mode} rows={rows} pick={pick} />
+            )}
+            {dates
+              .filter(
+                (date) => date === day || rows.some((r) => r.day === date),
+              )
+              .map((date) => {
+                const items = rows.filter((r) => r.day === date);
+                return (
+                  <View key={date} style={{ gap: 9 }}>
+                    <Text style={[s.tag, date !== day && { color: grey }]}>
+                      {days[(local(date).getDay() + 6) % 7]} · {label(date)}
+                      {date === day ? "   /   SELECTED" : ""}
+                    </Text>
+                    {!items.length && (
+                      <Tap title="No visits · Book this day" press={newVisit} />
+                    )}
+                    {items.map((r) => (
+                      <View style={s.card} key={r.id}>
+                        <View style={s.split}>
+                          <Text style={s.tag}>
+                            {clock(r.start)} – {clock(r.start + r.duration)}
+                          </Text>
+                          <Tap
+                            title="Edit"
+                            hint={"Edit " + r.job.id + " visit"}
+                            press={() => edit({ ...r, job: r.job.id })}
+                          />
+                        </View>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => open(r.job.id)}
+                          style={({ pressed }) => [s.link, pressed && s.down]}
+                        >
+                          <Text style={s.name}>{contact(r.job).title} ›</Text>
+                          <Text style={s.body}>
+                            {r.job.id} · {r.job.client} · {r.job.suburb}
+                          </Text>
+                        </Pressable>
+                        {!!conflicts(rows, r).length && (
+                          <Text style={{ color: gold }}>
+                            Overlaps another visit
+                          </Text>
+                        )}
+                      </View>
+                    ))}
+                  </View>
+                );
+              })}
+          </>
+        )}
+      </ScrollView>
+      {editing && (
+        <Editor
+          initial={editing}
+          jobs={jobs}
+          rows={rows}
+          close={() => edit(null)}
+          commit={(v, remove) => {
+            commit(v, remove);
+            change(v.day, mode === "Year" ? "Day" : mode);
+            edit(null);
+          }}
+        />
+      )}
+    </View>
+  );
+}
+const row = {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 7,
+  flexWrap: "wrap",
+};
+const s = StyleSheet.create({
+  row,
+  split: { ...row, justifyContent: "space-between" },
+  page: { flex: 1, backgroundColor: ink, paddingHorizontal: 15, gap: 10 },
+  stack: { gap: 13, paddingVertical: 10 },
+  title: { fontSize: 22, fontWeight: "800", color: pale, flexShrink: 1 },
+  name: { fontSize: 17, fontWeight: "700", color: pale },
+  body: { fontSize: 15, color: grey, lineHeight: 21 },
+  tag: { fontSize: 14, color: mint, fontWeight: "700" },
+  btn: {
+    minWidth: 46,
+    minHeight: 48,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 16,
+    backgroundColor: "#1c3935",
+  },
+  card: {
+    padding: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#274b46",
+    backgroundColor: "#112321",
+    gap: 10,
+  },
+  link: { gap: 5, minHeight: 54 },
+  down: { opacity: 0.7 },
+  date: {
+    flex: 1,
+    minHeight: 46,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+    borderRadius: 15,
+    paddingVertical: 4,
+  },
+  tile: {
+    flexBasis: "30%",
+    flexGrow: 1,
+    padding: 14,
+    gap: 9,
+    borderRadius: 16,
+    backgroundColor: "#112321",
+  },
+  footer: { gap: 9, paddingVertical: 10 },
+});
