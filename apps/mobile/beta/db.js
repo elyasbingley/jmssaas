@@ -10,5 +10,5 @@ export const db = {
     if (!handle) handle = await openDatabaseAsync(filename, {}, Paths.document.uri);
   },
   execute: (sql, params=[]) => handle.runAsync(sql, params),
-  getAll: sql => handle.getAllAsync(sql)
+  getAll: (sql,params=[]) => handle.getAllAsync(sql,params)
 };

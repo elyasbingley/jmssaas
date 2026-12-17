@@ -1,5 +1,6 @@
+import {Editor,Picture} from "./Markup";
 import React, {useEffect,useRef,useState} from "react";
-import {Alert,AppState,FlatList,Image,BackHandler,Pressable,Text,View,StyleSheet,Vibration,useWindowDimensions} from "react-native";
+import {Alert,AppState,FlatList,BackHandler,Pressable,Text,View,StyleSheet,Vibration,useWindowDimensions} from "react-native";
 import {allowCamera,stage,importBatch} from "./photos";
 import {File,Paths} from "expo-file-system";
 import {db} from "./db";
@@ -25,6 +26,7 @@ function Preview({camera,onReady,onFail}) {
     onCameraReady={onReady} onMountError={onFail}/>;
 }
 export function Capture({job,initial,onClose}) {
+  const [editing,setEditing]=useState(null),[refresh,bump]=useState(0);
   const [items,setItems]=useState(initial), [review,setReview]=useState(initial.length>0);
   const [index,setIndex]=useState(Math.max(0,initial.findIndex(p=>!p.decision)));
   const [granted,setGranted]=useState(initial.length===0);
@@ -136,10 +138,14 @@ export function Capture({job,initial,onClose}) {
           onScrollEndDrag={e=>{if(Math.abs(e.nativeEvent.contentOffset.x%width)<1){moving.current=false;setIndex(Math.max(0,Math.min(items.length-1,Math.round(e.nativeEvent.contentOffset.x/width))));}}}
           onMomentumScrollEnd={e=>{moving.current=false;setIndex(Math.max(0,Math.min(items.length-1,Math.round(e.nativeEvent.contentOffset.x/width))));}}
           renderItem={({item,index:i})=><View style={{width,flex:1,backgroundColor:"black"}}>
-            <Image source={{uri:item.uri}} resizeMethod="resize" resizeMode="contain" style={StyleSheet.absoluteFill} accessibilityLabel={"Photo "+(i+1)}/>
+            <Picture photo={item} refresh={refresh}/>
             {!!item.decision&&<Text style={[s.badge,{backgroundColor:item.decision==="keep"?"#14774c":"#b82c41"}]}>{item.decision==="keep"?"KEEP":"DELETE"}</Text>}
           </View>}/>
-        <Text style={s.caption}>{index+1} / {items.length}    ·    {kept} keep    ·    {removed} delete</Text>
+        <View style={s.bar}>
+          <Text style={{flex:2,color:"#cee2de"}}>{index+1} / {items.length}   ·   {kept} keep   ·   {removed} delete</Text>
+          <Action label="Markup" disabled={busy} onPress={()=>{if(!moving.current)setEditing(current);}}/>
+        </View>
+        {editing&&<Editor photo={editing} onClose={saved=>{setEditing(null);if(saved)bump(n=>n+1);}}/>}
         <View style={s.bar}>
           <Action label="×  Delete" color="#b82c41" disabled={busy} onPress={()=>choose("delete")}/>
           <Action label="✓  Keep" color="#14774c" disabled={busy} onPress={()=>choose("keep")}/>

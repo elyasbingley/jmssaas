@@ -10,6 +10,9 @@ async function initialise(db) {
   await db.execute("CREATE TABLE IF NOT EXISTS beta_notes (id INTEGER PRIMARY KEY, job TEXT NOT NULL REFERENCES beta_jobs(id), body TEXT NOT NULL CHECK(length(trim(body)) > 0))");
   await db.execute("CREATE TABLE IF NOT EXISTS beta_photos (id INTEGER PRIMARY KEY, job TEXT NOT NULL REFERENCES beta_jobs(id), uri TEXT NOT NULL UNIQUE)");
   await db.execute("CREATE TABLE IF NOT EXISTS beta_review (id INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT NOT NULL REFERENCES beta_jobs(id), uri TEXT NOT NULL UNIQUE, decision TEXT CHECK(decision IN ('keep','delete')))");
+  await db.execute("CREATE TABLE IF NOT EXISTS beta_markup (job TEXT NOT NULL, uri TEXT NOT NULL, marks TEXT NOT NULL, PRIMARY KEY(job,uri))");
+  await db.execute("CREATE TABLE IF NOT EXISTS beta_folders (id INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT NOT NULL REFERENCES beta_jobs(id), name TEXT NOT NULL COLLATE NOCASE, position INTEGER NOT NULL, UNIQUE(job,name))");
+  await db.execute("CREATE TABLE IF NOT EXISTS beta_album (job TEXT NOT NULL, uri TEXT NOT NULL, folder INTEGER NOT NULL REFERENCES beta_folders(id), PRIMARY KEY(job,uri))");
   for (const job of fixtures) await db.execute("INSERT OR IGNORE INTO beta_jobs VALUES (?,?,?,?,?)",job);
   return db.getAll("SELECT * FROM beta_jobs ORDER BY id");
 }
@@ -34,7 +37,7 @@ async function addPhoto(db,job,uri) {
   if (!fixtures.some(row => row[0] === job) || !uri.startsWith("file:///")) throw Error("Invalid local photo");
   await db.execute("INSERT INTO beta_photos(job,uri) VALUES (?,?)",[job,uri]);
 }
-function allPhotos(db) { return db.getAll("SELECT * FROM beta_photos ORDER BY id DESC"); }
+function allPhotos(db) { return db.getAll("SELECT p.*, a.folder, m.uri IS NOT NULL AS marked FROM beta_photos p LEFT JOIN beta_album a ON a.job=p.job AND a.uri=p.uri LEFT JOIN beta_markup m ON m.job=p.job AND m.uri=p.uri ORDER BY p.id DESC"); }
 module.exports = { filename, initialise, addNote, allNotes, contact, addPhoto, allPhotos };
 
 async function queuePhoto(db,job,uri) {
@@ -55,6 +58,7 @@ async function finish(db,job,expected) {
     const rows=(await pending(db)).filter(row=>row.job===job);
     if(!rows.length || rows.length!==expected.length || rows.some((p,i)=>!p.decision || p.id!==expected[i].id || p.decision!==expected[i].decision)) throw Error("Review incomplete");
     for(const p of rows) if(p.decision==="keep") await addPhoto(db,job,p.uri);
+    await db.execute("DELETE FROM beta_markup WHERE job=? AND uri IN (SELECT uri FROM beta_review WHERE job=? AND decision='delete')",[job,job]);
     await db.execute("DELETE FROM beta_review WHERE job=?",[job]);
     await db.execute("COMMIT");
     return rows.filter(p=>p.decision==="delete").map(p=>p.uri);
@@ -64,3 +68,45 @@ async function finish(db,job,expected) {
   }
 }
 Object.assign(module.exports,{queuePhoto,pending,decide,finish});
+
+async function readMarks(db,job,uri){
+  const [row]=await db.getAll("SELECT marks FROM beta_markup WHERE job=? AND uri=?",[job,uri]);
+  return row?JSON.parse(row.marks):[];
+}
+async function writeMarks(db,job,uri,marks){
+  if(!Array.isArray(marks))throw Error("Invalid marks");
+  if(!marks.length)return db.execute("DELETE FROM beta_markup WHERE job=? AND uri=?",[job,uri]);
+  const result=await db.execute("INSERT OR REPLACE INTO beta_markup(job,uri,marks) SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM beta_photos WHERE job=? AND uri=? UNION ALL SELECT 1 FROM beta_review WHERE job=? AND uri=?)",[job,uri,JSON.stringify(marks),job,uri,job,uri]);
+  if(result.changes!==1)throw Error("Photo missing");
+}
+function folders(db,job){
+  return db.getAll("SELECT * FROM beta_folders WHERE job=? ORDER BY position,id",[job]);
+}
+async function folderName(db,job,id,name){
+  name=name.trim();
+  if(!name||name.length>48)throw Error("Invalid name");
+  if(id==null)return db.execute("INSERT INTO beta_folders(job,name,position) SELECT ?,?,COALESCE(MAX(position),0)+1 FROM beta_folders WHERE job=?",[job,name,job]);
+  const result=await db.execute("UPDATE beta_folders SET name=? WHERE job=? AND id=?",[name,job,id]);
+  if(result.changes!==1)throw Error("Folder missing");
+}
+async function swap(db,job,a,b){
+  const rows=await folders(db,job),left=rows.find(r=>r.id===a),right=rows.find(r=>r.id===b);
+  if(!left||!right)throw Error("Folder missing");
+  await db.execute("UPDATE beta_folders SET position=CASE WHEN id=? THEN ? ELSE ? END WHERE job=? AND id IN (?,?)",[a,right.position,left.position,job,a,b]);
+}
+async function move(db,job,uris,folder){
+  if(!uris.length)return;
+  await db.execute("BEGIN IMMEDIATE");
+  try {
+    if(folder!=null&&!(await folders(db,job)).some(f=>f.id===folder))throw Error("Folder missing");
+    for(const uri of uris){
+      if(folder==null)await db.execute("DELETE FROM beta_album WHERE job=? AND uri=?",[job,uri]);
+      else {
+        const result=await db.execute("INSERT OR REPLACE INTO beta_album(job,uri,folder) SELECT job,uri,? FROM beta_photos WHERE job=? AND uri=?",[folder,job,uri]);
+        if(result.changes!==1)throw Error("Photo missing");
+      }
+    }
+    await db.execute("COMMIT");
+  } catch(e){await db.execute("ROLLBACK");throw e;}
+}
+Object.assign(module.exports,{readMarks,writeMarks,folders,folderName,swap,move});

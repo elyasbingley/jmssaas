@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,4);
+  assert.equal(app.android.versionCode,5);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,7 +22,7 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js"]) {
+  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
     assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
@@ -113,4 +113,48 @@ test("shutter reads pressed only inside its Pressable callback",()=>{
   const capture=fs.readFileSync(path.join(__dirname,"Capture.js"),"utf8");
   assert.match(capture,/\{\(\{pressed\}\)=>\s*<View style=\{\[s\.disc,pressed/);
   assert.doesNotMatch(capture,/useCameraPermissions/);
+});
+
+test("one URI retains editable marks from review to album and across folder changes",async t=>{
+  const {queuePhoto,decide,pending,finish,allPhotos,writeMarks,readMarks,folders,folderName,move,swap}=require("./store");
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"markup-"));
+  const open=()=>new DatabaseSync(path.join(dir,filename));
+  let conn=open();
+  t.after(()=>{conn.close();fs.rmSync(dir,{recursive:true,force:true});});
+  const db={execute:(s,p=[])=>conn.prepare(s).run(...p),getAll:(s,p=[])=>conn.prepare(s).all(...p)};
+  await initialise(db);
+  const uri="file:///capture-B01-1.jpg",other="file:///capture-B01-2.jpg",gone="file:///capture-B01-3.jpg";
+  const marks=[{tool:"Arrow",points:[[.1,.2],[.6,.7]],color:"#fff",size:5}];
+  for(const u of [uri,other,gone])await queuePhoto(db,"B01",u);
+  await writeMarks(db,"B01",uri,marks);
+  await writeMarks(db,"B01",gone,marks);
+  await assert.rejects(writeMarks(db,"B02",uri,marks));
+  for(const p of await pending(db))await decide(db,p.job,p.id,p.uri===gone?"delete":"keep");
+  await finish(db,"B01",await pending(db));
+  conn.close();conn=open();await initialise(db);
+  assert.deepEqual(await readMarks(db,"B01",uri),marks);
+  assert.deepEqual(await readMarks(db,"B01",gone),[]);
+  assert.deepEqual(await readMarks(db,"B01",other),[]);
+  assert.deepEqual((await allPhotos(db)).map(p=>p.marked),[0,1]);
+  await folderName(db,"B01",null,"Roof tiles");await folderName(db,"B01",null,"Gutters");
+  const [a,b]=await folders(db,"B01");
+  await folderName(db,"B01",b.id,"Sarking");await swap(db,"B01",a.id,b.id);
+  assert.deepEqual((await folders(db,"B01")).map(g=>g.name),["Sarking","Roof tiles"]);
+  await assert.rejects(move(db,"B02",[uri],a.id));
+  await assert.rejects(move(db,"B01",[uri,"bad"],b.id));
+  assert.ok((await allPhotos(db)).every(p=>p.folder===null));
+  await move(db,"B01",[uri,other],b.id);
+  assert.ok((await allPhotos(db)).every(p=>p.folder===b.id));
+  await writeMarks(db,"B01",uri,[{...marks[0],size:16}]);
+  assert.equal((await readMarks(db,"B01",uri))[0].size,16);
+  await writeMarks(db,"B01",uri,[]);
+  assert.deepEqual((await allPhotos(db)).map(p=>p.uri),[other,uri]);
+});
+test("page limits and markup coordinates on letterboxed and zoomed images",()=>{
+ const {frame,point,shift,page}=require("./drawing");
+ const box={width:400,height:800};
+ assert.deepEqual(point(frame(box,2),200,400),[.5,.5]);
+ assert.deepEqual(point(frame(box,2,3,100,0),300,400),[.5,.5]);
+ assert.deepEqual(shift([[0,.25],[.5,.75]],1,-1),[[.5,0],[1,.5]]);
+ assert.deepEqual([-10,0,410,798,1300].map(x=>page(x,400,3)),[0,0,1,2,2]);
 });

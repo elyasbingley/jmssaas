@@ -1,11 +1,12 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { registerRootComponent } from "expo";
-import { View, Text, FlatList, Pressable, StatusBar, TextInput, ScrollView, KeyboardAvoidingView,
-  StyleSheet, Animated, AccessibilityInfo, Vibration, Linking, Modal, Image, Alert } from "react-native";
+import { View, Text, Pressable, StatusBar, TextInput, ScrollView, KeyboardAvoidingView,
+  StyleSheet, Animated, AccessibilityInfo, Vibration, Linking, Modal, Alert } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Svg, {Path} from "react-native-svg";
 import {allowCamera,importBatch} from "./photos";
+import { Gallery } from "./Gallery";
 import { db } from "./db";
 import { initialise, addNote, allNotes, contact, pending, allPhotos } from "./store";
 
@@ -142,7 +143,7 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.2.1</Text></View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.3.0</Text></View>
       <View style={s.row}>{jobs.map(j=><Button key={j.id} label={j.id+(queue.some(p=>p.job===j.id)?" •":"")} selected={j.id===id} primary={j.id===id}
         disabled={busy} onPress={()=>{if(!lock.current) select(j.id);}}/>)}</View>
     </View>
@@ -165,12 +166,7 @@ function App() {
             <Text style={s.body}>{job.summary}</Text>
           </View>
           <View style={s.section} onLayout={e=>{offsets.current.photo=e.nativeEvent.layout.y;}}>
-            <Text style={s.meta}>PHOTOS  /  {album.length}</Text>
-            {album.length===0?<Text style={s.hint}>Take a photo or choose one from your phone.</Text>:
-              <FlatList horizontal data={album} keyExtractor={item=>String(item.id)} initialNumToRender={4} windowSize={3}
-                contentContainerStyle={{gap:10}} renderItem={({item:p})=><Pressable accessibilityRole="button" accessibilityLabel={"View photo "+p.id} key={p.id} onPress={()=>setSheet(p.uri)}>
-                <Image source={{uri:p.uri}} style={s.thumb} resizeMethod="resize"/>
-              </Pressable>}/>}
+            <Gallery key={id} job={id} album={album} reduce={reduce} refresh={refreshPhotos}/>
           </View>
           <View style={s.section} onLayout={e=>{offsets.current.note=e.nativeEvent.layout.y;}}>
             <Text style={s.meta}>JOB DIARY  /  {diary.length}</Text>
@@ -185,18 +181,18 @@ function App() {
         <Button icon="note" label={draft?"Edit draft":"Add note"} disabled={busy} onPress={()=>setSheet("note")}/>
       </View>
 
-      <Modal visible={!!sheet&&sheet!=="camera"} transparent animationType={reduce?"none":"slide"} onRequestClose={close}>
+      <Modal visible={sheet==="note"} transparent animationType={reduce?"none":"slide"} onRequestClose={close}>
         <SafeAreaView style={s.overlay}>
           <KeyboardAvoidingView behavior="height" style={{flex:1,justifyContent:"flex-end"}}>
-            <View style={[s.panel,sheet!=="note"&&{flex:1}]}>
-              <View style={s.between}><Text style={s.heading}>{id}  /  {sheet==="note"?"Job note":"Photo"}</Text>
+            <View style={s.panel}>
+              <View style={s.between}><Text style={s.heading}>{id}  /  Job note</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} style={s.close}><Icon name="close"/></Pressable>
               </View>
               {sheet==="note"?<>
                 <TextInput autoFocus multiline editable={!busy} style={s.input} value={draft} accessibilityLabel="Practice note"
                   onChangeText={v=>setDrafts(d=>({...d,[id]:v}))} placeholder="What did you find or complete?" placeholderTextColor={grey} maxLength={500}/>
                 <View style={s.row}><Button label="Close" onPress={close} disabled={busy}/><Button label="Save note" primary disabled={busy||!draft.trim()} onPress={()=>save()}/></View>
-              </>:sheet&&sheet!=="camera"&&<Image source={{uri:sheet}} style={{flex:1}} resizeMode="contain" resizeMethod="resize"/>}
+              </>:null}
             </View>
           </KeyboardAvoidingView>
         </SafeAreaView>
