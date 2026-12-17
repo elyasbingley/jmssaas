@@ -210,6 +210,7 @@ function NewReportTab({
       <ThemedFormField label="Search templates" value={search} onChangeText={setSearch} placeholder="Search by title..." />
       {startError ? <Text style={styles.error}>{startError}</Text> : null}
 
+      {filteredTemplates.length === 0 && !!search.trim() && <Text style={styles.empty}>No matching templates.</Text>}
       {categories.length === 0 ? (
         <Text style={styles.empty}>No report templates yet - build one in Template Studio.</Text>
       ) : (
@@ -281,6 +282,14 @@ function ReportHistoryTab({
   const clientById = new Map(clients.map((c) => [c.id, c]));
   const profileById = new Map(profiles.map((p) => [p.id, p]));
 
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<ReportInstanceStatus | "all">("all");
+  const visible = instances.filter(i => {
+    const job = i.job_card_id ? jobById.get(i.job_card_id) : null;
+    return (filter === "all" || i.status === filter) &&
+      [templateById.get(i.template_id)?.title, job?.number, job?.title, i.client_id && clientById.get(i.client_id)?.name, profileById.get(i.created_by ?? "")?.full_name]
+        .join(" ").toLowerCase().includes(query.trim().toLowerCase());
+  });
   const [linkingInstance, setLinkingInstance] = useState<ReportInstance | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [jobPickerVisible, setJobPickerVisible] = useState(false);
@@ -301,10 +310,18 @@ function ReportHistoryTab({
 
   return (
     <ScrollView style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
-      {instances.length === 0 ? (
-        <Text style={styles.empty}>No reports yet.</Text>
+      <ThemedFormField label="Find reports" value={query} onChangeText={setQuery} placeholder="Template, job or client" />
+      <View style={{flexDirection:"row",flexWrap:"wrap",gap:6,marginVertical:12}}>
+        {(["all","draft","completed","archived"] as const).map(status =>
+          <Pressable key={status} onPress={()=>setFilter(status)} accessibilityRole="button" accessibilityState={{selected:filter===status}}
+            style={{paddingHorizontal:12,minHeight:44,justifyContent:"center",borderRadius:14,backgroundColor:filter===status?tokens.accentGlow:tokens.surface}}>
+            <Text style={{color:filter===status?tokens.accent:tokens.textMuted,fontWeight:"700"}}>{status[0].toUpperCase()+status.slice(1)} · {status==="all"?instances.length:instances.filter(i=>i.status===status).length}</Text>
+          </Pressable>)}
+      </View>
+      {visible.length === 0 ? (
+        <Text style={styles.empty}>No matching reports.</Text>
       ) : (
-        instances.map((instance) => {
+        visible.map((instance) => {
           const template = templateById.get(instance.template_id);
           const job = instance.job_card_id ? jobById.get(instance.job_card_id) : null;
           const author = instance.created_by ? profileById.get(instance.created_by) : null;
@@ -585,12 +602,12 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     screen: { flex: 1, backgroundColor: tokens.background },
     header: { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-    title: { ...mono, fontSize: font.title, fontWeight: "700" as const, color: tokens.textPrimary },
+    title: { ...mono, fontSize: font.title + 2, fontWeight: "800" as const, color: tokens.textPrimary, flexShrink: 1 },
     container: { flex: 1, backgroundColor: tokens.background },
-    tabRow: { flexDirection: "row" as const, borderBottomWidth: 1, borderBottomColor: tokens.border },
-    tab: { flex: 1, paddingVertical: 12, alignItems: "center" as const, borderBottomWidth: 2, borderBottomColor: "transparent" },
-    tabActive: { borderBottomColor: tokens.accent },
-    tabText: { ...mono, fontSize: font.label, fontWeight: "600" as const, color: tokens.textMuted, textTransform: "uppercase" as const },
+    tabRow: { flexDirection: "row" as const, backgroundColor: tokens.surface, borderRadius: 17, padding: 4, marginHorizontal: 12, marginVertical: 8 },
+    tab: { flex: 1, minHeight: 46, padding: 6, justifyContent: "center" as const, alignItems: "center" as const, borderRadius: 13 },
+    tabActive: { backgroundColor: tokens.accentGlow },
+    tabText: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.textMuted, textAlign: "center" as const },
     tabTextActive: { color: tokens.accent },
     tabBody: { flex: 1, padding: 16 },
     error: { ...mono, color: tokens.danger, marginTop: 8, fontSize: font.body },
@@ -602,24 +619,24 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     categoryTitle: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, textTransform: "uppercase" as const, letterSpacing: 1, marginBottom: 8 },
     subBlock: { marginBottom: 12 },
     subTitle: { ...mono, fontSize: font.label, fontWeight: "600" as const, color: tokens.textMuted, marginBottom: 6 },
-    templateCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, padding: 14, marginBottom: 8 },
+    templateCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 18, padding: 14, marginBottom: 8 },
     templateCardTitle: { ...mono, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary },
     templateCardDesc: { ...mono, fontSize: font.label, color: tokens.textMuted, marginTop: 2 },
-    swmsBadge: { alignSelf: "flex-start" as const, borderWidth: 1, borderColor: tokens.warning, backgroundColor: tokens.surface, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3, marginTop: 8 },
+    swmsBadge: { alignSelf: "flex-start" as const, borderWidth: 1, borderColor: tokens.warning, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3, marginTop: 8 },
     swmsBadgeText: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.warning },
 
-    historyRow: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, padding: 14, marginBottom: 10 },
+    historyRow: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 18, padding: 14, marginBottom: 10 },
     historyRowHeader: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "flex-start" as const, gap: 8 },
     historyTitle: { ...mono, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, flex: 1 },
     historyMeta: { ...mono, fontSize: font.label, color: tokens.textMuted, marginTop: 4 },
-    statusBadge: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3 },
+    statusBadge: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3 },
     statusBadgeText: { ...mono, fontSize: font.label, fontWeight: "700" as const },
 
     studioActions: { flexDirection: "row" as const, justifyContent: "flex-end" as const, gap: 8, marginBottom: 16 },
-    secondaryButton: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, paddingHorizontal: 14, paddingVertical: 10, alignItems: "center" as const },
+    secondaryButton: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, alignItems: "center" as const },
     secondaryButtonText: { ...mono, color: tokens.accent, fontWeight: "700" as const, fontSize: font.button, letterSpacing: 1, textTransform: "uppercase" as const },
 
-    treeCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, marginBottom: 10 },
+    treeCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 18, marginBottom: 10 },
     treeCardHeader: { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, padding: 14 },
     treeChevron: { color: tokens.textMuted, fontSize: font.label },
     treeCardTitle: { flex: 1, ...mono, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary },
@@ -631,7 +648,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
 
     modalTitle: { ...mono, fontSize: font.title, fontWeight: "700" as const, color: tokens.textPrimary },
     modalActions: { flexDirection: "row" as const, justifyContent: "flex-end" as const, alignItems: "center" as const, gap: 16, marginTop: 4 },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    pickerField: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.background },
     pickerFieldLabel: { ...mono, fontSize: font.label, color: tokens.textMuted, marginBottom: 2 },
     pickerFieldValue: { ...mono, fontSize: font.body, color: tokens.textPrimary },
   };

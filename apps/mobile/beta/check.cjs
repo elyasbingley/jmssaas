@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,19);
+  assert.equal(app.android.versionCode,20);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,9 +22,9 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["TradeDesk.js","commerce.js","TimeScreen.js","workweek.js","../components/Daybook.tsx","records.js","RecordBook.js","../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
+  for (const file of ["SiteDesk.js","SiteFields.js","site.js","TradeDesk.js","commerce.js","TimeScreen.js","workweek.js","../components/Daybook.tsx","records.js","RecordBook.js","../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
-    assert.doesNotMatch(code.replaceAll('"../components/CostBreakdown"','""').replaceAll('"../components/UnitPicker"','""').replaceAll('"../components/PriceBookItemizedFields"','""').replaceAll('"../../../packages/shared/src/timesheets"','""').replaceAll('"../components/Daybook"','""').replaceAll('"../components/FieldUI"','""').replaceAll('"../components/FieldBar"','""').replaceAll('"../lib/fieldModel"','""'),/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
+    assert.doesNotMatch(code.replaceAll('"../../../packages/shared/src/reports.ts"','""').replaceAll('"../components/PoLineItemEditor"','""').replaceAll('"../components/CostBreakdown"','""').replaceAll('"../components/UnitPicker"','""').replaceAll('"../components/PriceBookItemizedFields"','""').replaceAll('"../../../packages/shared/src/timesheets"','""').replaceAll('"../components/Daybook"','""').replaceAll('"../components/FieldUI"','""').replaceAll('"../components/FieldBar"','""').replaceAll('"../lib/fieldModel"','""'),/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
 });
 test("isolated SQLite, relaunch, upgrade seed and job boundaries", async t => {
@@ -711,4 +711,62 @@ test("Job costing uses ex GST revenue, actual labour cost and counts converted w
  assert.deepEqual(costing([quote,invoice,{...invoice,id:3,status:"void"}],4000),{counted:[2],charged:26400,net:24000,labour:8000,materials:4000,margin:12000,percent:50});
  assert.equal(costing([quote],15000).margin,-10000);
  assert.equal(costing([{...quote,invoice:2}]).net,0);
+});
+
+test("Practice reports preserve template snapshots, require signatures, allow linking once and lock on completion",async t=>{
+ const {seedSite,begin,validate,persist}=require("./site");
+ const {snapshot}=require("./field");
+ const conn=new DatabaseSync(":memory:");t.after(()=>conn.close());
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ await initialise(db);
+ const data=seedSite(),r=begin(data.templates[1]);
+ const [text,signature]=r.template.sections[0].fields;
+ await persist(db,data,"reports",r);
+ const next=(await snapshot(db)).local.site17;
+ assert.equal(next.reports[0].status,"Draft");
+ r.status="Completed";
+ r.answers[text.id]={type:"text",value:"Work"};
+ assert.match(validate("reports",r,next),/Client acceptance/);
+ r.answers[signature.id]={type:"signature",svgData:"M1 1 L5 2",signerName:"Sam"};
+ await persist(db,next,"reports",r);
+ const saved=(await snapshot(db)).local.site17;
+ saved.templates[1].title="New title";
+ assert.equal(saved.reports[0].template.title,"Completion certificate");
+ assert.match(validate("reports",{...r,answers:{}},saved),/locked/);
+ await persist(db,saved,"reports",{...r,job:"B01",client:"Sample"});
+ const linked=(await snapshot(db)).local.site17;
+ assert.equal(linked.reports[0].job,"B01");
+ assert.match(validate("reports",{...r,job:"B02"},linked),/locked/);
+});
+test("SWMS hazards, worker roster and failed inspections",()=>{
+ const {seedSite,begin,validate,calculateRiskRating,move}=require("./site");
+ const data=seedSite(),r=begin(data.templates[2],"B02");
+ assert.equal(calculateRiskRating(5,5),"extreme");
+ assert.deepEqual(move([1,2],1,-1),[2,1]);
+ r.status="Completed";
+ const id=r.template.sections[0].fields[0].id;
+ r.answers[id]={type:"risk_matrix",rows:[{hazard:"Edge",controlMeasures:""}]};
+ assert.match(validate("reports",r,data),/controls/);
+ r.answers[id].rows[0].controlMeasures="Sample";
+ assert.match(validate("reports",r,data),/worker/);
+ r.workers=[{name:"Sam",path:"M1 1 L5 2"}];
+ assert.equal(validate("reports",r,data),"");
+ const f=begin(data.templates[0]);
+ f.status="Completed";
+ f.answers[f.template.sections[0].fields[0].id]={type:"pass_fail",value:"fail"};
+ assert.match(validate("reports",f,data),/action/);
+});
+test("Practice order totals, document dates and holds",()=>{
+ const {seedSite,expiry,validate,total}=require("./site");
+ assert.equal(expiry("2027-02-29"),"Invalid");
+ assert.equal(expiry("2026-12-31","2026-12-01"),"Expiring soon");
+ assert.equal(expiry("2027-01-01","2026-12-01"),"Current");
+ const data=seedSite(),c=data.companies[0],r={company:c.id,items:[{description:"Test",quantity:1.5,unit_cost_cents:101}],job:"B01"};
+ assert.equal(total(r.items),152);
+ assert.equal(validate("orders",r,data),"");
+ assert.match(validate("orders",{...r,job:""},data),/job/);
+ c.docs=[{date:"2000-01-01"}];
+ assert.match(validate("orders",r,data),/hold/);
+ c.docs=[];c.hold=true;
+ assert.match(validate("orders",r,data),/hold/);
 });
