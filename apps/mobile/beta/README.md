@@ -2,6 +2,15 @@
 
 Use this branch only for internal Android trials. Never merge its replacement entry, package settings, signing profile or app config into main. Port reviewed components separately. The normal app remains au.bingley.jmssaas. This branch uses au.bingley.jmssaas.beta, the beta-only database pixel-trial-v1.sqlite and no network or over-the-air updates. No customer data belongs in test notes.
 
+## UI development and phone builds
+
+Keep UI changes on `codex/jms-ui-beta`. A push there does not sign an APK.
+
+1. Review the UI commit and run `node --test beta/check.cjs` from `apps/mobile` with Node 24.
+2. When a phone build is requested, fetch both branches. Confirm the current `codex/pixel-jms-beta` head is an ancestor of the reviewed UI commit. Stop and reconcile any divergence on the UI branch. Never force-push.
+3. Fast-forward `codex/pixel-jms-beta` to the exact reviewed SHA. This branch is reserved for signing. The JMS Beta Android workflow runs on changes to the mobile app, shared package, workspace or lockfile, or the workflow itself.
+4. Match the Actions run to that SHA and confirm both build and signing succeeded. Use only the artifact ending in `-install`. Record the SHA and version code with phone feedback.
+
 ## Test and rollback
 
 1. Verify the package name before installation. If Android offers to replace the everyday app, cancel. Leave the everyday app installed and signed in.
