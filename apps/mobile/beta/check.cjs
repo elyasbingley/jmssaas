@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,18);
+  assert.equal(app.android.versionCode,19);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,9 +22,9 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["TimeScreen.js","workweek.js","../components/Daybook.tsx","records.js","RecordBook.js","../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
+  for (const file of ["TradeDesk.js","commerce.js","TimeScreen.js","workweek.js","../components/Daybook.tsx","records.js","RecordBook.js","../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
-    assert.doesNotMatch(code.replaceAll('"../../../packages/shared/src/timesheets"','""').replaceAll('"../components/Daybook"','""').replaceAll('"../components/FieldUI"','""').replaceAll('"../components/FieldBar"','""').replaceAll('"../lib/fieldModel"','""'),/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
+    assert.doesNotMatch(code.replaceAll('"../components/CostBreakdown"','""').replaceAll('"../components/UnitPicker"','""').replaceAll('"../components/PriceBookItemizedFields"','""').replaceAll('"../../../packages/shared/src/timesheets"','""').replaceAll('"../components/Daybook"','""').replaceAll('"../components/FieldUI"','""').replaceAll('"../components/FieldBar"','""').replaceAll('"../lib/fieldModel"','""'),/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
 });
 test("isolated SQLite, relaunch, upgrade seed and job boundaries", async t => {
@@ -671,4 +671,44 @@ test("Job timers start a shift, switch jobs and preserve open timers across relo
 test("Reading alerts keeps previous read IDs and deduplicates new ones",()=>{
  const {seenIds}=require("./workweek");
  assert.deepEqual(seenIds(["t1"],["p2","t1"]),["t1","p2"]);
+});
+
+test("Price book edits reach the practice picker, variation children and bundles",async t=>{
+ const {seedBook,loadBook,supabase}=require("./catalogue");
+ const {unitPrice,updateBook}=require("./commerce");
+ t.after(()=>loadBook());
+ let book=seedBook();
+ const item={...book.items[0],description:"Roof repair premium"};
+ assert.equal(unitPrice(item),4238);
+ book=updateBook(book,item);
+ const variation={...item,id:"steep",price_book_item_id:item.id,name:"Steep pitch"};
+ book=updateBook(book,variation);
+ loadBook(book);
+ const find=async(table,k,v)=>(await supabase.from(table).select("*").eq(k,v)).data;
+ assert.equal((await find("price_book_items","description",item.description)).length,1);
+ assert.equal((await find("price_book_item_variation_crew","price_book_item_variation_id","steep"))[0].worker_name,"Sample roofer");
+ assert.equal((await find("line_item_bundle_items","price_book_item_id",item.id))[0].price_book_items.description,item.description);
+ assert.throws(()=>updateBook(book,{...variation,name:""}));
+ assert.ok(!updateBook(book,item,true).variants.some(x=>x.id==="steep"));
+});
+test("Stock by location, supplier and reorder boundary persists in SQLite",async t=>{
+ const {adjust,lowStock,stockSeed,saveStock}=require("./commerce");
+ const {snapshot}=require("./field");
+ const conn=new DatabaseSync(":memory:");
+ t.after(()=>conn.close());
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ await initialise(db);
+ const stock=adjust(adjust(stockSeed(),"Ute 1","tile",-5),"Warehouse","tile",-7);
+ assert.equal(lowStock(stock,"Other").length,0);
+ assert.deepEqual(lowStock(stock,"Sample supplier").filter(x=>x.id==="tile").map(x=>x.order),[20,15]);
+ await saveStock(db,stock);
+ assert.deepEqual((await snapshot(db)).local.inventory16,stock);
+});
+test("Job costing uses ex GST revenue, actual labour cost and counts converted work once",()=>{
+ const {costing}=require("./commerce");
+ const line={quantity:2,labour_rate_cents:10000,labour_hours:1,material_cost_cents:2000,unit_price_cents:12000,gst_applicable:true,markup_percent:0};
+ const quote={id:1,kind:"quote",lines:[line]},invoice={...quote,id:2,source:1,kind:"invoice"};
+ assert.deepEqual(costing([quote,invoice,{...invoice,id:3,status:"void"}],4000),{counted:[2],charged:26400,net:24000,labour:8000,materials:4000,margin:12000,percent:50});
+ assert.equal(costing([quote],15000).margin,-10000);
+ assert.equal(costing([{...quote,invoice:2}]).net,0);
 });

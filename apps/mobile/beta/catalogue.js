@@ -63,6 +63,27 @@ const tables = {
     price_book_items: item,
   })),
 };
+const bundleRows=tables.line_item_bundle_items;
+function initialBook(){
+ return {categories:["Roof repairs","Roof plumbing"],items:[
+  {...ridge,category:"Roof repairs",crew:tables.price_book_item_crew.filter(x=>x.price_book_item_id==="ridge"),materials:tables.price_book_item_materials.filter(x=>x.price_book_item_id==="ridge")},
+  {...tile,category:"Roof repairs",pricing_model:"legacy",quantity:1},
+ ],variants:[{...tile,id:"high",price_book_item_id:"tile",name:"Difficult access",labour_hours:1,quantity:1,pricing_model:"legacy"}]};
+}
+const seed=initialBook();
+function loadBook(book=seed){
+ tables.price_book_items=book.items;
+ tables.price_book_item_variations=book.variants;
+ for(const part of ["crew","materials"]){
+  tables["price_book_item_"+part]=book.items.flatMap(i=>(i[part]||[]).map((x,n)=>({...x,price_book_item_id:i.id,sort_order:n})));
+  tables["price_book_item_variation_"+part]=book.variants.flatMap(i=>(i[part]||[]).map((x,n)=>({...x,price_book_item_variation_id:i.id,sort_order:n})));
+ }
+ tables.line_item_bundle_items=bundleRows.map(r=>({...r,price_book_items:book.items.find(i=>i.id===r.price_book_item_id)})).filter(r=>r.price_book_items);
+ tables.line_item_bundles=tables.line_item_bundle_items.length?[{id:"roof",name:"Sample roof repairs"}]:[];
+}
+exports.loadBook=loadBook;
+exports.seedBook=()=>JSON.parse(JSON.stringify(seed));
+loadBook();
 function from(table) {
   let rows = tables[table] || [];
   return {

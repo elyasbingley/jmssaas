@@ -421,7 +421,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0, ...mono },
     sectionTitle: {
       fontSize: font.label,
       fontWeight: "700" as const,
@@ -456,7 +456,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       borderWidth: 1,
       borderColor: tokens.accent,
       backgroundColor: tokens.accentGlow,
-      borderRadius: 3,
+      borderRadius: 14,
       padding: 14,
       alignItems: "center" as const,
       marginTop: 16,

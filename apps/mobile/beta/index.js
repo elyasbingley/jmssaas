@@ -1,6 +1,7 @@
+import {loadBook} from "./catalogue";
 import {RecordBook,handles} from "./RecordBook";
 import {Desk,More,shortcuts} from "./Desk";
-import {snapshot,rows,punch} from "./field";
+import {put,snapshot,rows,punch} from "./field";
 import {loadHome} from "./homeLayout";
 import {four} from "../lib/fieldModel";
 import {Bell,Row} from "../components/FieldUI";
@@ -83,7 +84,7 @@ function App() {
     lock.current=true;setBusy(true);
     try{
       await fn();
-      updateDesk(await snapshot(db));
+      const saved=await snapshot(db);loadBook(saved.local.book16);updateDesk(saved);
       setJobs(attach(await rows(db),await loadSchedule(db)));
       return true;
     }catch{Alert.alert("Couldn’t update practice data","Check your entries and reload before retrying.");return false}
@@ -137,7 +138,7 @@ function App() {
     try {
       await db.init();
       const rows=await initialise(db);
-      updateDesk(await snapshot(db));setRole((await loadHome(db)).layout.role);
+      const saved=await snapshot(db);loadBook(saved.local.book16);updateDesk(saved);setRole((await loadHome(db)).layout.role);
       setNotes(await allNotes(db));
       setPhotos(await allPhotos(db));
       setQueue(await pending(db));
@@ -266,7 +267,7 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / PRACTICE</Text></Text><Text style={s.meta}>BETA 1.15.0</Text>{tab==='Home'&&<Bell count={alerts.filter(a=>!local['seen'+role]?.includes(a.id)).length} open={()=>show('Notifications')}/>}</View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / PRACTICE</Text></Text><Text style={s.meta}>BETA 1.16.0</Text>{tab==='Home'&&<Bell count={alerts.filter(a=>!local['seen'+role]?.includes(a.id)).length} open={()=>show('Notifications')}/>}</View>
       {detail&&<View style={s.between}>
         <Pressable accessibilityRole="button" accessibilityLabel={origin==="Calendar"?"Back to calendar":"Back to jobs"} disabled={busy} onPress={()=>go("back")} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>‹  Back to {origin==="Calendar"?"calendar":"jobs"}</Text></Pressable>
         <Text style={s.meta}>{id}</Text>
@@ -298,7 +299,7 @@ function App() {
             <View style={s.between}><Text style={s.meta}>JOB SUMMARY</Text><Text style={[s.pill,{color:accent,backgroundColor:accent+"18"}]}>{job.stage}</Text></View>
             <Text style={s.heading}>{info.title}</Text>
             <Text style={s.body}>{job.summary}</Text>
-            {detail&&<JobDocuments key={id} initialKind={doc} job={job} reduce={reduce} disabled={busy}/>}
+            {detail&&<JobDocuments practiceRate={local.practiceRate16||0} setRate={value=>run(()=>put(db,"practiceRate16",value))} key={id} initialKind={doc} job={job} reduce={reduce} disabled={busy}/>}
             <Row label="Job details" value={job.worker} press={()=>show("Job details",id)}/>
             {!!local["job:"+id]?.category&&<Text style={s.body}>{local["job:"+id].category}</Text>}
             {local["job:"+id]?.agencyJob&&<Text style={s.phone}>{local["job:"+id].agency} · {local["job:"+id].order} · {local["job:"+id].keys||"Not collected"}</Text>}

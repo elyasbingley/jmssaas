@@ -1,3 +1,4 @@
+import {TradeDesk} from "./TradeDesk";
 import {Feed} from "../components/Daybook";
 import {TimeScreen} from "./TimeScreen";
 import {seenIds} from "./workweek";
@@ -14,7 +15,7 @@ import {db} from "./db";
 const modules=[["Tasks",false],["B2B & Referrals",true],["Subcontractors",true],["Real Estate & Strata",true],["Automation & Messaging",true],["Forms & Certificates",true],["Team/Staff",true],["My Timesheet",false],["Inventory",false],["Price Book",false],["Clients",false],["Quotes & Invoices",false],["Channels",false],["Schedule / Dispatch",true],["Inbox",true],["Google Posts",true],["Blog Posts",true],["Compliance (tickets, licences, insurances)",false],["Knowledge Base",false],["Notes",false],["UI Settings",false]];
 const liveOnly="Available when signed in to JMS. This practice build stays offline.";
 export function shortcuts(role){
- return ["Job","Task","Note","Client","Calendar","Jobs","Settings","Notifications","My Timesheet","Job diary","Job photo",...(role==="Owner"?["Quote","Invoice"]:[]),"Notes","Tasks","Clients","Home"];
+ return ["Job","Task","Note","Client","Calendar","Jobs","Settings","Notifications","My Timesheet","Job diary","Job photo","Inventory","Price Book",...(role==="Owner"?["Quote","Invoice"]:[]),"Notes","Tasks","Clients","Home"];
 }
 export function More({desk}){
  return <ScrollView contentContainerStyle={s.stack}>
@@ -72,6 +73,7 @@ export function Desk({desk,settings}){
    </>;
    return <Text style={s.body}>{liveOnly}</Text>;
  }
+ if(page==="Inventory"||page==="Price Book")return <TradeDesk desk={desk}/>;
  if(page==="My Timesheet")return <TimeScreen desk={desk}/>;
  return <Modal visible onRequestClose={close} animationType="slide">
   <SafeAreaView style={s.page}><KeyboardAvoidingView style={{flex:1}} behavior="height">

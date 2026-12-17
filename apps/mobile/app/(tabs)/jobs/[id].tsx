@@ -1,3 +1,4 @@
+import {CostBreakdown} from "../../../components/CostBreakdown";
 import { CaseStudyApproval } from "../../../components/CaseStudyApproval";
 import { useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
@@ -1529,27 +1530,8 @@ export default function JobDetailScreen() {
               <Text style={styles.empty}>Loading costing breakdown...</Text>
             ) : (
               <>
-                <Text style={[styles.sectionTitle, styles.costingSummaryTitle]}>Summary</Text>
-                <View style={styles.costingSummaryRow}>
-                  <Text style={styles.costingSummaryLabel}>Labour cost</Text>
-                  <Text style={styles.costingSummaryValue}>{formatCentsAsAud(totalLabourCents)}</Text>
-                </View>
-                <View style={styles.costingSummaryRow}>
-                  <Text style={styles.costingSummaryLabel}>Material cost</Text>
-                  <Text style={styles.costingSummaryValue}>{formatCentsAsAud(totalMaterialCents)}</Text>
-                </View>
-                <View style={styles.costingSummaryRow}>
-                  <Text style={styles.costingSummaryLabel}>Total charged</Text>
-                  <Text style={styles.costingSummaryValue}>{formatCentsAsAud(totalChargedCents)}</Text>
-                </View>
-                <View style={[styles.costingSummaryRow, styles.costingSummaryRowBold]}>
-                  <Text style={styles.costingSummaryLabelBold}>Margin</Text>
-                  <Text style={styles.costingSummaryValueBold}>{formatCentsAsAud(marginCents)}</Text>
-                </View>
-                <View style={styles.costingSummaryRow}>
-                  <Text style={styles.costingSummaryLabel}>Margin %</Text>
-                  <Text style={styles.costingSummaryValue}>{marginPercent.toFixed(1)}%</Text>
-                </View>
+                <CostBreakdown labour={totalLabourCents} materials={totalMaterialCents} charged={totalChargedCents}
+                  net={totalChargedExGstCents} margin={marginCents} percent={marginPercent} format={formatCentsAsAud}/>
                 <Text style={styles.costingNote}>
                   {trueLabourRateCents > 0
                     ? `A legacy (non-itemised) line is costed at ${formatCentsAsAud(trueLabourRateCents)}/hr (the blended true cost from Cost of Ops > Labour), not whatever rate it was priced at.`

@@ -237,7 +237,7 @@ export function RecordBook({desk}){
         {options("keys",["Not collected","Picked up","In van","Returned"],"Not collected")}
        </>}
      </Section>
-     {role==="Owner"&&<Section title="JOB COSTING  ·  PRACTICE">
+     {role==="Owner"&&<Section title="MANUAL ESTIMATE  ·  SEPARATE FROM DOCUMENTS">
        {input("labour","Labour ($)",false,true)}{input("materials","Materials ($)",false,true)}{input("charged","Total charged ($)",false,true)}
        <Text style={s.heading}>Margin  ${Number.isFinite(margin(fields))?margin(fields).toFixed(2):"—"}</Text>
        {fields.limit&&Number(fields.charged)>Number(fields.limit)?<Text style={{color:"#ffd08a"}}>Above the NTE limit</Text>:null}

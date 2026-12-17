@@ -1,3 +1,4 @@
+import { TextInput as SearchInput } from "react-native";
 import { useEffect, useState } from "react";
 import { Alert, FlatList, Image, ImageBackground, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -50,6 +51,8 @@ export default function InventoryScreen() {
   const { profile } = useAuth();
   const isAdmin = profile?.role === "admin";
   const styles = useThemedStyles(createStyles);
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLowerCase();
 
   const { data: locations } = useQuery<InventoryLocation>("SELECT * FROM inventory_locations ORDER BY name");
   const { data: levels } = useQuery<InventoryLevel>("SELECT * FROM inventory_levels");
@@ -106,6 +109,8 @@ export default function InventoryScreen() {
     : [];
 
   const visibleItems = items.filter((item) => {
+    const supplier = item.supplier_id ? supplierById.get(item.supplier_id) : undefined;
+    if (term && !(item.name + " " + (supplier?.name ?? "")).toLowerCase().includes(term)) return false;
     if (selectedCategoryId && item.category_id !== selectedCategoryId) return false;
     if (selectedSubcategoryId && item.subcategory_id !== selectedSubcategoryId) return false;
     return true;
@@ -426,7 +431,10 @@ export default function InventoryScreen() {
               </Text>
             ) : (
               <>
-                <View style={styles.categoryRow}>
+                <SearchInput accessibilityLabel="Search stock or suppliers" placeholder="Search stock or suppliers" placeholderTextColor={styles.hint.color}
+                style={styles.searchBox} value={search} onChangeText={setSearch} autoCorrect={false} clearButtonMode="while-editing"/>
+              <Text style={styles.hint}>{visibleItems.length} stock items{term ? " matching “" + search.trim() + "”" : ""}</Text>
+              <View style={styles.categoryRow}>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={styles.categoryScroll}>
                     <Pressable
                       style={[styles.chip, selectedCategoryId === null && styles.chipActive]}
@@ -810,8 +818,10 @@ export default function InventoryScreen() {
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
+    searchBox: { marginBottom: 12, marginHorizontal: 14, borderRadius: 16, minHeight: 48, fontSize: 16, paddingHorizontal: 15, backgroundColor: tokens.surface, color: tokens.textPrimary, borderColor: tokens.border, borderWidth: 1 },
+    hint: { color: tokens.textMuted, fontSize: 14, marginBottom: 10, marginHorizontal: 14 },
     container: { flex: 1, backgroundColor: tokens.background },
-    title: { fontSize: font.title, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     headerRow: {
       flexDirection: "row" as const,
@@ -827,7 +837,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       borderWidth: 1,
       borderColor: tokens.border,
       backgroundColor: tokens.surface,
-      borderRadius: 3,
+      borderRadius: 14,
       paddingHorizontal: 12,
       paddingVertical: 7,
       maxWidth: 150,
@@ -836,7 +846,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     addLocationButton: {
       width: 30,
       height: 30,
-      borderRadius: 3,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.accent,
       backgroundColor: tokens.accentGlow,
@@ -846,7 +856,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     addLocationButtonSpacer: { width: 30, height: 30 },
     addLocationButtonText: { color: tokens.accent, fontWeight: "800" as const, fontSize: 16, lineHeight: 18, ...mono },
     tabRow: { flexDirection: "row" as const, paddingHorizontal: 16, gap: 8 },
-    tabButton: { flex: 1, paddingVertical: 10, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, alignItems: "center" as const },
+    tabButton: { flex: 1, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, alignItems: "center" as const },
     tabButtonActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     tabButtonRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6 },
     tabButtonText: { color: tokens.textMuted, fontWeight: "700" as const, fontSize: font.label, ...mono },
@@ -867,7 +877,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     manageButton: {
       width: 34,
       height: 34,
-      borderRadius: 3,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.border,
       backgroundColor: tokens.surface,
@@ -876,8 +886,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       marginRight: 16,
     },
     manageButtonText: { fontSize: 15 },
-    chip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 3, paddingHorizontal: 14, paddingVertical: 8 },
-    subChip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, borderRadius: 3, paddingHorizontal: 14, paddingVertical: 8 },
+    chip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 },
+    subChip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 },
     chipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     chipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     chipTextActive: { color: tokens.accent },
@@ -885,7 +895,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     tile: { width: "48%" as const, marginBottom: 12 },
     tileTouchable: {
       aspectRatio: 1.05,
-      borderRadius: 4,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.border,
       overflow: "hidden" as const,
@@ -908,7 +918,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     tileStockBadge: { position: "absolute" as const, top: 8, right: 8, marginTop: 0 },
     itemName: { fontSize: font.body - 1, fontWeight: "600" as const, color: tokens.textPrimary, ...mono },
     itemMeta: { fontSize: font.label, color: tokens.textMuted, marginTop: 2, ...mono },
-    stockBadge: { alignSelf: "flex-start" as const, borderWidth: 1, borderColor: tokens.warning, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 2, marginTop: 6 },
+    stockBadge: { alignSelf: "flex-start" as const, borderWidth: 1, borderColor: tokens.warning, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 2, marginTop: 6 },
     stockBadgeOut: { borderColor: tokens.danger },
     stockBadgeText: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.warning, ...mono },
     stockBadgeTextOut: { color: tokens.danger },
@@ -916,7 +926,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     qtyButton: {
       width: 34,
       height: 34,
-      borderRadius: 3,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.accent,
       backgroundColor: tokens.accentGlow,
@@ -925,9 +935,9 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     qtyButtonText: { color: tokens.accent, fontWeight: "800" as const, fontSize: 18, lineHeight: 20, ...mono },
     qtyValue: { fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, minWidth: 24, textAlign: "center" as const, ...mono },
-    newItemButton: { borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 3, padding: 12, alignItems: "center" as const, marginTop: 4 },
+    newItemButton: { borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 14, padding: 12, alignItems: "center" as const, marginTop: 4 },
     newItemButtonText: { color: tokens.accent, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
-    itemImagePreview: { width: "100%" as const, height: 140, borderRadius: 4, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
+    itemImagePreview: { width: "100%" as const, height: 140, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
     itemImagePreviewEmpty: { alignItems: "center" as const, justifyContent: "center" as const },
     itemImagePreviewEmptyText: { color: tokens.textMuted, fontSize: font.label, ...mono },
     itemImageActions: { flexDirection: "row" as const, gap: 20, marginTop: 8 },
@@ -955,7 +965,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     fieldSpacing: { marginTop: 16 },
     error: { color: tokens.danger, marginTop: 8, ...mono },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, gap: 4, backgroundColor: tokens.background },
+    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, gap: 4, backgroundColor: tokens.background },
     pickerFieldLabel: {
       fontSize: font.label,
       fontWeight: "700" as const,

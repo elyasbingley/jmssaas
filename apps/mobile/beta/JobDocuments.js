@@ -1,3 +1,5 @@
+import {CostBreakdown} from "../components/CostBreakdown";
+import {costing} from "./commerce";
 import {
   LineItemEditor,
   LineItemSummary,
@@ -82,7 +84,9 @@ function Field({ title, value, change, numeric, multi, placeholder, max }) {
     </View>
   );
 }
-export function JobDocuments({ job, reduce, disabled, initialKind }) {
+export function JobDocuments({ job, reduce, disabled, initialKind, practiceRate=0,setRate }) {
+  const [rate,changeRate]=useState("");
+
   const [docs, setDocs] = useState(null),
     [failed, fail] = useState(false),
     [attempt, retry] = useState(0);
@@ -226,6 +230,7 @@ export function JobDocuments({ job, reduce, disabled, initialKind }) {
     const target = docs.find((d) => d.id === id);
     if (target) open(target);
   }
+  const costs=kind==="costs"?costing(docs,practiceRate):null;
   const dateTitle = quote ? "Expiry date" : "Due date";
   return (
     <View style={s.row}>
@@ -241,6 +246,7 @@ export function JobDocuments({ job, reduce, disabled, initialKind }) {
           onPress={() => show(k)}
         />
       ))}
+      <Button title="Job costing" disabled={disabled} onPress={()=>{changeRate((practiceRate/100).toFixed(2));show("costs")}}/>
       {!!kind && (
         <Modal
           visible
@@ -263,7 +269,7 @@ export function JobDocuments({ job, reduce, disabled, initialKind }) {
                     ? doc.id
                       ? number(kind, doc.id)
                       : "New " + kind
-                    : quote
+                    : costs ? "Job costing" : quote
                       ? "Quotes"
                       : "Invoices"}
                 </Text>
@@ -278,7 +284,21 @@ export function JobDocuments({ job, reduce, disabled, initialKind }) {
                 keyboardDismissMode="on-drag"
                 contentContainerStyle={s.stack}
               >
-                {!doc ? (
+                {costs ? <>
+                  <CostBreakdown {...costs} format={money}/>
+                  <Text style={s.body}>Includes saved drafts. Converted quotes count through their invoice only.</Text>
+                  <View style={s.card}>
+                    <Field title="Hourly labour cost ($)" numeric value={rate} change={changeRate}/>
+                    <Text style={s.small}>Applies to all practice jobs. Enter 0 to use the line rate. Itemised crew retain their own costs.</Text>
+                    <Button title="Apply rate" onPress={async()=>{
+                      if(!/^\d{1,6}(\.\d{0,2})?$/.test(rate.trim()))return Alert.alert("Enter an hourly cost in dollars");
+                      if(await setRate(Math.round(Number(rate)*100)))changeRate(Number(rate).toFixed(2));
+                    }}/>
+                  </View>
+                  <Text style={s.tag}>JOB DOCUMENTS</Text>
+                  {!docs.length&&<Text style={s.body}>Save a quote or invoice to see its costs here.</Text>}
+                  {docs.map(d=><Button key={d.id} title={number(d.kind,d.id)+"   ·   "+(costs.counted.includes(d.id)?money(totals(d.lines).total):"Excluded")+"  ›"} onPress={()=>open(d)}/>)}
+                </> : !doc ? (
                   <>
                     {!list.length && (
                       <Text style={s.body}>
@@ -318,8 +338,7 @@ export function JobDocuments({ job, reduce, disabled, initialKind }) {
                 ) : edit ? (
                   <>
                     <Text style={s.small}>
-                      Practice price book · Search “ridge” or “tile” for sample
-                      items. Prices are ex GST.
+                      Manage prices in More → Price Book. Prices are ex GST.
                     </Text>
                     <LineItemEditor
                       items={edit.lines}
@@ -400,7 +419,7 @@ export function JobDocuments({ job, reduce, disabled, initialKind }) {
                   </Text>
                 )}
                 <View style={s.row}>
-                  {!doc ? (
+                  {costs ? <Button title="Done" onPress={back}/> : !doc ? (
                     <Button
                       title={"+ New " + kind}
                       primary
