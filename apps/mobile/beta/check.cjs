@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,3);
+  assert.equal(app.android.versionCode,4);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,7 +22,7 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["index.js","store.js","Capture.js","db.js"]) {
+  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
     assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
@@ -107,4 +107,10 @@ test("review survives restart, rejects incomplete batches and isolates jobs",asy
   assert.ok(!deleted.includes("file:///old.jpg"));
   assert.equal((await allPhotos(db)).length,22);
   assert.deepEqual((await pending(db)).map(p=>p.job),["B01"]);
+});
+
+test("shutter reads pressed only inside its Pressable callback",()=>{
+  const capture=fs.readFileSync(path.join(__dirname,"Capture.js"),"utf8");
+  assert.match(capture,/\{\(\{pressed\}\)=>\s*<View style=\{\[s\.disc,pressed/);
+  assert.doesNotMatch(capture,/useCameraPermissions/);
 });

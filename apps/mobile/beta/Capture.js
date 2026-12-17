@@ -1,11 +1,9 @@
 import React, {useEffect,useRef,useState} from "react";
-import {Alert,AppState,FlatList,Image,Modal,Pressable,Text,View,StyleSheet,Vibration,Linking,useWindowDimensions} from "react-native";
-import {SafeAreaView,SafeAreaProvider} from "react-native-safe-area-context";
-import {CameraView,useCameraPermissions} from "expo-camera";
-import {getDocumentAsync} from "expo-document-picker";
+import {Alert,AppState,FlatList,Image,BackHandler,Pressable,Text,View,StyleSheet,Vibration,useWindowDimensions} from "react-native";
+import {allowCamera,stage,importBatch} from "./photos";
 import {File,Paths} from "expo-file-system";
 import {db} from "./db";
-import {queuePhoto,decide,finish} from "./store";
+import {decide,finish} from "./store";
 
 const mint="#59e8d3";
 function Action({label,onPress,color="#1d3533",disabled=false}) {
@@ -15,10 +13,21 @@ function Action({label,onPress,color="#1d3533",disabled=false}) {
   </Pressable>;
 }
 function buzz(){try{Vibration.vibrate(14);}catch{}}
-export function Capture({job,initial,onClose,reduce}) {
+class PreviewBoundary extends React.Component {
+  state={failed:false};
+  static getDerivedStateFromError(){return {failed:true};}
+  componentDidCatch(){this.props.onFail();}
+  render(){return this.state.failed?null:this.props.children;}
+}
+function Preview({camera,onReady,onFail}) {
+  const {CameraView}=require("expo-camera");
+  return <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" mode="picture"
+    onCameraReady={onReady} onMountError={onFail}/>;
+}
+export function Capture({job,initial,onClose}) {
   const [items,setItems]=useState(initial), [review,setReview]=useState(initial.length>0);
   const [index,setIndex]=useState(Math.max(0,initial.findIndex(p=>!p.decision)));
-  const [permission,requestPermission,getPermission]=useCameraPermissions();
+  const [granted,setGranted]=useState(initial.length===0);
   const [ready,setReady]=useState(false),[active,setActive]=useState(AppState.currentState==="active");
   const [busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
   const camera=useRef(null), list=useRef(null), lock=useRef(false), moving=useRef(false);
@@ -30,10 +39,17 @@ export function Capture({job,initial,onClose,reduce}) {
     const sub=AppState.addEventListener("change",state=>{
       setActive(state==="active");
       if(state!=="active") setReady(false);
-      else getPermission().catch(()=>{});
     });
-    return ()=>sub.remove();
-  },[getPermission]);
+    const back=BackHandler.addEventListener("hardwareBackPress",()=>{close();return true;});
+    return ()=>{sub.remove();back.remove();};
+  },[]);
+  const failPreview=()=>{setReady(false);setFailed(true);setGranted(false);};
+  function enable(){
+    perform(async()=>{
+      const allowed=await allowCamera();
+      setGranted(allowed);setFailed(false);
+    },"Camera unavailable. You can still import.");
+  }
   function close(){ if(!lock.current) onClose(); }
   function change(mode){
     if(lock.current) return;
@@ -50,35 +66,22 @@ export function Capture({job,initial,onClose,reduce}) {
     catch { Alert.alert("JMS Beta",message); }
     finally {lock.current=false;setBusy(false);}
   }
-  async function stage(asset) {
-    const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[asset.mimeType];
-    if(!ext) throw Error("Unsupported image");
-    await Image.getSize(asset.uri);
-    const copy=new File(Paths.document,"capture-"+job.id+"-"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext);
-    await new File(asset.uri).copy(copy);
-    let result;
-    try { result=await queuePhoto(db,job.id,copy.uri); }
-    catch(e){ try{await copy.delete();}catch{} throw e; }
-    const row={job:job.id,uri:copy.uri,id:result.lastInsertRowId,decision:null};
-    setItems(prev=>prev.concat(row));
-    return row;
-  }
   function take(){
     if(!ready||!camera.current)return;
     perform(async()=>{
       const shot=await camera.current.takePictureAsync({quality:0.86,exif:false});
-      await stage({uri:shot.uri,mimeType:"image/jpeg"});
+      const row=await stage(job.id,{uri:shot.uri,mimeType:"image/jpeg"});
+      setItems(prev=>prev.concat(row));
       buzz();
       try{await new File(shot.uri).delete();}catch{}
     },"Couldn’t save the shot. Check available space and try again.");
   }
   function pick(){
     perform(async()=>{
-      const result=await getDocumentAsync({type:["image/jpeg","image/png","image/webp"],multiple:true,copyToCacheDirectory:true});
-      if(result.canceled)return;
       const start=items.length;
-      for(const asset of result.assets) await stage(asset);
-      setReady(false);setIndex(start);setReview(true);
+      if(await importBatch(job.id,row=>setItems(prev=>prev.concat(row)))){
+        setReady(false);setIndex(start);setReview(true);
+      }
     },"Import stopped. Any photos already added are in Review. Use JPEG, PNG or WebP.");
   }
   function choose(choice){
@@ -117,8 +120,7 @@ export function Capture({job,initial,onClose,reduce}) {
       {text:"Go back",style:"cancel"},{text:"Delete "+removed,style:"destructive",onPress:commit}
     ]);
   }
-  return <Modal visible onRequestClose={close} animationType={reduce?"none":"slide"}>
-    <SafeAreaProvider><SafeAreaView style={s.screen} edges={["top","bottom"]}>
+  return <View style={s.screen}>
       <View style={s.bar}>
         <View style={{flex:2}}><Text style={s.meta}>{job.id}   /   {review?"REVIEW":"CAMERA"}</Text>
           <Text style={s.title} numberOfLines={1}>{job.client}</Text></View>
@@ -148,24 +150,23 @@ export function Capture({job,initial,onClose,reduce}) {
         </View>
       </>:<>
         <View style={s.preview}>
-          {permission?.granted&&!failed?active&&<CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" mode="picture"
-            onCameraReady={()=>setReady(true)} onMountError={()=>{setReady(false);setFailed(true);}}/>:
+          {granted&&!failed?active&&<PreviewBoundary onFail={failPreview}>
+            <Preview camera={camera} onReady={()=>setReady(true)} onFail={failPreview}/>
+          </PreviewBoundary>:
             <View style={{padding:24,gap:20}}>
               <Text style={s.caption}>{failed?"Camera unavailable. Close other camera apps and retry.":"Use the camera for practice photos or import images from your phone."}</Text>
-              <View style={s.bar}><Action label={failed?"Retry camera":permission?.canAskAgain===false?"Open settings":"Enable camera"} disabled={busy||!permission} color={mint}
-                onPress={()=>failed?setFailed(false):permission?.canAskAgain===false?Linking.openSettings().catch(()=>{}):requestPermission().catch(()=>setFailed(true))}/></View>
+              <View style={s.bar}><Action label={failed?"Retry camera":"Enable camera"} disabled={busy} color={mint} onPress={enable}/></View>
             </View>}
         </View>
         <Text style={s.caption}>{busy?"Saving…":items.length?items.length+" saved for review":"Take several shots, then review them together."}</Text>
         <View style={s.bar}>
           <Action label="Import" disabled={busy} onPress={pick}/>
           <Pressable accessibilityLabel="Take photo" accessibilityRole="button" disabled={busy||!ready} onPress={take}
-            style={({pressed})=>[s.shutter,{opacity:busy||!ready?0.4:1}]}><View style={[s.disc,pressed&&{backgroundColor:mint}]}/></Pressable>
+            style={({pressed})=>[s.shutter,{opacity:busy||!ready?0.4:1}]}>{({pressed})=><View style={[s.disc,pressed&&{backgroundColor:mint}]}/>}</Pressable>
           <Action label={"Review ("+items.length+")"} color={mint} disabled={busy||!items.length} onPress={()=>change(true)}/>
         </View>
       </>}
-    </SafeAreaView></SafeAreaProvider>
-  </Modal>;
+  </View>;
 }
 const s=StyleSheet.create({
   screen:{flex:1,backgroundColor:"#071311",paddingBottom:8},

@@ -5,7 +5,7 @@ import { View, Text, FlatList, Pressable, StatusBar, TextInput, ScrollView, Keyb
   StyleSheet, Animated, AccessibilityInfo, Vibration, Linking, Modal, Image, Alert } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Svg, {Path} from "react-native-svg";
-import { Capture } from "./Capture";
+import {allowCamera,importBatch} from "./photos";
 import { db } from "./db";
 import { initialise, addNote, allNotes, contact, pending, allPhotos } from "./store";
 
@@ -36,6 +36,19 @@ async function openContact(info,call) {
     }
     Alert.alert(call?"Dialler unavailable":"Maps unavailable",call?info.phone:info.address);
   }
+}
+class PhotoBoundary extends React.Component {
+  state={failed:false};
+  static getDerivedStateFromError(){return {failed:true};}
+  render(){
+    if(!this.state.failed)return this.props.children;
+    return <View style={s.header}><Text style={s.body}>Couldn’t display photos. Your saved items are still on the job.</Text>
+      <View style={s.row}><Button label="Back to job" onPress={this.props.close}/></View></View>;
+  }
+}
+function PhotoScreen(props) {
+  const {Capture}=require("./Capture");
+  return <Capture {...props}/>;
 }
 function App() {
   const [queue,setQueue]=useState([]);
@@ -92,10 +105,44 @@ function App() {
     } finally { lock.current=false; setBusy(false); }
   }
   const close=()=>{if(!lock.current) setSheet(null);};
+  async function refreshPhotos(){
+    setPhotos(await allPhotos(db));
+    setQueue(await pending(db));
+  }
+  async function exitPhotos(){
+    setBusy(true);setSheet(null);
+    try{await refreshPhotos();}catch{setError("Reload to see the latest photos.");}
+    finally{setBusy(false);}
+  }
+  async function openPhotos(source){
+    if(lock.current)return;
+    lock.current=true;setBusy(true);
+    try{
+      if(source==="camera"){
+        if(await allowCamera())setSheet("camera");
+      }else{
+        const added=[];
+        try {await importBatch(id,row=>added.push(row));}
+        finally {if(added.length){await refreshPhotos();setSheet("camera");}}
+      }
+    } catch {Alert.alert("Couldn’t open photos","Check available storage and try again. Added images stay in Review.");}
+    finally{lock.current=false;setBusy(false);}
+  }
+  function startPhoto(){
+    if(waiting.length){setSheet("camera");return;}
+    Alert.alert("Add photo",id+"  /  "+job.client,[
+      {text:"Cancel",style:"cancel"},{text:"Import",onPress:()=>openPhotos("import")},
+      {text:"Camera",onPress:()=>openPhotos("camera")}
+    ],{cancelable:true});
+  }
+  if(job&&sheet==="camera")return <SafeAreaView style={s.page}>
+    <StatusBar barStyle="light-content"/>
+    <PhotoBoundary close={exitPhotos}><PhotoScreen job={job} initial={waiting} onClose={exitPhotos}/></PhotoBoundary>
+  </SafeAreaView>;
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE JOBS</Text></View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.2.1</Text></View>
       <View style={s.row}>{jobs.map(j=><Button key={j.id} label={j.id+(queue.some(p=>p.job===j.id)?" •":"")} selected={j.id===id} primary={j.id===id}
         disabled={busy} onPress={()=>{if(!lock.current) select(j.id);}}/>)}</View>
     </View>
@@ -134,16 +181,10 @@ function App() {
         </Animated.View>
       </ScrollView>
       <View style={s.dock}>
-        <Button icon="photo" label={waiting.length?"Review ("+waiting.length+")":"Add photo"} primary disabled={busy} onPress={()=>setSheet("camera")}/>
+        <Button icon="photo" label={waiting.length?"Review ("+waiting.length+")":"Add photo"} primary disabled={busy} onPress={startPhoto}/>
         <Button icon="note" label={draft?"Edit draft":"Add note"} disabled={busy} onPress={()=>setSheet("note")}/>
       </View>
-      {sheet==="camera"&&<Capture job={job} initial={waiting} reduce={reduce}
-        onClose={async()=>{
-          setBusy(true); setSheet(null);
-          try { setQueue(await pending(db)); setPhotos(await allPhotos(db)); }
-          catch { setError("Reload to see the latest photos."); }
-          finally { setBusy(false); }
-        }}/>}
+
       <Modal visible={!!sheet&&sheet!=="camera"} transparent animationType={reduce?"none":"slide"} onRequestClose={close}>
         <SafeAreaView style={s.overlay}>
           <KeyboardAvoidingView behavior="height" style={{flex:1,justifyContent:"flex-end"}}>
