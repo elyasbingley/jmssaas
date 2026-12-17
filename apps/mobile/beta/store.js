@@ -32,8 +32,9 @@ const details = {
   B03: ["Gutter inspection", "0491 570 157", "Reserve 60, Vera St", "2147"]
 };
 function contact(job) {
-  const [title, phone, street, postcode] = details[job.id] || [job.title||job.summary,job.phone||'',job.suburb,''];
-  const address = !details[job.id]?job.suburb:street + ", " + job.suburb + " NSW " + postcode;
+  const [baseTitle, basePhone, street, postcode] = details[job.id] || [job.title||job.summary,job.phone||'',job.suburb,''];
+  const title=job.title||baseTitle,phone=job.phone??basePhone;
+  const address = !details[job.id]||job.suburb!==fixtures.find(x=>x[0]===job.id)?.[2]?job.suburb:street + ", " + job.suburb + " NSW " + postcode;
   return { title, phone, address, dial: "tel:" + phone.replace(/ /g,""),
     directions: "google.navigation:q=" + encodeURIComponent(address),
     map: "geo:0,0?q=" + encodeURIComponent(address) };

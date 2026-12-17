@@ -29,7 +29,7 @@ async function put(db,k,v){
 async function snapshot(db){
  const local={};
  for(const row of await db.getAll("SELECT * FROM beta_local"))local[row.k]=JSON.parse(row.v);
- return {local,entries:await db.getAll("SELECT * FROM beta_entries ORDER BY id DESC")};
+ return {local,entries:require("./records").hydrate(await db.getAll("SELECT * FROM beta_entries ORDER BY id DESC"),local)};
 }
 async function activity(db,role,name){
  const k="activity"+role;

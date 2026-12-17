@@ -283,8 +283,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     multiline: { minHeight: 70, textAlignVertical: "top" as const },
     dangerText: { color: tokens.danger, marginTop: 6, fontFamily: fontFamily.mobileFontFamily, fontSize: font.label },
-    noteRow: { marginTop: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: tokens.border },
-    noteBody: { fontSize: font.body, color: tokens.textPrimary, fontFamily: fontFamily.mobileFontFamily },
+    noteRow: { marginHorizontal: 0, marginVertical: 5, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,  marginTop: 14, paddingTop: 10,  borderTopColor: tokens.border },
+    noteBody: { fontSize: font.body + 1, color: tokens.textPrimary, fontFamily: fontFamily.mobileFontFamily },
     noteMeta: { fontSize: font.label - 1, color: tokens.textMuted, marginTop: 4, fontFamily: fontFamily.mobileFontFamily },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 12, fontFamily: fontFamily.mobileFontFamily },
   };

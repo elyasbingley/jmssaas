@@ -54,18 +54,18 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 7, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     empty: { color: tokens.textMuted, fontSize: font.body - 1, padding: 4, ...mono },
-    row: {
+    row: { marginHorizontal: 12, marginVertical: 5, paddingHorizontal: 14, borderRadius: 20, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, 
       flexDirection: "row" as const,
       alignItems: "center" as const,
       justifyContent: "space-between" as const,
       paddingVertical: 12,
-      borderBottomWidth: 1,
+      
       borderBottomColor: tokens.border,
       gap: 8,
     },
-    rowTitle: { color: tokens.textPrimary, fontWeight: "600" as const, fontSize: font.body - 1, flex: 1, ...mono },
+    rowTitle: { color: tokens.textPrimary, fontWeight: "700" as const, fontSize: font.body - 1, flex: 1, ...mono },
     chevron: { color: tokens.accent, fontSize: font.body + 2 },
   };
 }

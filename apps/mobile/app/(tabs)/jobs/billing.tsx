@@ -139,12 +139,12 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       letterSpacing: 2,
       textTransform: "uppercase" as const,
     },
-    row: {
+    row: { marginHorizontal: 12, marginVertical: 5, paddingHorizontal: 14, borderRadius: 20, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, 
       flexDirection: "row" as const,
       justifyContent: "space-between" as const,
       alignItems: "center" as const,
       paddingVertical: 10,
-      borderBottomWidth: 1,
+      
       borderBottomColor: tokens.border,
     },
     rowText: { color: tokens.textPrimary, fontWeight: "600" as const, fontSize: font.body, fontFamily: fontFamily.mobileFontFamily },

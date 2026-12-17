@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,16);
+  assert.equal(app.android.versionCode,17);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,7 +22,7 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
+  for (const file of ["records.js","RecordBook.js","../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
     assert.doesNotMatch(code.replaceAll('"../components/FieldUI"','""').replaceAll('"../components/FieldBar"','""').replaceAll('"../lib/fieldModel"','""'),/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
@@ -570,4 +570,48 @@ test("Activity transitions and non-job calendar events stay separate from visits
  await writeEvent(db,{...v,id},true);
  assert.equal((await events(db)).length,0);
  assert.deepEqual(await loadSchedule(db),visits);
+});
+
+test("1.14 preserves old entries, links clients, updates jobs and keeps personal notes separate",async t=>{
+ const {record,snapshot,rows}=require("./field"),{clients,saveEntry,editJob,validate,links,tags,margin}=require("./records"),{contact}=require("./store");
+ const conn=new DatabaseSync(":memory:");
+ t.after(()=>conn.close());
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ const jobs=await initialise(db);
+ await record(db,"Note","Original personal note");
+ await record(db,"Task","Old task","B01");
+ await record(db,"Client","Customer");
+ await addNote(db,"B01","Job only");
+ await initialise(db);
+ const [c,task,note]=(await snapshot(db)).entries;
+ assert.equal(clients(jobs,[c],contact).length,4);
+ const owner=clients(jobs,[c],contact).find(x=>x.body===jobs[0].client);
+ await saveEntry(db,{...owner,body:"Updated",phone:"0400000000",contacts:[{Name:"A",primary:true}]},owner.body);
+ const j=(await rows(db))[0];
+ assert.equal(j.client,"Updated");
+ assert.equal(contact(j).phone,"0400000000");
+ await editJob(db,{...j,title:"New title",extra:{agencyJob:true,charged:"200.20",labour:"90",materials:"10.10"}});
+ assert.equal(contact((await rows(db))[0]).title,"New title");
+ assert.equal(margin((await snapshot(db)).local["job:B01"]),100.1);
+ await saveEntry(db,{...task,status:"Done",quadrant:"Do",subtasks:[{body:"Photo",done:true}]});
+ await saveEntry(db,{...note,text:"#Leak #leak [[Daily]]",notebook:"Office"});
+ await initialise(db);
+ const latest=(await snapshot(db)).entries;
+ assert.equal(latest.find(e=>e.id===task.id).done,1);
+ assert.equal(latest.find(e=>e.id===task.id).job,"B01");
+ const saved=latest.find(e=>e.id===note.id);
+ assert.equal(saved.notebook,"Office");
+ assert.deepEqual(tags(saved.text),["leak"]);
+ assert.deepEqual(links(saved.text),["Daily"]);
+ assert.ok(validate({...task,due:"2026-02-30"}));
+ await saveEntry(db,{...saved,archived:true});
+ assert.ok(!(await snapshot(db)).entries.some(e=>e.id===saved.id));
+ assert.equal((await allNotes(db))[0].body,"Job only");
+});
+
+test("Practice tools calculate dimensions, waste and counted runs",()=>{
+ const {measure}=require("./records");
+ assert.equal(measure({kind:"Concrete",Length:"5",Width:"2",Depth:"0.1",Waste:"10"}),"1.100 m³  ·  119 bags");
+ assert.equal(measure({kind:"Roof area",Length:5,Width:2,Pitch:60}),"20.00 m²");
+ assert.equal(measure({kind:"Linear runs",items:[{qty:2.5},{qty:4}]}),"6.50 m");
 });

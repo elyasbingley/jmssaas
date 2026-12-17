@@ -4,7 +4,9 @@ import {SafeAreaView} from "react-native-safe-area-context";
 import {Row,ActionPicker} from "../components/FieldUI";
 import {four} from "../lib/fieldModel";
 import {Settings} from "./Settings";
-import {record,put,createJob,stages} from "./field";
+import {contact} from "./store";
+import {clients} from "./records";
+import {put,createJob,stages} from "./field";
 import {db} from "./db";
 const modules=[["Tasks",false],["B2B & Referrals",true],["Subcontractors",true],["Real Estate & Strata",true],["Automation & Messaging",true],["Forms & Certificates",true],["Team/Staff",true],["My Timesheet",false],["Inventory",false],["Price Book",false],["Clients",false],["Quotes & Invoices",false],["Channels",false],["Schedule / Dispatch",true],["Inbox",true],["Google Posts",true],["Blog Posts",true],["Compliance (tickets, licences, insurances)",false],["Knowledge Base",false],["Notes",false],["UI Settings",false]];
 const liveOnly="Available when signed in to JMS. This practice build stays offline.";
@@ -24,11 +26,11 @@ export function More({desk}){
 }
 export function Desk({desk,settings}){
  const {page,show,entries,role,local,jobs,open,run,linked}=desk;
- const [body,set]=useState(""),[draft,patch]=useState({client:"",title:"",phone:"",summary:"",suburb:"",stage:stages[0],worker:role});
+ const [draft,patch]=useState({client:desk.record?.body||"",title:"",phone:desk.record?.phone||"",summary:"",suburb:desk.record?.address||desk.record?.suburb||"",stage:stages[0],worker:role});
  const [pending,wait]=useState(false);
  const close=()=>{if(!pending)show(null)};
  const field=(name,label)=><TextInput key={name} style={s.input} placeholderTextColor="#abc1bc" placeholder={label} accessibilityLabel={label} value={draft[name]} onChangeText={value=>patch({...draft,[name]:value})} maxLength={180}/>;
- const types={Tasks:"Task",Notes:"Note",Clients:"Client","My Timesheet":"Timesheet"};
+ const types={"My Timesheet":"Timesheet"};
  const kind=types[page];
  const save=async()=>{
    if(pending)return;
@@ -36,8 +38,7 @@ export function Desk({desk,settings}){
    try{
      let id;
      const ok=await run(async()=>{
-       if(page==="Job")id=await createJob(db,draft);
-       else await record(db,page,body,linked);
+       id=await createJob(db,draft);
      });
      if(ok){show(null);if(id)open(id)}
    }finally{wait(false)}
@@ -46,7 +47,7 @@ export function Desk({desk,settings}){
  function content(){
    if(page==="Job")return <>
      {field("title","Job title *")}{field("client","Client name *")}
-     <ScrollView horizontal contentContainerStyle={{gap:6}}>{[...new Set([...jobs.map(j=>j.client),...entries.filter(x=>x.kind==="Client").map(x=>x.body)])].map(name=><Row key={name} label={name} press={()=>patch({...draft,client:name})}/>)}</ScrollView>
+     <ScrollView horizontal contentContainerStyle={{gap:6}}>{clients(jobs,entries,contact).map(c=><Row key={c.body} label={c.body} active={c.body===draft.client} press={()=>patch({...draft,client:c.body,phone:c.phone||"",suburb:c.address||c.suburb||""})}/>)}</ScrollView>
      {field("suburb","Site address or suburb *")}{field("phone","Phone")}{field("summary","Description")}
      <Text style={s.tag}>ASSIGN TO</Text>
      {["Owner","Technician"].map(worker=><Row key={worker} label={worker} active={worker===draft.worker} press={()=>patch({...draft,worker})}/>)}
@@ -54,17 +55,10 @@ export function Desk({desk,settings}){
      {stages.slice(0,-1).map(stage=><Row key={stage} label={stage} active={stage===draft.stage} press={()=>patch({...draft,stage})}/>)}
      <Row label="Create job" active press={()=>draft.title.trim()&&draft.client.trim()&&draft.suburb.trim()?save():Alert.alert("Enter a title, client and site")}/>
    </>;
-   if(["Task","Note","Client","Contact","Asset","Form","Subcontractor","Communication"].includes(page))return <>
-     <Text style={s.body}>{linked?"Linked to "+linked:page==="Note"?"Saved in Notes, separate from the job diary.":"On this phone"}</Text>
-     <TextInput autoFocus style={[s.input,{minHeight:100}]} accessibilityLabel={page} multiline={page!=="Client"} placeholder={page==="Client"?"Client name":page==="Task"?"Task title":"Enter "+page.toLowerCase()} placeholderTextColor="#abc1bc" value={body} onChangeText={set} maxLength={4000}/>
-     <Row active label={"Save "+page.toLowerCase()} press={()=>body.trim()?save():Alert.alert("Enter "+page.toLowerCase())}/>
-   </>;
    if(kind)return <>
-     {kind!=="Timesheet"&&<Row label={"+ New "+kind} active press={()=>show(kind)}/>}
      {kind==="Timesheet"&&local["clock"+role]&&<Text style={s.body}>Clocked on since {new Date(local["clock"+role]).toLocaleString("en-AU")}</Text>}
-     {kind==="Client"&&[...new Set(jobs.map(j=>j.client))].map(name=><Text key={name} style={s.body}>{name}</Text>)}
      {!list.length&&<Text style={s.body}>No new entries.</Text>}
-     {list.map(x=>kind==="Task"?<Row key={x.id} label={(x.done?"✓ ":"")+(x.job?x.job+" · ":"")+x.body} press={()=>run(()=>db.execute("UPDATE beta_entries SET done=1-done WHERE id=?",[x.id]))}/>:<View key={x.id} style={s.box}><Text style={s.body} selectable>{x.body}</Text><Text style={s.tag}>{new Date(x.created).toLocaleDateString("en-AU")}</Text></View>)}
+     {list.map(x=><View key={x.id} style={s.box}><Text style={s.body} selectable>{x.body}</Text><Text style={s.tag}>{new Date(x.created).toLocaleDateString("en-AU")}</Text></View>)}
    </>;
    if(page==="Notifications")return <>
     <Text style={s.body}>Practice reminders on this phone</Text>
@@ -75,12 +69,6 @@ export function Desk({desk,settings}){
    if(["Quote","Invoice","Quotes & Invoices"].includes(page)&&role==="Owner")return <>
     <Text style={s.body}>Select a job to open its quotes and invoices.</Text>
     {jobs.map(j=><Row key={j.id} label={j.id+" · "+j.client} press={()=>{show(null);open(j.id,page)}}/>)}
-   </>;
-   if(page==="Job details")return <>
-    <Text style={s.tag}>STAGE</Text>
-    {stages.slice(0,-1).map(stage=><Row key={stage} label={stage} active={desk.current.stage===stage} press={()=>run(()=>db.execute("UPDATE beta_jobs SET stage=? WHERE id=?",[stage,linked]))}/>)}
-    <Text style={s.tag}>ASSIGNED TO</Text>
-    {["Owner","Technician"].map(worker=><Row key={worker} label={worker} active={desk.current.worker===worker} press={()=>run(()=>db.execute("INSERT INTO beta_fields(job,worker) VALUES(?,?) ON CONFLICT(job) DO UPDATE SET worker=excluded.worker",[linked,worker]))}/>)}
    </>;
    return <Text style={s.body}>{liveOnly}</Text>;
  }

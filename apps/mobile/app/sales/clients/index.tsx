@@ -1,6 +1,6 @@
 import {useNewForm} from "../../../components/QuickActions";
 import { useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { TextInput, FlatList, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -97,6 +97,10 @@ export default function ClientsScreen() {
     setModalVisible(false);
   };
 
+  const [searchText,setSearchText]=useState("");
+  const needle=searchText.trim().toLowerCase();
+  const visibleRows=needle?clients.filter(item=>[item.name,item.phone,item.email,item.suburb].join(" ").toLowerCase().includes(needle)):clients;
+
   return (
     <>
       <StatusBar style="light" />
@@ -112,9 +116,10 @@ export default function ClientsScreen() {
         </View>
         <Text style={styles.subtitle}>{clients.length} client{clients.length === 1 ? "" : "s"}</Text>
 
+        <TextInput style={styles.fieldSearch} accessibilityLabel="Search clients" placeholder="Search clients" placeholderTextColor={styles.fieldHint.color} value={searchText} onChangeText={setSearchText} clearButtonMode="while-editing"/>
         <FlatList
           style={styles.list}
-          data={clients}
+          data={visibleRows}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => router.push(`/sales/clients/${item.id}`)}>
@@ -123,8 +128,8 @@ export default function ClientsScreen() {
               {item.marketing_opt_out ? <Text style={styles.optedOutBadge}>Opted out</Text> : null}
             </Pressable>
           )}
-          ListEmptyComponent={<Text style={styles.empty}>No clients yet. Add your first one below.</Text>}
-          contentContainerStyle={clients.length === 0 ? styles.emptyContainer : styles.listContent}
+          ListEmptyComponent={<Text style={styles.empty}>{needle?"No matching clients.":"No clients yet. Add your first one below."}</Text>}
+          contentContainerStyle={visibleRows.length === 0 ? styles.emptyContainer : styles.listContent}
         />
       </SafeAreaView>
 
@@ -169,6 +174,8 @@ export default function ClientsScreen() {
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
+    fieldSearch:{marginHorizontal:16,marginVertical:10,paddingHorizontal:16,paddingVertical:12,borderRadius:16,borderColor:tokens.border,borderWidth:1,color:tokens.textPrimary,backgroundColor:tokens.surface},
+    fieldHint:{color:tokens.textMuted},
     container: { flex: 1, backgroundColor: tokens.background },
     header: {
       flexDirection: "row" as const,
@@ -180,11 +187,11 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       gap: 6,
     },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, flex: 1, ...mono },
+    title: { fontSize: font.title + 7, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, flex: 1, ...mono },
     addButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 3,
+      width: 44,
+      height: 44,
+      borderRadius: 15,
       borderWidth: 1,
       borderColor: tokens.accent,
       alignItems: "center" as const,
@@ -195,8 +202,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     subtitle: { color: tokens.textMuted, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, fontSize: font.label, ...mono },
     list: { flex: 1 },
     listContent: { paddingBottom: 24 },
-    row: { paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: tokens.border },
-    rowTitle: { fontSize: font.body, fontWeight: "600" as const, color: tokens.textPrimary, ...mono },
+    row: { marginHorizontal: 12, marginVertical: 5, borderRadius: 20, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,  paddingHorizontal: 16, paddingVertical: 14,  borderBottomColor: tokens.border },
+    rowTitle: { fontSize: font.body + 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     rowSubtitle: { color: tokens.textMuted, marginTop: 2, fontSize: font.label, ...mono },
     optedOutBadge: {
       marginTop: 4,
@@ -204,7 +211,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       color: tokens.danger,
       borderWidth: 1,
       borderColor: tokens.danger,
-      borderRadius: 3,
+      borderRadius: 15,
       paddingHorizontal: 6,
       paddingVertical: 2,
       fontSize: font.label - 1,

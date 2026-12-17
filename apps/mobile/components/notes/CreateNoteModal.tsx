@@ -128,13 +128,13 @@ export function CreateNoteModal({ visible, onClose, onCreated, defaultNotebookId
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
-    title: { color: tokens.accent, fontSize: font.title, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
+    title: { color: tokens.accent, fontSize: font.title, fontWeight: "800" as const, letterSpacing: 0.2, textTransform: "uppercase" as const, ...mono },
     pickerField: { gap: 6 },
     pickerLabel: { color: tokens.textMuted, fontSize: font.label, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
     pickerValue: {
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 15,
       padding: 12,
       fontSize: font.body,
       color: tokens.textPrimary,

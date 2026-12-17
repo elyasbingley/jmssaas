@@ -1,6 +1,6 @@
 import {useNewForm} from "../../components/QuickActions";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, Switch, Text, View } from "react-native";
+import { TextInput, FlatList, Pressable, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -142,6 +142,10 @@ export default function TasksScreen() {
     setModalVisible(false);
   };
 
+  const [searchText,setSearchText]=useState("");
+  const needle=searchText.trim().toLowerCase();
+  const visibleRows=needle?filteredTasks.filter(item=>[item.title,item.description,item.number].join(" ").toLowerCase().includes(needle)):filteredTasks;
+
   return (
     <>
       <StatusBar style="light" />
@@ -233,9 +237,10 @@ export default function TasksScreen() {
           ))}
         </View>
 
+        <TextInput style={styles.fieldSearch} accessibilityLabel="Search tasks" placeholder="Search tasks" placeholderTextColor={styles.fieldHint.color} value={searchText} onChangeText={setSearchText} clearButtonMode="while-editing"/>
         <FlatList
           style={styles.list}
-          data={filteredTasks}
+          data={visibleRows}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => router.push(`/tasks/${item.id}`)}>
@@ -253,7 +258,7 @@ export default function TasksScreen() {
             </Pressable>
           )}
           ListEmptyComponent={<Text style={styles.empty}>No tasks here.</Text>}
-          contentContainerStyle={filteredTasks.length === 0 ? styles.emptyContainer : styles.listContent}
+          contentContainerStyle={visibleRows.length === 0 ? styles.emptyContainer : styles.listContent}
         />
       </SafeAreaView>
 
@@ -314,6 +319,8 @@ export default function TasksScreen() {
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
+    fieldSearch:{marginHorizontal:16,marginVertical:10,paddingHorizontal:16,paddingVertical:12,borderRadius:16,borderColor:tokens.border,borderWidth:1,color:tokens.textPrimary,backgroundColor:tokens.surface},
+    fieldHint:{color:tokens.textMuted},
     container: { flex: 1, backgroundColor: tokens.background },
     backRow: { paddingHorizontal: 16, paddingTop: 12 },
     header: {
@@ -323,12 +330,12 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       paddingHorizontal: 16,
       paddingTop: 4,
     },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 7, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     headerActions: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
     matrixButton: {
       paddingHorizontal: 10,
-      height: 36,
-      borderRadius: 3,
+      height: 44,
+      borderRadius: 15,
       borderWidth: 1,
       borderColor: tokens.border,
       alignItems: "center" as const,
@@ -336,9 +343,9 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     matrixButtonText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     addButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 3,
+      width: 44,
+      height: 44,
+      borderRadius: 15,
       borderWidth: 1,
       borderColor: tokens.accent,
       alignItems: "center" as const,
@@ -347,24 +354,24 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     addButtonText: { color: tokens.accent, fontSize: 22, fontWeight: "700" as const, marginTop: -2, ...mono },
     filterRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8, paddingHorizontal: 12, paddingTop: 12 },
-    filterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
+    filterChip: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 22, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
     filterChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     filterChipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     filterChipTextActive: { color: tokens.accent },
     list: { flex: 1, marginTop: 8 },
     listContent: { paddingBottom: 24 },
-    row: {
+    row: { marginVertical: 5, paddingHorizontal: 14, borderRadius: 20, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, 
       flexDirection: "row" as const,
       alignItems: "center" as const,
       marginHorizontal: 16,
       paddingVertical: 12,
-      borderBottomWidth: 1,
+      
       borderBottomColor: tokens.border,
       gap: 8,
     },
     rowTitleRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
     rowNumber: { fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, flexShrink: 0, ...mono },
-    rowTitle: { fontSize: font.body, fontWeight: "600" as const, color: tokens.textPrimary, flex: 1, ...mono },
+    rowTitle: { fontSize: font.body + 1, fontWeight: "700" as const, color: tokens.textPrimary, flex: 1, ...mono },
     rowSubtitle: { color: tokens.textMuted, marginTop: 2, fontSize: font.label, ...mono },
     statusBadge: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, flexShrink: 0, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, ...mono },
