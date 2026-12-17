@@ -2,13 +2,15 @@
 
 ## Stage 3 – Personalised home and navigation
 
+These checkboxes track the offline beta only. Production still needs authenticated roles, company-level settings, access checks and synchronisation.
+
 Option D combines the day’s schedule, a business overview and configurable widgets. Use role-based defaults. Owners who work on site need both views. The role switcher is for offline beta previews only. In production derive the view from the authenticated user and enforce company permissions on data access. Technicians cannot select Owner or retrieve owner-only figures.
 
-- [ ] 3.1 Agree bottom navigation and screen transitions. Preserve job context and unsaved work when switching tabs.
-- [ ] 3.2 Build the home screen with today’s jobs, next visit and configurable widgets. Include quotes, outstanding invoices and revenue for authorised users.
-- [ ] 3.3 Open Jobs to a searchable, filterable list modelled on live JMS. Open a job card only after selection. Remove the beta job tabs above the card and return to the same list position and filters on Back.
-- [ ] 3.4 Calendar and scheduling.
-- [ ] 3.5 Settings and personalisation. Move completion rules off the job card into company settings with administrator controls. Leave the completion checklist on the job.
+- [x] 3.1 Agree bottom navigation and screen transitions. Preserve job context and unsaved work when switching tabs.
+- [x] 3.2 Build the home screen with today’s jobs, next visit and configurable widgets. Include quotes, outstanding invoices and revenue for authorised users.
+- [x] 3.3 Open Jobs to a searchable, filterable list modelled on live JMS. Open a job card only after selection. Remove the beta job tabs above the card and return to the same list position and filters on Back.
+- [x] 3.4 Calendar and scheduling.
+- [x] 3.5 Settings and personalisation. More contains phone preferences and Owner-preview completion rules. The preview selector is for testing only. Leave the completion checklist on the job.
 - [ ] Fix clipped Required and Remind labels. Verify the final wording on Pixel with large text. Keep the existing stored rules.
 
 ## After Stage 3 – Return to job cards

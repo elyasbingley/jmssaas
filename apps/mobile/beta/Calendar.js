@@ -1,3 +1,4 @@
+import { visitDefaults, choices } from "./preferences";
 import React, { useState, useRef } from "react";
 import {
   View,
@@ -28,7 +29,7 @@ const mint = "#59e8d3",
   pale = "#eef8f6",
   grey = "#aac2bd",
   gold = "#ffd08a";
-const modes = ["Day", "Week", "Month", "Year"];
+const modes = choices.mode;
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 function Tap({ title, press, active, disabled, hint, wide }) {
   return (
@@ -343,13 +344,12 @@ export function Editor({ jobs, initial, rows, close, commit }) {
     </Modal>
   );
 }
-export function Calendar({ jobs, open, day, mode, change, commit }) {
+export function Calendar({ prefs, jobs, open, day, mode, change, commit }) {
   const [editing, edit] = useState(null);
   const rows = timeline(jobs, key()),
     dates = mode === "Week" ? range(day, "Week") : [day];
   const pick = (date) => change(date, mode);
-  const newVisit = () =>
-    edit({ day, start: 480, duration: 60, job: jobs[0].id });
+  const newVisit = () => edit(visitDefaults(day, jobs[0].id, prefs));
   return (
     <View style={s.page}>
       <View style={s.split}>

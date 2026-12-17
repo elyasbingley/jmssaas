@@ -1,3 +1,4 @@
+import {standard,loadPreferences,savePreferences,visitDefaults,listDefaults} from "./preferences";
 import {Calendar,Editor} from "./Calendar";
 import {key as today,attach,loadSchedule,timeline,byDate,clock,label} from "./schedule";
 import {JobList} from "./JobList";
@@ -82,7 +83,26 @@ function App() {
   const [drafts,setDrafts]=useState({}), [sheet,setSheet]=useState(null);
   const [busy,setBusy]=useState(false), [error,setError]=useState("");
   const offsets=useRef({}), lock=useRef(false), scroll=useRef(null), fade=useRef(new Animated.Value(1)).current;
-  const [reduce,setReduce]=useState(true);
+  const [systemReduce,setReduce]=useState(true);
+  const [prefs,setPrefs]=useState(standard);
+  const reduce=systemReduce||prefs.motion==="Reduced";
+  async function changePreferences(input){
+    if(lock.current||busy)return false;
+    lock.current=true;setBusy(true);
+    try{
+      const next=await savePreferences(db,input);
+      if(next.sort!==prefs.sort){
+        listOffset.current=0;
+        setFilters(old=>({...old,sort:next.sort}));
+      }
+      if(next.mode!==prefs.mode)setCalendar(old=>({...old,mode:next.mode}));
+      setPrefs(next);
+      return true;
+    }catch{
+      Alert.alert("Settings weren’t saved","Your previous settings are still in use.");
+      return false;
+    }finally{lock.current=false;setBusy(false)}
+  }
   async function load() {
     setError("");
     try {
@@ -91,7 +111,15 @@ function App() {
       setNotes(await allNotes(db));
       setPhotos(await allPhotos(db));
       setQueue(await pending(db));
-      setJobs(attach(rows,await loadSchedule(db)));
+      const loaded=attach(rows,await loadSchedule(db));
+      if(!jobs.length){
+        const settings=await loadPreferences(db);
+        setPrefs(settings);
+        setFilters(listDefaults(settings));
+        setCalendar({day:today(),mode:settings.mode});
+        route({tab:settings.launch,quick:false,detail:false});
+      }
+      setJobs(loaded);
     } catch { setError("Couldn’t open the practice diary."); }
   }
   useEffect(()=>{
@@ -123,7 +151,7 @@ function App() {
       setDrafts(d=>({...d,[id]:""}));
       setSheet(null);
       setNotes(await allNotes(db));
-      try { Vibration.vibrate(12); } catch {}
+      try { if(prefs.vibrate==="On")Vibration.vibrate(12); } catch {}
       requestAnimationFrame(()=>scroll.current?.scrollTo({y:offsets.current.note||0,animated:!reduce}));
     } catch {
       if(stored) setError("Saved on this phone. Reload the diary to see it.");
@@ -199,7 +227,7 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.9.0</Text></View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.10.0</Text></View>
       {detail&&<View style={s.between}>
         <Pressable accessibilityRole="button" accessibilityLabel={origin==="Calendar"?"Back to calendar":"Back to jobs"} disabled={busy} onPress={()=>go("back")} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>‹  Back to {origin==="Calendar"?"calendar":"jobs"}</Text></Pressable>
         <Text style={s.meta}>{id}</Text>
@@ -209,10 +237,10 @@ function App() {
     {!job&&!error&&<Text style={s.body}>Opening practice jobs…</Text>}
     {job&&<>
       <Animated.View style={{flex:1,opacity:transition}}>
-      {tab==="Calendar"&&<Calendar jobs={jobs} open={openJob} {...calendar} change={(day,mode)=>setCalendar({day,mode})} commit={commit}/>}
-      {tab!=="Jobs"&&tab!=="Calendar"&&<Overview openContact={openContact} tab={tab} jobs={jobs} current={job} photos={photos} notes={notes} drafts={drafts} queue={queue}
+      {tab==="Calendar"&&<Calendar prefs={prefs} jobs={jobs} open={openJob} {...calendar} change={(day,mode)=>setCalendar({day,mode})} commit={commit}/>}
+      {tab!=="Jobs"&&tab!=="Calendar"&&<Overview prefs={prefs} save={changePreferences} busy={busy} openContact={openContact} tab={tab} jobs={jobs} current={job} photos={photos} notes={notes} drafts={drafts} queue={queue}
         changed={()=>bumpRules(v=>v+1)} open={openJob}/>}
-      {tab==="Jobs"&&!detail&&<JobList jobs={jobs} filters={filters} setFilters={setFilters} offset={listOffset} queue={queue} drafts={drafts} open={openJob}/>}
+      {tab==="Jobs"&&!detail&&<JobList prefs={prefs} jobs={jobs} filters={filters} setFilters={setFilters} offset={listOffset} queue={queue} drafts={drafts} open={openJob}/>}
       <View style={{flex:1,display:detail?"flex":"none"}}>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={s.stack}>
         <Animated.View style={{gap:16,opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[9,0]})}]}}>
@@ -230,7 +258,7 @@ function App() {
             <Text style={s.body}>{job.summary}</Text>
             <Text style={s.meta}>VISITS</Text>
             {job.visits.map(v=><Pressable key={v.id} accessibilityRole="button" disabled={busy} onPress={()=>book(v)} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>{label(v.day)} · {clock(v.start)}  ›</Text></Pressable>)}
-            <View style={s.row}><Button disabled={busy} label="+ Book visit" onPress={()=>book({job:id,day:today(),start:480,duration:60})}/></View>
+            <View style={s.row}><Button disabled={busy} label="+ Book visit" onPress={()=>book(visitDefaults(today(),id,prefs))}/></View>
             <CompletionPanel key={id+"-"+rulesKey} job={id} disabled={busy} counts={{photos:album.length,notes:diary.length}}
               pending={waiting.length} draft={!!draft.trim()} photo={startPhoto} note={()=>setSheet("note")}/>
           </View>

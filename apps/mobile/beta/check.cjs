@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,12);
+  assert.equal(app.android.versionCode,13);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,7 +22,7 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js"]) {
+  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
     assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
@@ -384,4 +384,42 @@ test("calendar upgrade, overlap, multiple visits, move, persistence and removal"
  assert.equal(listRows(saved,[],initial).length,3);
  assert.equal(listRows(saved,[],initial)[0].visit,"Unscheduled");
  assert.equal((await allNotes(db))[0].body,"Retain");
+});
+test("Personal settings persist and reset without changing practice data or completion rules",async t=>{
+ const {loadPreferences,savePreferences,standard,visitDefaults,listDefaults}=require("./preferences");
+ const {loadSchedule}=require("./schedule");
+ const {loadHome,saveHome}=require("./homeLayout");
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"prefs-"));
+ const open=()=>new DatabaseSync(path.join(dir,filename));
+ let conn=open();
+ t.after(()=>{conn.close();fs.rmSync(dir,{recursive:true,force:true})});
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ await initialise(db);
+ const records=await loadSchedule(db);
+ await addNote(db,"B03","Existing");
+ await saveRules(db,{photos:"Required",notes:"Optional"});
+ const {layout}=await loadHome(db);
+ const preview=await saveHome(db,{...layout,role:"Technician",Technician:["today"]});
+ assert.deepEqual(await loadPreferences(db),standard);
+ const chosen={launch:"Calendar",mode:"Month",sort:"Stage",start:450,duration:90,motion:"Reduced",vibrate:"Off"};
+ await savePreferences(db,chosen);
+ conn.close();conn=open();
+ const saved=await loadPreferences(db);
+ assert.deepEqual(saved,chosen);
+ assert.deepEqual(visitDefaults("2026-12-25","B01",saved),{job:"B01",day:"2026-12-25",start:450,duration:90});
+ assert.equal(listDefaults(saved).sort,"Stage");
+ await assert.rejects(savePreferences(db,{...chosen,start:1020,duration:480}));
+ assert.deepEqual(await loadPreferences(db),chosen);
+ await savePreferences(db,standard);
+ assert.deepEqual(await loadPreferences(db),standard);
+ assert.deepEqual(await loadSchedule(db),records);
+ assert.equal((await allNotes(db))[0].body,"Existing");
+ assert.deepEqual((await loadHome(db)).layout,preview);
+ assert.equal((await rulesForJobs(db)).photos,"Required");
+ conn.exec("UPDATE beta_preferences SET settings='bad'");
+ assert.deepEqual(await loadPreferences(db),standard);
+});
+test("Personal preferences reject invalid screens and never contain access rights",()=>{
+ const {clean,standard}=require("./preferences");
+ assert.deepEqual(clean({launch:"Add",sort:"unknown",mode:"Invalid",role:"Owner",start:-1,duration:0}),standard);
 });

@@ -1,3 +1,4 @@
+import { listDefaults } from "./preferences";
 import React, { useEffect, useRef, useState } from "react";
 import {
   View,
@@ -8,7 +9,7 @@ import {
   StyleSheet,
   Keyboard,
 } from "react-native";
-import { initial, sorts, listRows, categories } from "./jobListModel";
+import { sorts, listRows, categories } from "./jobListModel";
 import { completed } from "./completion";
 import { db } from "./db";
 const mint = "#59e8d3",
@@ -38,6 +39,7 @@ function Chip({ title, active, press, hint }) {
   );
 }
 export function JobList({
+  prefs,
   jobs,
   open,
   filters,
@@ -46,6 +48,7 @@ export function JobList({
   queue,
   drafts,
 }) {
+  const initial = listDefaults(prefs);
   const scroll = useRef(null),
     restored = useRef(false);
   const [picker, pick] = useState(null),

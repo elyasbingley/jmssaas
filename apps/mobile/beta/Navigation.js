@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { CompletionPanel } from "./CompletionPanel";
+import { Settings } from "./Settings";
 
 import { tabs } from "./routes";
 const mint = "#59e8d3",
@@ -90,6 +90,9 @@ export function Overview({
   queue,
   drafts,
   changed,
+  prefs,
+  save,
+  busy,
 }) {
   if (tab === "Home")
     return (
@@ -97,26 +100,7 @@ export function Overview({
         {...{ jobs, open, notes, photos, queue, drafts, openContact }}
       />
     );
-  return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={s.stack}>
-      <Text style={s.tag}>JMS BETA</Text>
-      <Text accessibilityRole="header" style={s.title}>
-        Settings
-      </Text>
-      <View style={s.card}>
-        <Text style={s.heading}>Job management</Text>
-        <Text style={s.body}>
-          Choose which photos and notes you need before completing a practice
-          job.
-        </Text>
-        <CompletionPanel settingsOnly changed={changed} />
-        <Text style={s.body}>
-          Practice data stays on this phone. Company settings and live jobs are
-          unchanged.
-        </Text>
-      </View>
-    </ScrollView>
-  );
+  return <Settings {...{ changed, prefs, save, busy }} />;
 }
 export function Quick({ jobs, job, waiting, draft, close, choose }) {
   const [picking, pick] = React.useState(false);
