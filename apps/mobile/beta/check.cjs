@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,10);
+  assert.equal(app.android.versionCode,11);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,7 +22,7 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js"]) {
+  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
     assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
@@ -306,4 +306,30 @@ test("dashboard progress follows the calendar and reopens the first outstanding 
  assert.equal(plan("B01","B02","B03").next,undefined);
  assert.equal(plan("B02","B03").next.job.id,"B01");
  assert.equal(visits(new Date(),[],[]).next,undefined);
+});
+test("Jobs searches contacts and work, combines filters and reflects completed jobs",async t=>{
+ const {listRows,initial}=require("./jobListModel");
+ const conn=new DatabaseSync(":memory:");t.after(()=>conn.close());
+ const jobs=await initialise({execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)});
+ const ids=(query="",change={},done=[])=>listRows(jobs,done,{...initial,...change,query}).map(r=>r.job.id);
+ assert.deepEqual(ids(),["B01","B02","B03"]);
+ for(const q of [" b02 ","tile SAM","Mount Druitt","Ayres Grove","2770","+61 491 570 156","0491570156"])assert.deepEqual(ids(q),["B02"]);
+ assert.deepEqual(ids("casey",{category:"Inspections",stage:"Inspection"}),["B03"]);
+ assert.deepEqual(ids("casey",{stage:"Accepted"}),[]);
+ assert.deepEqual(ids("",{stage:"Completed"},["B01"]),["B01"]);
+ assert.deepEqual(ids("",{stage:"Quote request"},["B01"]),[]);
+ assert.deepEqual(ids("",{sort:"Job number"}),["B03","B02","B01"]);
+ assert.deepEqual(ids("",{sort:"Stage"}),["B02","B03","B01"]);
+ assert.deepEqual(ids("",{sort:"Category"}),["B03","B01","B02"]);
+});
+test("Jobs tab always opens list, detail and quick actions return correctly",()=>{
+ const {jobRoute}=require("./jobListModel");
+ const list=jobRoute({tab:"Home"},"Jobs");
+ assert.deepEqual(list,{tab:"Jobs",detail:false,quick:false});
+ const detail=jobRoute(list,"detail");
+ assert.ok(detail.detail);
+ assert.deepEqual(jobRoute(detail,"back"),list);
+ assert.deepEqual(jobRoute(detail,"Jobs"),list);
+ assert.deepEqual(jobRoute(jobRoute(detail,"Add"),"dismiss"),detail);
+ assert.equal(jobRoute(list,"back").tab,"Home");
 });

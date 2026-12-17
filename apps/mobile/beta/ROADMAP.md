@@ -2,7 +2,7 @@
 
 ## Stage 3 – Personalised home and navigation
 
-Option D combines the day’s schedule, a business overview and configurable widgets. Use role-based defaults. Owners who work on site need both views. Widget choices must respect existing permissions.
+Option D combines the day’s schedule, a business overview and configurable widgets. Use role-based defaults. Owners who work on site need both views. The role switcher is for offline beta previews only. In production derive the view from the authenticated user and enforce company permissions on data access. Technicians cannot select Owner or retrieve owner-only figures.
 
 - [ ] 3.1 Agree bottom navigation and screen transitions. Preserve job context and unsaved work when switching tabs.
 - [ ] 3.2 Build the home screen with today’s jobs, next visit and configurable widgets. Include quotes, outstanding invoices and revenue for authorised users.

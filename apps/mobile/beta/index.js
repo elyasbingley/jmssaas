@@ -1,5 +1,7 @@
+import {JobList} from "./JobList";
+import {initial,jobRoute} from "./jobListModel";
 import {Navigation,Overview,Quick} from "./Navigation";
-import {destination} from "./routes";
+
 import {BackHandler} from "react-native";
 import {CompletionPanel} from "./CompletionPanel";
 
@@ -57,7 +59,8 @@ function PhotoScreen(props) {
   return <Capture {...props}/>;
 }
 function App() {
-  const [{tab,quick},route]=useState({tab:"Home",quick:false});
+  const [{tab,quick,detail},route]=useState({tab:"Home",quick:false,detail:false});
+  const [filters,setFilters]=useState(initial), listOffset=useRef(0);
   const transition=useRef(new Animated.Value(1)).current;
   const [rulesKey,bumpRules]=useState(0);
   const [queue,setQueue]=useState([]);
@@ -154,21 +157,26 @@ function App() {
     transition.setValue(reduce?1:0.55);
     if(!reduce) Animated.timing(transition,{toValue:1,duration:145,useNativeDriver:true}).start();
     return ()=>transition.stopAnimation();
-  },[tab,reduce]);
-  const go=target=>{if(!busy&&!lock.current)route(destination(tab,target))};
+  },[tab,detail,reduce]);
+  const go=target=>{if(!busy&&!lock.current)route(state=>jobRoute(state,target))};
   useEffect(()=>{
     const sub=BackHandler.addEventListener("hardwareBackPress",()=>{
       if(sheet)return false;
-      if(quick){go(tab);return true}
+      if(quick){go("dismiss");return true}
       if(tab==="Home")return false;
       go("back");return true;
     });
     return ()=>sub.remove();
   },[sheet,tab,quick,busy]);
+  function openJob(target){
+    if(busy||lock.current)return;
+    select(target);
+    go("detail");
+  }
   function choose(target){
-    if(target==="close"){go(tab);return}
-    if(jobs.some(j=>j.id===target)){select(target);go("Jobs");return}
-    go("Jobs");
+    if(target==="close"){go("dismiss");return}
+    if(jobs.some(j=>j.id===target)){openJob(target);return}
+    go("detail");
     if(target==="photo")startPhoto();
     else setSheet("note");
   }
@@ -179,17 +187,20 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.7.0</Text></View>
-      {tab==="Jobs"&&<View style={s.row}>{jobs.map(j=><Button key={j.id} label={j.id+(queue.some(p=>p.job===j.id)?" •":"")} selected={j.id===id} primary={j.id===id}
-        disabled={busy} onPress={()=>{if(!lock.current) select(j.id);}}/>)}</View>}
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.8.0</Text></View>
+      {detail&&<View style={s.between}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to jobs" disabled={busy} onPress={()=>go("Jobs")} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>‹  Back to jobs</Text></Pressable>
+        <Text style={s.meta}>{id}</Text>
+      </View>}
     </View>
     {!!error&&<View style={s.block}><Text accessibilityRole="alert" style={s.body}>{error}</Text><View style={s.row}><Button label="Reload" onPress={load}/></View></View>}
     {!job&&!error&&<Text style={s.body}>Opening practice jobs…</Text>}
     {job&&<>
       <Animated.View style={{flex:1,opacity:transition}}>
       {tab!=="Jobs"&&<Overview openContact={openContact} tab={tab} jobs={jobs} current={job} photos={photos} notes={notes} drafts={drafts} queue={queue}
-        changed={()=>bumpRules(v=>v+1)} open={target=>{if(!busy&&!lock.current){select(target);go("Jobs")}}}/>}
-      <View style={{flex:1,display:tab==="Jobs"?"flex":"none"}}>
+        changed={()=>bumpRules(v=>v+1)} open={openJob}/>}
+      {tab==="Jobs"&&!detail&&<JobList jobs={jobs} filters={filters} setFilters={setFilters} offset={listOffset} queue={queue} drafts={drafts} open={openJob}/>}
+      <View style={{flex:1,display:detail?"flex":"none"}}>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={s.stack}>
         <Animated.View style={{gap:16,opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[9,0]})}]}}>
           <View style={s.card}>
@@ -224,7 +235,7 @@ function App() {
       </View>
       </Animated.View>
       <Navigation active={tab} disabled={busy} go={go}/>
-      {quick&&<Quick jobs={jobs} job={job} waiting={waiting.length} draft={draft} close={()=>go(tab)} choose={choose}/>}
+      {quick&&<Quick jobs={jobs} job={job} waiting={waiting.length} draft={draft} close={()=>go("dismiss")} choose={choose}/>}
       <Modal visible={sheet==="note"} transparent animationType={reduce?"none":"slide"} onRequestClose={close}>
         <SafeAreaView style={s.overlay}>
           <KeyboardAvoidingView behavior="height" style={{flex:1,justifyContent:"flex-end"}}>
