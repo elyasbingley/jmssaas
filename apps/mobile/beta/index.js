@@ -6,6 +6,7 @@ import { View, Text, Pressable, StatusBar, TextInput, ScrollView, KeyboardAvoidi
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Svg, {Path} from "react-native-svg";
 import {allowCamera,importBatch} from "./photos";
+import { Diary } from "./Diary";
 import { Gallery } from "./Gallery";
 import { db } from "./db";
 import { initialise, addNote, allNotes, contact, pending, allPhotos } from "./store";
@@ -55,6 +56,7 @@ function App() {
   const [queue,setQueue]=useState([]);
   const [jobs,setJobs]=useState([]), [id,select]=useState("B01");
   const [notes,setNotes]=useState([]), [photos,setPhotos]=useState([]);
+  const [diaryKey,resetDiary]=useState(0);
   const [drafts,setDrafts]=useState({}), [sheet,setSheet]=useState(null);
   const [busy,setBusy]=useState(false), [error,setError]=useState("");
   const offsets=useRef({}), lock=useRef(false), scroll=useRef(null), fade=useRef(new Animated.Value(1)).current;
@@ -95,6 +97,7 @@ function App() {
     try {
       await addNote(db,id,draft);
       stored=true;
+      resetDiary(n=>n+1);
       setDrafts(d=>({...d,[id]:""}));
       setSheet(null);
       setNotes(await allNotes(db));
@@ -106,6 +109,10 @@ function App() {
     } finally { lock.current=false; setBusy(false); }
   }
   const close=()=>{if(!lock.current) setSheet(null);};
+  async function reloadNotes(){
+    try{setNotes(await allNotes(db));}
+    catch{setError("Saved on this phone. Reload to see the latest note.");}
+  }
   async function refreshPhotos(){
     setPhotos(await allPhotos(db));
     setQueue(await pending(db));
@@ -143,14 +150,14 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.3.0</Text></View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.4.0</Text></View>
       <View style={s.row}>{jobs.map(j=><Button key={j.id} label={j.id+(queue.some(p=>p.job===j.id)?" •":"")} selected={j.id===id} primary={j.id===id}
         disabled={busy} onPress={()=>{if(!lock.current) select(j.id);}}/>)}</View>
     </View>
     {!!error&&<View style={s.block}><Text accessibilityRole="alert" style={s.body}>{error}</Text><View style={s.row}><Button label="Reload" onPress={load}/></View></View>}
     {!job&&!error&&<Text style={s.body}>Opening practice jobs…</Text>}
     {job&&<>
-      <ScrollView ref={scroll} style={{flex:1}} contentContainerStyle={s.stack}>
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={s.stack}>
         <Animated.View style={{gap:16,opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[9,0]})}]}}>
           <View style={s.card}>
             <View style={s.between}>
@@ -169,9 +176,7 @@ function App() {
             <Gallery key={id} job={id} album={album} reduce={reduce} refresh={refreshPhotos}/>
           </View>
           <View style={s.section} onLayout={e=>{offsets.current.note=e.nativeEvent.layout.y;}}>
-            <Text style={s.meta}>JOB DIARY  /  {diary.length}</Text>
-            {!diary.length&&<Text style={s.hint}>No notes yet. What did you find on site?</Text>}
-            {diary.map(n=><View key={n.id} style={s.entry}><Text selectable style={s.body}>{n.body}</Text></View>)}
+            <Diary key={id+"-"+diaryKey} job={id} notes={diary} reload={reloadNotes} disabled={busy} reduce={reduce}/>
           </View>
           <Text style={s.hint}>Sample contacts and public locations. Notes and photos stay in JMS Beta on this phone.</Text>
         </Animated.View>
@@ -190,7 +195,7 @@ function App() {
               </View>
               {sheet==="note"?<>
                 <TextInput autoFocus multiline editable={!busy} style={s.input} value={draft} accessibilityLabel="Practice note"
-                  onChangeText={v=>setDrafts(d=>({...d,[id]:v}))} placeholder="What did you find or complete?" placeholderTextColor={grey} maxLength={500}/>
+                  onChangeText={v=>setDrafts(d=>({...d,[id]:v}))} placeholder="What did you find or complete?" placeholderTextColor={grey} maxLength={4000}/>
                 <View style={s.row}><Button label="Close" onPress={close} disabled={busy}/><Button label="Save note" primary disabled={busy||!draft.trim()} onPress={()=>save()}/></View>
               </>:null}
             </View>

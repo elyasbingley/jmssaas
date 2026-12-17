@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,5);
+  assert.equal(app.android.versionCode,6);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,7 +22,7 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js"]) {
+  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
     assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
@@ -157,4 +157,49 @@ test("page limits and markup coordinates on letterboxed and zoomed images",()=>{
  assert.deepEqual(point(frame(box,2,3,100,0),300,400),[.5,.5]);
  assert.deepEqual(shift([[0,.25],[.5,.75]],1,-1),[[.5,0],[1,.5]]);
  assert.deepEqual([-10,0,410,798,1300].map(x=>page(x,400,3)),[0,0,1,2,2]);
+});
+test("legacy notes gain one undated original and edits and restores survive reopening",async t=>{
+  const {revise,noteHistory,matchingNotes}=require("./versions");
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"jms-history-"));
+  const open=()=>new DatabaseSync(path.join(dir,filename));
+  let conn=open();
+  t.after(()=>{conn.close();fs.rmSync(dir,{recursive:true,force:true});});
+  const db={execute:(s,p=[])=>conn.prepare(s).run(...p),getAll:(s,p=[])=>conn.prepare(s).all(...p)};
+  conn.exec("CREATE TABLE beta_notes (id INTEGER PRIMARY KEY,job TEXT NOT NULL,body TEXT NOT NULL); INSERT INTO beta_notes VALUES(1,'B01','Practice lockbox 1234')");
+  await initialise(db);await initialise(db);
+  const history=()=>noteHistory(db,"B01",1);
+  assert.equal((await history()).length,1);
+  assert.equal((await history())[0].saved_at,null);
+  await addNote(db,"B02","A different job");
+  assert.ok(Date.parse((await noteHistory(db,"B02",2))[0].saved_at));
+  await revise(db,"B01",1,1,{body:"Check the roof"});
+  await assert.rejects(revise(db,"B01",1,1,{body:"stale edit"}));
+  await assert.rejects(revise(db,"B02",1,2,{restore:1}));
+  await assert.rejects(revise(db,"B01",1,2,{body:"  "}));
+  await assert.rejects(revise(db,"B01",1,2,{body:" Check the roof "}));
+  assert.equal((await matchingNotes(db,"B01","LOCKBOX")).length,1);
+  assert.equal((await matchingNotes(db,"B02","lockbox")).length,0);
+  assert.equal((await noteHistory(db,"B02",1)).length,0);
+  await revise(db,"B01",1,2,{restore:1});
+  conn.close();conn=open();await initialise(db);
+  assert.deepEqual((await history()).map(v=>[v.revision,v.body,v.restored_from]),[
+    [3,"Practice lockbox 1234",1],[2,"Check the roof",null],[1,"Practice lockbox 1234",null]]);
+  assert.equal((await allNotes(db)).find(n=>n.id===1).body,"Practice lockbox 1234");
+  await revise(db,"B01",1,3,{restore:2});
+  assert.equal((await history())[0].body,"Check the roof");
+  assert.equal((await history()).length,4);
+});
+test("failed note writes cannot separate the diary from version history",async t=>{
+  const {revise,noteHistory}=require("./versions");
+  const conn=new DatabaseSync(":memory:");
+  t.after(()=>conn.close());
+  const db={execute:(s,p=[])=>conn.prepare(s).run(...p),getAll:(s,p=[])=>conn.prepare(s).all(...p)};
+  await initialise(db);await addNote(db,"B03","Before");
+  conn.exec("CREATE TEMP TRIGGER fail_edit BEFORE UPDATE ON beta_notes BEGIN SELECT RAISE(ABORT,'test'); END");
+  await assert.rejects(revise(db,"B03",1,1,{body:"After"}));
+  assert.equal((await noteHistory(db,"B03",1)).length,1);
+  assert.equal((await allNotes(db))[0].body,"Before");
+  conn.exec("CREATE TEMP TRIGGER fail_version BEFORE INSERT ON beta_note_versions BEGIN SELECT RAISE(ABORT,'test'); END");
+  await assert.rejects(addNote(db,"B02","Missing history"));
+  assert.equal(conn.prepare("SELECT count(*) AS n FROM beta_notes").get().n,1);
 });

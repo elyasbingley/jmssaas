@@ -1,3 +1,4 @@
+const {initVersions,allNotes}=require("./versions");
 // All tables are local SQLite tables in the beta sandbox. No sync connector.
 const filename = "pixel-trial-v1.sqlite";
 const fixtures = [
@@ -13,14 +14,15 @@ async function initialise(db) {
   await db.execute("CREATE TABLE IF NOT EXISTS beta_markup (job TEXT NOT NULL, uri TEXT NOT NULL, marks TEXT NOT NULL, PRIMARY KEY(job,uri))");
   await db.execute("CREATE TABLE IF NOT EXISTS beta_folders (id INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT NOT NULL REFERENCES beta_jobs(id), name TEXT NOT NULL COLLATE NOCASE, position INTEGER NOT NULL, UNIQUE(job,name))");
   await db.execute("CREATE TABLE IF NOT EXISTS beta_album (job TEXT NOT NULL, uri TEXT NOT NULL, folder INTEGER NOT NULL REFERENCES beta_folders(id), PRIMARY KEY(job,uri))");
+  await initVersions(db);
   for (const job of fixtures) await db.execute("INSERT OR IGNORE INTO beta_jobs VALUES (?,?,?,?,?)",job);
   return db.getAll("SELECT * FROM beta_jobs ORDER BY id");
 }
 async function addNote(db, job, body) {
-  if (!fixtures.some(row => row[0] === job) || !body.trim()) throw Error("Invalid trial note");
+  if (!fixtures.some(row => row[0] === job) || !body.trim() || body.length>4000) throw Error("Invalid trial note");
   await db.execute("INSERT INTO beta_notes(job,body) VALUES (?,?)",[job,body.trim()]);
 }
-function allNotes(db) { return db.getAll("SELECT * FROM beta_notes ORDER BY id DESC"); }
+
 const details = {
   B01: ["Roof leak assessment", "0491 570 006", "Max Webber Library, Alpha St", "2148"],
   B02: ["Cracked tile repair", "0491 570 156", "9 Ayres Grove", "2770"],
