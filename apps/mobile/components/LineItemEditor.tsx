@@ -53,6 +53,11 @@ function DecimalInput({
 }) {
   const styles = useThemedStyles(createStyles);
   const [text, setText] = useState(() => (value === 0 ? "" : String(value)));
+  // Row moves, roster defaults and quantity scaling can change the displayed
+  // value externally. Keep incomplete decimal input while it matches the model.
+  useEffect(() => {
+    setText(raw => parseNumber(raw) === value ? raw : value === 0 ? "" : String(value));
+  }, [value]);
 
   return (
     <TextInput
@@ -901,8 +906,8 @@ export function LineItemSummary({
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
-    row: { borderWidth: 1, borderColor: tokens.border, borderRadius: 10, padding: 12, marginBottom: 10, gap: 8, backgroundColor: tokens.surface },
-    rowHeader: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const },
+    row: { borderWidth: 1, borderColor: tokens.border, borderRadius: 21, padding: 15, marginBottom: 16, gap: 13, backgroundColor: tokens.surface },
+    rowHeader: { flexWrap: "wrap" as const, gap: 8, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const },
     rowBadges: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6, flexShrink: 1, flexWrap: "wrap" as const },
     rowNumber: { color: tokens.textMuted, fontWeight: "700" as const, fontSize: 12, ...mono },
     calloutBadge: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
@@ -915,7 +920,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     optionalBadgeText: { fontSize: 11, fontWeight: "700" as const, color: tokens.accent, ...mono },
     bundleBadge: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
     bundleBadgeText: { fontSize: 11, fontWeight: "700" as const, color: tokens.textMuted, ...mono },
-    optionalToggle: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, alignItems: "center" as const },
+    optionalToggle: { minHeight: 50, justifyContent: "center" as const, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, alignItems: "center" as const },
     optionalToggleActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     optionalToggleText: { color: tokens.textMuted, fontWeight: "700" as const, fontSize: 12, ...mono },
     optionalToggleTextActive: { color: tokens.accent },
@@ -924,17 +929,18 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     itemImagePreview: { width: 140, height: 90, borderRadius: 8, backgroundColor: tokens.border },
     link: { color: tokens.accent, fontWeight: "600" as const, fontSize: 13, ...mono },
     rowMoveButtons: { marginLeft: "auto" as const, flexDirection: "row" as const, alignItems: "center" as const, gap: 12 },
-    moveButton: { paddingHorizontal: 2 },
+    moveButton: { minWidth: 48, minHeight: 48, justifyContent: "center" as const, alignItems: "center" as const, borderRadius: 14, backgroundColor: tokens.background },
     moveButtonText: { fontSize: 14, fontWeight: "700" as const, color: tokens.textMuted, ...mono },
     moveButtonTextDisabled: { opacity: 0.3 },
-    removeButton: {},
+    removeButton: { minHeight: 48, paddingHorizontal: 6, justifyContent: "center" as const },
     removeButtonText: { color: tokens.danger, fontWeight: "600" as const, fontSize: 12, ...mono },
     input: {
+      minHeight: 52,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 8,
+      borderRadius: 13,
       padding: 10,
-      fontSize: 15,
+      fontSize: 16,
       color: tokens.textPrimary,
       backgroundColor: tokens.background,
       ...mono,
@@ -944,35 +950,35 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     notesInput: { minHeight: 60, textAlignVertical: "top" as const },
     pickerValueText: { fontSize: 15, color: tokens.textPrimary, ...mono },
     pickerPlaceholderText: { fontSize: 15, color: tokens.textMuted, ...mono },
-    fieldGrid: { flexDirection: "row" as const, gap: 8 },
-    fieldCell: { flex: 1, gap: 4 },
+    fieldGrid: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 10 },
+    fieldCell: { flexGrow: 1, flexShrink: 1, flexBasis: 126, gap: 6, justifyContent: "flex-end" as const },
     fieldLabel: { fontSize: 12, fontWeight: "600" as const, color: tokens.textMuted, ...mono },
-    gstToggle: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, alignItems: "center" as const },
+    gstToggle: { minHeight: 50, justifyContent: "center" as const, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, alignItems: "center" as const },
     gstToggleActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     gstToggleText: { color: tokens.textMuted, fontWeight: "700" as const, fontSize: 12, ...mono },
     gstToggleTextActive: { color: tokens.accent },
     pricingToggleRow: { flexDirection: "row" as const, gap: 8 },
-    pricingToggleButton: { flex: 1, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, alignItems: "center" as const },
+    pricingToggleButton: { minHeight: 50, justifyContent: "center" as const, flex: 1, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, alignItems: "center" as const },
     pricingToggleButtonActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     pricingToggleText: { color: tokens.textMuted, fontWeight: "700" as const, fontSize: 12, ...mono },
     pricingToggleTextActive: { color: tokens.accent },
-    subcontractedToggle: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, alignItems: "center" as const },
+    subcontractedToggle: { minHeight: 50, justifyContent: "center" as const, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, alignItems: "center" as const },
     subcontractedToggleActive: { backgroundColor: tokens.warning, borderColor: tokens.warning },
     subcontractedToggleText: { color: tokens.textMuted, fontWeight: "700" as const, fontSize: 12, ...mono },
     subcontractedToggleTextActive: { color: tokens.background },
     marginHint: { marginTop: 4, fontSize: 11, color: tokens.textMuted, ...mono },
-    subPanel: { borderWidth: 1, borderColor: tokens.border, borderRadius: 8, padding: 10, gap: 8, backgroundColor: tokens.background },
+    subPanel: { borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 12, gap: 12, backgroundColor: tokens.background },
     subPanelHeader: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const },
     subPanelTitle: { fontSize: 12, fontWeight: "700" as const, color: tokens.textMuted, textTransform: "uppercase" as const, letterSpacing: 0.5, ...mono },
     subRow: { gap: 6, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border },
     modalTitle: { fontSize: 18, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 1.5, textTransform: "uppercase" as const, ...mono },
-    variationRow: { paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border },
+    variationRow: { minHeight: 50, justifyContent: "center" as const, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border },
     variationRowText: { fontSize: 15, color: tokens.textPrimary, ...mono },
-    modalCancel: { marginTop: 8, alignSelf: "flex-end" as const },
+    modalCancel: { padding: 14, minHeight: 48, marginTop: 8, alignSelf: "flex-end" as const },
     modalCancelText: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    readoutBox: { borderWidth: 1, borderColor: tokens.border, borderRadius: 8, padding: 10, gap: 6, backgroundColor: tokens.background },
-    readoutRow: { flexDirection: "row" as const, gap: 12 },
-    readoutCell: { flex: 1, gap: 2 },
+    readoutBox: { borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 14, gap: 12, backgroundColor: tokens.background },
+    readoutRow: { flexWrap: "wrap" as const, flexDirection: "row" as const, gap: 12 },
+    readoutCell: { flexGrow: 1, flexBasis: 110, gap: 4 },
     readoutValue: { fontWeight: "700" as const, fontSize: 14, color: tokens.accent, ...mono },
     readoutValueWarn: { color: tokens.danger },
     lineTotalRow: { flexDirection: "row" as const, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.border },
@@ -982,7 +988,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     lineTotalStrikethrough: { fontSize: 12, color: tokens.textMuted, textDecorationLine: "line-through" as const, ...mono },
     membershipDiscountLabel: { color: tokens.accent, flex: 1, ...mono },
     membershipDiscountValue: { color: tokens.accent, flexShrink: 0, textAlign: "right" as const, ...mono },
-    totalsBox: { marginTop: 8, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.border, gap: 4 },
+    totalsBox: { marginTop: 12, padding: 16, backgroundColor: tokens.surface, borderRadius: 18, borderWidth: 1, borderColor: tokens.border, gap: 9 },
     // Deliberately not justifyContent: "space-between" with two auto-width
     // Text children - that layout gives Yoga a tight target width to hit,
     // and on Android it can resolve rounding by shaving a hair off the

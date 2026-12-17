@@ -713,7 +713,7 @@ export default function InvoiceDetailScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <Text style={styles.title}>{data.invoice.invoice_number}</Text>
           <Text style={styles.subtitle}>{data.invoice.clients?.name ?? "Unknown client"}</Text>
           {data.invoice.job_cards ? (
@@ -1030,7 +1030,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     screen: { flex: 1, backgroundColor: tokens.background },
     container: { flex: 1, backgroundColor: tokens.background },
-    header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
+    header: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 12, gap: 6, borderBottomWidth: 1, borderBottomColor: tokens.border },
     headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
     title: { fontSize: font.title, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 1, ...mono },
     subtitle: { color: tokens.textMuted, marginTop: 2, fontSize: font.body - 1, ...mono },
