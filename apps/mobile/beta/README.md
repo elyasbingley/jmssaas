@@ -11,3 +11,12 @@ Use this branch only for internal Android trials. Never merge its replacement en
 5. The pre-trial main commit was f79609920c086666427e7a0a91e22dba100bbb6d. The Android preview baseline was 62628349f84b02d0e477338787ae0bfad4a5613a. No production deployment or database restore is part of trial rollback.
 
 Run node --test beta/check.cjs from apps/mobile using Node 22.13 or later. The manual workflow builds only the beta profile. Verify Android permissions and storage on hardware before wider trials. Before any production migration, verify database and file restores in an isolated target and confirm all phones have synced pending changes.
+
+## 1.2.0 (3) · Pixel photo review
+
+Android arm64 only. Update the existing JMS Beta installation in place. Keep the original JMS app installed. The beta still has no network or microphone permission. Camera access is optional. Test with non-sensitive samples.
+
+- Before updating, save a practice note and photo on B02. After updating check both are present. If missing, stop and preserve app storage.
+- Try Import with camera permission declined, then allow camera access and take a batch. Choose Review and swipe between images. Mark Keep and Delete, revisit a choice and change it.
+- Exit partially reviewed, switch jobs, close the app and reopen. Verify the batch and decisions are present only on B02. Confirm deletion only for unwanted practice shots. Check originals in the phone gallery and earlier job photos remain intact.
+- Compare memory use on the Pixel with several large batches. The beta uses Expo SQLite against the original Android files directory, displays resized images and keeps only file paths and decisions in SQLite. It does not test production PowerSync.

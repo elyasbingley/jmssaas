@@ -1,16 +1,14 @@
-import "react-native-get-random-values";
+
 import React, { useEffect, useRef, useState } from "react";
 import { registerRootComponent } from "expo";
-import { View, Text, Pressable, StatusBar, TextInput, ScrollView, KeyboardAvoidingView,
+import { View, Text, FlatList, Pressable, StatusBar, TextInput, ScrollView, KeyboardAvoidingView,
   StyleSheet, Animated, AccessibilityInfo, Vibration, Linking, Modal, Image, Alert } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Svg, {Path} from "react-native-svg";
-import { getDocumentAsync } from "expo-document-picker";
-import { File, Paths } from "expo-file-system";
-import { PowerSyncDatabase, Schema } from "@powersync/react-native";
-import { filename, initialise, addNote, allNotes, contact, addPhoto, allPhotos } from "./store";
+import { Capture } from "./Capture";
+import { db } from "./db";
+import { initialise, addNote, allNotes, contact, pending, allPhotos } from "./store";
 
-const db = new PowerSyncDatabase({schema:new Schema({}), database:{dbFilename:filename}});
 const mint="#59e8d3", ink="#071311", pale="#eef8f6", grey="#aac2bd";
 const icons={
   phone:"M6 3H3C2 13 11 22 21 21V16L16 14L13 17Q9 15 7 11L10 8L8 3Z",
@@ -40,6 +38,7 @@ async function openContact(info,call) {
   }
 }
 function App() {
+  const [queue,setQueue]=useState([]);
   const [jobs,setJobs]=useState([]), [id,select]=useState("B01");
   const [notes,setNotes]=useState([]), [photos,setPhotos]=useState([]);
   const [drafts,setDrafts]=useState({}), [sheet,setSheet]=useState(null);
@@ -53,6 +52,7 @@ function App() {
       const rows=await initialise(db);
       setNotes(await allNotes(db));
       setPhotos(await allPhotos(db));
+      setQueue(await pending(db));
       setJobs(rows);
     } catch { setError("Couldn’t open the practice diary."); }
   }
@@ -70,41 +70,25 @@ function App() {
   },[id,reduce]);
   const job=jobs.find(j=>j.id===id), info=job&&contact(job);
   const diary=notes.filter(n=>n.job===id), album=photos.filter(p=>p.job===id);
+  const waiting=queue.filter(p=>p.job===id);
   const draft=drafts[id]||"";
   const accent={B01:"#ffd08a",B02:mint,B03:"#b6c9ff"}[id];
-  async function save(kind) {
+  async function save() {
     if(lock.current) return;
     lock.current=true;
     setBusy(true);
-    let file, stored=false;
+    let stored=false;
     try {
-      if(kind==="note") {
-        await addNote(db,id,draft);
-        stored=true;
-        setDrafts(d=>({...d,[id]:""}));
-        setSheet(null);
-        setNotes(await allNotes(db));
-      } else {
-        const result=await getDocumentAsync({type:["image/jpeg","image/png","image/webp"],copyToCacheDirectory:true,multiple:false});
-        if(result.canceled) return;
-        const asset=result.assets[0];
-        const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[asset.mimeType];
-        if(!ext) throw Error("Unsupported type");
-        await Image.getSize(asset.uri);
-        file=new File(Paths.document,"trial-"+id+"-"+Date.now()+"."+ext);
-        await new File(asset.uri).copy(file);
-        await addPhoto(db,id,file.uri);
-        stored=true;
-        setPhotos(await allPhotos(db));
-      }
+      await addNote(db,id,draft);
+      stored=true;
+      setDrafts(d=>({...d,[id]:""}));
+      setSheet(null);
+      setNotes(await allNotes(db));
       try { Vibration.vibrate(12); } catch {}
-      requestAnimationFrame(()=>scroll.current?.scrollTo({y:offsets.current[kind]||0,animated:!reduce}));
+      requestAnimationFrame(()=>scroll.current?.scrollTo({y:offsets.current.note||0,animated:!reduce}));
     } catch {
       if(stored) setError("Saved on this phone. Reload the diary to see it.");
-      else {
-        try { if(file?.exists) await file.delete(); } catch {}
-        Alert.alert(kind==="note"?"Note not saved":"Photo not added",kind==="note"?"Your draft is still here. Try again.":"Choose a JPEG, PNG or WebP image and check available storage.");
-      }
+      else Alert.alert("Note not saved","Your draft is still here. Try again.");
     } finally { lock.current=false; setBusy(false); }
   }
   const close=()=>{if(!lock.current) setSheet(null);};
@@ -112,7 +96,7 @@ function App() {
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
       <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE JOBS</Text></View>
-      <View style={s.row}>{jobs.map(j=><Button key={j.id} label={j.id} selected={j.id===id} primary={j.id===id}
+      <View style={s.row}>{jobs.map(j=><Button key={j.id} label={j.id+(queue.some(p=>p.job===j.id)?" •":"")} selected={j.id===id} primary={j.id===id}
         disabled={busy} onPress={()=>{if(!lock.current) select(j.id);}}/>)}</View>
     </View>
     {!!error&&<View style={s.block}><Text accessibilityRole="alert" style={s.body}>{error}</Text><View style={s.row}><Button label="Reload" onPress={load}/></View></View>}
@@ -135,10 +119,11 @@ function App() {
           </View>
           <View style={s.section} onLayout={e=>{offsets.current.photo=e.nativeEvent.layout.y;}}>
             <Text style={s.meta}>PHOTOS  /  {album.length}</Text>
-            {album.length===0?<Text style={s.hint}>Add a sample image from your phone.</Text>:
-              <ScrollView horizontal contentContainerStyle={{gap:10}}>{album.map(p=><Pressable accessibilityRole="button" accessibilityLabel={"View photo "+p.id} key={p.id} onPress={()=>setSheet(p.uri)}>
+            {album.length===0?<Text style={s.hint}>Take a photo or choose one from your phone.</Text>:
+              <FlatList horizontal data={album} keyExtractor={item=>String(item.id)} initialNumToRender={4} windowSize={3}
+                contentContainerStyle={{gap:10}} renderItem={({item:p})=><Pressable accessibilityRole="button" accessibilityLabel={"View photo "+p.id} key={p.id} onPress={()=>setSheet(p.uri)}>
                 <Image source={{uri:p.uri}} style={s.thumb} resizeMethod="resize"/>
-              </Pressable>)}</ScrollView>}
+              </Pressable>}/>}
           </View>
           <View style={s.section} onLayout={e=>{offsets.current.note=e.nativeEvent.layout.y;}}>
             <Text style={s.meta}>JOB DIARY  /  {diary.length}</Text>
@@ -149,10 +134,17 @@ function App() {
         </Animated.View>
       </ScrollView>
       <View style={s.dock}>
-        <Button icon="photo" label="Add photo" primary disabled={busy} onPress={()=>save("photo")}/>
+        <Button icon="photo" label={waiting.length?"Review ("+waiting.length+")":"Add photo"} primary disabled={busy} onPress={()=>setSheet("camera")}/>
         <Button icon="note" label={draft?"Edit draft":"Add note"} disabled={busy} onPress={()=>setSheet("note")}/>
       </View>
-      <Modal visible={!!sheet} transparent animationType={reduce?"none":"slide"} onRequestClose={close}>
+      {sheet==="camera"&&<Capture job={job} initial={waiting} reduce={reduce}
+        onClose={async()=>{
+          setBusy(true); setSheet(null);
+          try { setQueue(await pending(db)); setPhotos(await allPhotos(db)); }
+          catch { setError("Reload to see the latest photos."); }
+          finally { setBusy(false); }
+        }}/>}
+      <Modal visible={!!sheet&&sheet!=="camera"} transparent animationType={reduce?"none":"slide"} onRequestClose={close}>
         <SafeAreaView style={s.overlay}>
           <KeyboardAvoidingView behavior="height" style={{flex:1,justifyContent:"flex-end"}}>
             <View style={[s.panel,sheet!=="note"&&{flex:1}]}>
@@ -162,8 +154,8 @@ function App() {
               {sheet==="note"?<>
                 <TextInput autoFocus multiline editable={!busy} style={s.input} value={draft} accessibilityLabel="Practice note"
                   onChangeText={v=>setDrafts(d=>({...d,[id]:v}))} placeholder="What did you find or complete?" placeholderTextColor={grey} maxLength={500}/>
-                <View style={s.row}><Button label="Close" onPress={close} disabled={busy}/><Button label="Save note" primary disabled={busy||!draft.trim()} onPress={()=>save("note")}/></View>
-              </>:sheet&&<Image source={{uri:sheet}} style={{flex:1}} resizeMode="contain" resizeMethod="resize"/>}
+                <View style={s.row}><Button label="Close" onPress={close} disabled={busy}/><Button label="Save note" primary disabled={busy||!draft.trim()} onPress={()=>save()}/></View>
+              </>:sheet&&sheet!=="camera"&&<Image source={{uri:sheet}} style={{flex:1}} resizeMode="contain" resizeMethod="resize"/>}
             </View>
           </KeyboardAvoidingView>
         </SafeAreaView>

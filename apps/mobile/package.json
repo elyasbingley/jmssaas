@@ -1,55 +1,20 @@
 {
   "name": "mobile",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "main": "beta/index.js",
   "dependencies": {
-    "@expo-google-fonts/jetbrains-mono": "^0.4.1",
-    "@expo-google-fonts/share-tech-mono": "^0.4.1",
-    "@expo-google-fonts/vt323": "^0.4.1",
-    "@jmssaas/shared": "workspace:*",
-    "@journeyapps/react-native-quick-sqlite": "^2.5.2",
-    "@powersync/common": "^1.57.2",
-    "@powersync/react": "^1.10.0",
-    "@powersync/react-native": "^1.35.9",
-    "@react-native-async-storage/async-storage": "^3.1.1",
-    "@react-native-community/datetimepicker": "^9.1.0",
-    "@stripe/stripe-terminal-react-native": "0.0.1-beta.34",
-    "@supabase/supabase-js": "^2.110.7",
-    "base64-arraybuffer": "^1.0.2",
-    "buffer": "^6.0.3",
-    "expo": "~57.0.7",
-    "expo-build-properties": "~57.0.23",
-    "expo-camera": "^57.0.3",
-    "expo-constants": "^57.0.6",
-    "expo-dev-client": "~57.0.8",
-    "expo-device": "^57.0.2",
-    "expo-document-picker": "^57.0.0",
-    "expo-file-system": "^57.0.1",
-    "expo-font": "^57.0.4",
-    "expo-image-manipulator": "^57.0.21",
-    "expo-image-picker": "^57.0.5",
-    "expo-linking": "^57.0.3",
-    "expo-location": "^57.0.6",
-    "expo-notifications": "^57.0.24",
-    "expo-print": "^57.0.1",
-    "expo-router": "^57.0.7",
-    "expo-sharing": "^57.0.7",
-    "expo-status-bar": "~57.0.1",
-    "expo-updates": "^57.0.23",
-    "react": "19.2.7",
-    "react-dom": "^19.2.7",
-    "react-native": "0.86.0",
-    "react-native-get-random-values": "^2.0.0",
-    "react-native-image-viewing": "^0.2.2",
-    "react-native-maps": "^1.29.0",
-    "react-native-markdown-display": "^7.0.2",
-    "react-native-safe-area-context": "^5.8.0",
-    "react-native-screens": "^4.26.2",
-    "react-native-svg": "15.13.0",
-    "react-native-url-polyfill": "^4.0.0",
-    "react-native-view-shot": "4.0.3",
-    "react-native-web": "^0.21.2",
-    "uuid": "^14.0.1"
+    "expo": "57.0.34",
+    "expo-build-properties": "~57.0.24",
+    "expo-camera": "~57.0.6",
+    "expo-file-system": "~57.0.7",
+    "expo-document-picker": "~57.0.3",
+    "expo-sqlite": "~57.0.6",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-svg": "15.15.4",
+    "react-dom": "19.2.3",
+    "expo-system-ui": "~57.0.4"
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
@@ -58,27 +23,7 @@
   "scripts": {
     "dev": "expo start",
     "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "test": "node --test beta/check.cjs"
   },
-  "private": true,
-  "expo": {
-    "autolinking": {
-      "exclude": [
-        "@stripe/stripe-terminal-react-native",
-        "react-native-maps",
-        "expo-notifications",
-        "expo-dev-client",
-        "expo-dev-launcher",
-        "expo-dev-menu",
-        "expo-dev-menu-interface",
-        "expo-updates",
-        "expo-location",
-        "expo-camera",
-        "expo-image-picker",
-        "expo-router"
-      ]
-    }
-  }
+  "private": true
 }
