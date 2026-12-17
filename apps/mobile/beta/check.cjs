@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,14);
+  assert.equal(app.android.versionCode,15);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -474,4 +474,33 @@ test("Practice billing links jobs, isolates clients, converts once and survives 
  assert.equal((await allNotes(db))[0].body,"existing");
  const {layout}=await loadHome(db);await saveHome(db,{...layout,role:"Technician"});
  await assert.rejects(documents(db,"B01"));await assert.rejects(saveDocument(db,"B01",d));await assert.rejects(convert(db,"B01",updated));
+});
+test("JMS pricing and breakdown survive quote save, conversion and reopening",async t=>{
+ const {computeItemizedLinePricing,calculateDocumentTotals,scaleItemizedLineForQuantity}=require("./shared");
+ const {saveDocument,documents,convert,totals,asLine}=require("./billing");
+ const conn=new DatabaseSync(":memory:");t.after(()=>conn.close());
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ await initialise(db);
+ const item={...asLine({description:"Ridge",qty:"10",price:"0",gst:true},0),pricing_model:"itemized",unit:"lm",material_margin_percent:20,waste_percent:10,contingency_percent:5,tip_fees_cents:1500,travel_cost_cents:2000,equipment_hire_cents:5000,subcontractor_cost_cents:5500,is_subcontracted:true,subcontractor_margin_percent:10,crew:[{worker_name:"A",cost_rate_cents:5500,charge_out_rate_cents:11000,hours:3},{worker_name:"B",cost_rate_cents:2400,charge_out_rate_cents:5500,hours:2}],materials:[{description:"Compound",quantity:2,unit_cost_cents:5000}],internal_notes:"Private",warranty_text:"Sample"};
+ item.unit_price_cents=computeItemizedLinePricing(item).unitPriceCents;
+ const optional={...item,sort_order:1,is_optional:true,is_included:false};
+ const lines=[item,optional];
+ assert.equal(totals(lines).total,calculateDocumentTotals([item]).total_cents);
+ assert.equal(scaleItemizedLineForQuantity(item,20).crew[0].hours,6);
+ await saveDocument(db,"B03",{kind:"quote",job:"B03",date:"",notes:"",lines});
+ const [quote]=await documents(db,"B03");
+ assert.deepEqual(quote.lines,lines);
+ await convert(db,"B03",quote);
+ const [invoice]=await documents(db,"B03");
+ assert.deepEqual(invoice.lines,lines);
+ assert.equal(totals(invoice.lines).total,calculateDocumentTotals(lines).total_cents);
+});
+test("production editor uses practice-only catalogue sources in this build",async()=>{
+ const bindings=require("./bindings");
+ const {supabase:practice}=require("./catalogue");
+ assert.equal(bindings["../lib/supabase"],"catalogue.js");
+ const {data}=await practice.from("price_book_items").select("*").ilike("description","%ridge%").order("description").limit(20);
+ assert.equal(data[0].pricing_model,"itemized");
+ assert.equal((await practice.from("price_book_item_crew").select("*").eq("price_book_item_id",data[0].id)).data.length,1);
+ assert.equal((await practice.from("price_book_item_variations").select("*").eq("price_book_item_id","tile")).data.length,1);
 });

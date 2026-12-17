@@ -13,6 +13,12 @@ Option D combines the day’s schedule, a business overview and configurable wid
 - [x] 3.5 Settings and personalisation. More contains phone preferences and Owner-preview completion rules. The preview selector is for testing only. Leave the completion checklist on the job.
 - [ ] Fix clipped Required and Remind labels. Verify the final wording on Pixel with large text. Keep the existing stored rules.
 
+## Production source for all remaining stages
+
+Check the Vercel production revision against main before each change. Use the actual mobile screens, shared components, permissions, calculations and persistence paths from that revision. Keep display changes separate from business logic. Record discrepancies for review. Never merge the offline entry point, build configuration, practice adapters or SQLite workflows into production.
+
+The 1.12 preview renders the production LineItemEditor, AddLineItemBar, UnitPicker and LineItemSummary. Its document shell and storage are still offline. Review the complete live quote options, templates, referral sources, notifications, permissions, conversion and payment flows before claiming live parity. Earlier beta screens remain interaction previews.
+
 ## After Stage 3 – Return to job cards
 
 Before moving on, compare the current JMS mobile and desktop job cards with the beta again. Plan and test each missing workflow. The practice card covers only part of JMS.

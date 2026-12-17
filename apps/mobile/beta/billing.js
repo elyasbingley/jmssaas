@@ -7,44 +7,50 @@ function draft(job, kind) {
 function number(kind, id) {
   return "B-" + (kind === "quote" ? "Q" : "INV") + String(id).padStart(3, "0");
 }
-function money(cents) {
-  return (
-    "$" +
-    Math.floor(cents / 100)
-      .toString()
-      .replace(/\B(?=(\d{3})+(?!\d))/g, ",") +
-    "." +
-    String(cents % 100).padStart(2, "0")
-  );
-}
+const {
+  calculateDocumentTotals,
+  lineItemSubtotalCents,
+  formatCentsAsAud,
+  computeItemizedLinePricing,
+  computeLineItemUnitPriceCents,
+} = require("./shared");
+const money = formatCentsAsAud;
 function scaled(text) {
   const value = String(text).trim();
   if (!/^(?:\d{1,8}(?:\.\d{0,2})?|\.\d{1,2})$/.test(value)) return null;
   const [whole, fraction = ""] = value.split(".");
   return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
 }
+// Accept the simple draft format from 1.11 without rewriting stored originals.
+function asLine(item, i) {
+  if (item.quantity !== undefined) return item;
+  const qty = scaled(item.qty),
+    price = scaled(item.price);
+  if (!qty || price === null || typeof item.gst !== "boolean")
+    throw Error("Check item " + (i + 1) + ".");
+  return {
+    description: item.description,
+    quantity: qty / 100,
+    unit_price_cents: price,
+    material_cost_cents: price,
+    labour_rate_cents: 0,
+    labour_hours: 0,
+    markup_percent: 0,
+    gst_applicable: item.gst,
+    sort_order: i,
+  };
+}
 function totals(lines) {
-  if (!Array.isArray(lines) || !lines.length) throw Error("Add a line item.");
-  let subtotal = 0,
-    gst = 0;
-  const amounts = lines.map((item, i) => {
-    const q = scaled(item.qty),
-      p = scaled(item.price);
-    if (!q || p === null || typeof item.gst !== "boolean")
-      throw Error(
-        "Check quantity and price on item " +
-          (i + 1) +
-          ". Use up to two decimal places.",
-      );
-    if (!Number.isSafeInteger(q * p))
-      throw Error("Check the amount on item " + (i + 1) + ".");
-    const net = Math.round((q * p) / 100);
-    subtotal += net;
-    if (item.gst) gst += Math.round(net / 10);
-    return net;
-  });
-  if (!Number.isSafeInteger(subtotal + gst)) throw Error("Total too large.");
-  return { subtotal, gst, total: subtotal + gst, amounts };
+  if (!lines.length) throw Error("Add a line item.");
+  const items = lines.map(asLine);
+  const values = calculateDocumentTotals(items);
+  if (!Number.isSafeInteger(values.total_cents)) throw Error("Check amounts.");
+  return {
+    subtotal: values.subtotal_cents,
+    gst: values.gst_cents,
+    total: values.total_cents,
+    amounts: items.map(lineItemSubtotalCents),
+  };
 }
 function validate(doc) {
   if (!["quote", "invoice"].includes(doc.kind))
@@ -55,6 +61,20 @@ function validate(doc) {
   )
     throw Error("Enter a valid date or leave it blank.");
   const values = totals(doc.lines);
+  doc.lines.map(asLine).forEach((item, i) => {
+    const expected =
+      item.pricing_model === "itemized"
+        ? computeItemizedLinePricing(item).unitPriceCents
+        : computeLineItemUnitPriceCents(item);
+    if (
+      !(item.quantity > 0) ||
+      !Number.isFinite(item.quantity) ||
+      !Number.isSafeInteger(expected) ||
+      expected !== item.unit_price_cents ||
+      expected < 0
+    )
+      throw Error("Check quantity and pricing on item " + (i + 1) + ".");
+  });
   const empty = doc.lines.findIndex((l) => !l.description.trim());
   if (empty >= 0) throw Error("Describe item " + (empty + 1) + ".");
   return values;
@@ -112,7 +132,7 @@ module.exports = {
   draft,
   number,
   money,
-  scaled,
+  asLine,
   totals,
   validate,
   initBilling,

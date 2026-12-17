@@ -395,11 +395,12 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
   return {
     container: { marginBottom: 12 },
     input: {
+      minHeight: 52,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 8,
+      borderRadius: 13,
       padding: 12,
-      fontSize: 15,
+      fontSize: 16,
       color: tokens.textPrimary,
       backgroundColor: tokens.background,
       ...mono,
@@ -407,10 +408,10 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
     placeholder: { color: tokens.textMuted },
     spinner: { marginTop: 8 },
     results: { borderWidth: 1, borderColor: tokens.border, borderRadius: 8, marginTop: 8, overflow: "hidden" as const, backgroundColor: tokens.surface },
-    resultRow: { padding: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border },
+    resultRow: { minHeight: 50, justifyContent: "center" as const, padding: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border },
     resultText: { fontSize: 14, color: tokens.textPrimary, ...mono },
-    addButtonRow: { flexDirection: "row" as const, gap: 20 },
-    addButton: { alignSelf: "flex-start" as const, paddingVertical: 8 },
+    addButtonRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8, marginTop: 10 },
+    addButton: { minHeight: 50, flexGrow: 1, justifyContent: "center" as const, alignItems: "center" as const, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, padding: 12 },
     addButtonText: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     bundleError: { color: tokens.danger, marginBottom: 8, ...mono },
     modalTitle: {
@@ -422,9 +423,9 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
       ...mono,
     },
     modalSubtitle: { color: tokens.textMuted, marginBottom: 4, ...mono },
-    variationRow: { paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border },
+    variationRow: { minHeight: 50, justifyContent: "center" as const, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border },
     variationRowText: { fontSize: 15, color: tokens.textPrimary, ...mono },
-    modalCancel: { marginTop: 8, alignSelf: "flex-end" as const },
+    modalCancel: { padding: 14, minHeight: 48, marginTop: 8, alignSelf: "flex-end" as const },
     modalCancelText: { color: tokens.accent, fontWeight: "600" as const, ...mono },
   };
 }

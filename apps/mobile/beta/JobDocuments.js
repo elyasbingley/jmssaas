@@ -1,3 +1,9 @@
+import {
+  LineItemEditor,
+  LineItemSummary,
+  normalizeLineItem,
+  emptyLineItem,
+} from "./practiceEditor";
 import React, { useState, useRef, useEffect } from "react";
 import {
   Text,
@@ -16,7 +22,7 @@ import { loadHome } from "./homeLayout";
 import { contact } from "./store";
 import { key, shift, label } from "./schedule";
 import {
-  blank,
+  asLine,
   draft,
   number,
   money,
@@ -76,24 +82,6 @@ function Field({ title, value, change, numeric, multi, placeholder, max }) {
     </View>
   );
 }
-function Summary({ amount }) {
-  return (
-    <View style={s.card}>
-      {[
-        ["Subtotal", amount?.subtotal],
-        ["GST", amount?.gst],
-        ["Total AUD", amount?.total],
-      ].map(([title, cents], i) => (
-        <View key={title} style={s.split}>
-          <Text style={i === 2 ? s.name : s.body}>{title}</Text>
-          <Text style={i === 2 ? s.highlight : s.body}>
-            {cents == null ? "—" : money(cents)}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
 export function JobDocuments({ job, reduce, disabled }) {
   const [docs, setDocs] = useState(null),
     [failed, fail] = useState(false),
@@ -148,7 +136,16 @@ export function JobDocuments({ job, reduce, disabled }) {
     dirty.current = false;
   }
   function begin(d) {
-    set(d);
+    set(
+      d
+        ? {
+            ...d,
+            lines: d.id
+              ? d.lines.map((item, i) => normalizeLineItem(asLine(item, i), i))
+              : [emptyLineItem(0)],
+          }
+        : null,
+    );
     warn("");
     dirty.current = false;
   }
@@ -156,11 +153,6 @@ export function JobDocuments({ job, reduce, disabled }) {
     dirty.current = true;
     warn("");
     set({ ...edit, ...patch });
-  }
-  function line(i, patch) {
-    change({
-      lines: edit.lines.map((l, n) => (n === i ? { ...l, ...patch } : l)),
-    });
   }
   function back() {
     if (lock.current) return;
@@ -319,66 +311,15 @@ export function JobDocuments({ job, reduce, disabled }) {
                   </>
                 ) : edit ? (
                   <>
-                    {edit.lines.map((item, i) => (
-                      <View key={i} style={s.card}>
-                        <View style={s.split}>
-                          <Text style={s.tag}>ITEM {i + 1}</Text>
-                          {edit.lines.length > 1 && (
-                            <Button
-                              title="Remove"
-                              danger
-                              hint={"Remove item " + (i + 1)}
-                              onPress={() =>
-                                change({
-                                  lines: edit.lines.filter((_, n) => n !== i),
-                                })
-                              }
-                            />
-                          )}
-                        </View>
-                        <Field
-                          title="Description"
-                          placeholder="Work or materials"
-                          value={item.description}
-                          multi
-                          change={(description) => line(i, { description })}
-                        />
-                        <View style={s.row}>
-                          <Field
-                            title="Quantity"
-                            numeric
-                            max={11}
-                            value={item.qty}
-                            change={(qty) => line(i, { qty })}
-                          />
-                          <Field
-                            title="Unit price ex GST"
-                            placeholder="0.00"
-                            numeric
-                            max={11}
-                            value={item.price}
-                            change={(price) => line(i, { price })}
-                          />
-                        </View>
-                        <View style={s.split}>
-                          <Button
-                            title={item.gst ? "GST 10%  ✓" : "GST off"}
-                            primary={item.gst}
-                            onPress={() => line(i, { gst: !item.gst })}
-                          />
-                          <Text style={s.name}>
-                            {amount ? money(amount.amounts[i]) : "—"}
-                          </Text>
-                        </View>
-                      </View>
-                    ))}
-                    <Button
-                      title="+ Add line item"
-                      onPress={() =>
-                        change({ lines: [...edit.lines, blank()] })
-                      }
+                    <Text style={s.small}>
+                      Practice price book · Search “ridge” or “tile” for sample
+                      items. Prices are ex GST.
+                    </Text>
+                    <LineItemEditor
+                      items={edit.lines}
+                      onChange={(lines) => change({ lines })}
+                      tenantId="practice"
                     />
-                    <Summary amount={amount} />
                     <View style={s.card}>
                       <Field
                         title={dateTitle + " (optional)"}
@@ -437,20 +378,7 @@ export function JobDocuments({ job, reduce, disabled }) {
                         />
                       )}
                     </View>
-                    {view.lines.map((item, i) => (
-                      <View key={i} style={s.card}>
-                        <Text style={s.name}>{item.description}</Text>
-                        <View style={s.split}>
-                          <Text style={s.body}>
-                            {item.qty} ×{" "}
-                            {money(Math.round(Number(item.price) * 100))} ·{" "}
-                            {item.gst ? "GST 10%" : "GST off"}
-                          </Text>
-                          <Text style={s.name}>{money(amount.amounts[i])}</Text>
-                        </View>
-                      </View>
-                    ))}
-                    <Summary amount={amount} />
+                    <LineItemSummary items={view.lines.map(asLine)} />
                     {!!view.notes && <Text style={s.body}>{view.notes}</Text>}
                   </>
                 )}
