@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,8);
+  assert.equal(app.android.versionCode,9);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -257,4 +257,16 @@ test("quick actions retain the active section and Back returns home",()=>{
  const days=practiceAgenda(new Date(2026,11,31),jobs);
  assert.deepEqual(days.map(d=>d.date),[31,1,2]);
  assert.deepEqual(days.flatMap(d=>d.jobs),jobs);
+});
+
+test("More after loading settings never requires a job or renders a hidden checklist",()=>{
+  const {panelState}=require("./completion");
+  const rules={photos:"Required",notes:"Remind"};
+  for(const page of [null,"settings",null,"settings",null]){
+    const state=panelState(true,page,rules);
+    assert.equal(state.visible,page==="settings");
+    assert.equal(state.settings,page==="settings");
+  }
+  assert.equal(panelState(true,"check",rules).visible,false);
+  assert.equal(panelState(false,"check",rules,{photos:0,notes:1}).blocked,true);
 });

@@ -179,7 +179,7 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.6.0</Text></View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.6.1</Text></View>
       {tab==="Jobs"&&<View style={s.row}>{jobs.map(j=><Button key={j.id} label={j.id+(queue.some(p=>p.job===j.id)?" •":"")} selected={j.id===id} primary={j.id===id}
         disabled={busy} onPress={()=>{if(!lock.current) select(j.id);}}/>)}</View>}
     </View>

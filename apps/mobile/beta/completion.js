@@ -68,3 +68,15 @@ module.exports = {
   finish,
   reopen,
 };
+
+// More has no selected job. Only evaluate a checklist when it is opened.
+function panelState(settingsOnly, page, rules, counts) {
+  const settings = settingsOnly && page === "settings";
+  const check = !settingsOnly && page === "check";
+  return {
+    settings,
+    visible: settings || check,
+    ...(check ? assess(rules, counts) : { blocked: false, warn: false }),
+  };
+}
+module.exports.panelState = panelState;

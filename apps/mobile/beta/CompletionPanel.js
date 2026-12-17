@@ -12,7 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { db } from "./db";
 import {
   modes,
-  assess,
+  panelState,
   rulesForJobs,
   saveRules,
   completed,
@@ -76,7 +76,7 @@ export function CompletionPanel({
   async function refresh() {
     try {
       const current = await rulesForJobs(db);
-      setDone((await completed(db)).includes(job));
+      if (!settingsOnly) setDone((await completed(db)).includes(job));
       setRules(current);
       setFailed(false);
     } catch {
@@ -89,8 +89,12 @@ export function CompletionPanel({
   if (failed)
     return <Action label="Reload completion checks" onPress={refresh} />;
   if (!rules) return null;
-  const { blocked, warn } = assess(rules, counts);
-  const settings = page === "settings";
+  const { blocked, warn, settings, visible } = panelState(
+    settingsOnly,
+    page,
+    rules,
+    counts,
+  );
   const close = () => {
     if (!lock.current) setPage(null);
   };
@@ -101,7 +105,7 @@ export function CompletionPanel({
     }
   };
   async function apply() {
-    if (lock.current || (!settings && !done && blocked)) return;
+    if (!visible || lock.current || (!settings && !done && blocked)) return;
     lock.current = true;
     setBusy(true);
     try {
@@ -157,161 +161,163 @@ export function CompletionPanel({
           onPress={() => setPage("check")}
         />
       )}
-      <Modal
-        visible={!!page}
-        transparent
-        animationType="fade"
-        onRequestClose={close}
-      >
-        <SafeAreaView
-          style={{
-            flex: 1,
-            justifyContent: "flex-end",
-            backgroundColor: "#000a",
-          }}
+      {visible && (
+        <Modal
+          visible={true}
+          transparent
+          animationType="fade"
+          onRequestClose={close}
         >
-          <View style={s.panel}>
-            <ScrollView contentContainerStyle={{ gap: 18 }}>
-              <Text style={s.kicker}>
-                {settings ? "PRACTICE  /  ALL JOBS" : job + "  /  PRACTICE"}
-              </Text>
-              <Text accessibilityRole="header" style={s.title}>
-                {settings
-                  ? "Completion settings"
-                  : done
-                    ? "Reopen this job?"
-                    : "Ready to finish?"}
-              </Text>
-              {settings ? (
-                <>
-                  <Text style={s.body}>
-                    Applies to all practice jobs on this phone. Completed jobs
-                    stay complete.
-                  </Text>
-                  {["photos", "notes"].map((k) => (
-                    <View key={k} style={{ gap: 10 }}>
-                      <Text style={s.label}>
-                        {k === "photos" ? "Job photos" : "Diary notes"}
-                      </Text>
-                      <View style={s.row}>
-                        {modes.map((mode) => (
-                          <Action
-                            key={mode}
-                            label={mode}
-                            choice
-                            primary={edit[k] === mode}
-                            disabled={busy}
-                            onPress={() => setEdit({ ...edit, [k]: mode })}
-                          />
-                        ))}
-                      </View>
-                    </View>
-                  ))}
-                  <Text style={s.body}>
-                    Optional lets you finish without a reminder. Remind asks
-                    before you skip. Required needs at least one saved item.
-                  </Text>
-                </>
-              ) : done ? (
-                <Text style={s.body}>
-                  All photos, folders and diary entries will stay on this job.
-                  Current rules apply when you finish again.
+          <SafeAreaView
+            style={{
+              flex: 1,
+              justifyContent: "flex-end",
+              backgroundColor: "#000a",
+            }}
+          >
+            <View style={s.panel}>
+              <ScrollView contentContainerStyle={{ gap: 18 }}>
+                <Text style={s.kicker}>
+                  {settings ? "PRACTICE  /  ALL JOBS" : job + "  /  PRACTICE"}
                 </Text>
-              ) : (
-                <>
-                  {["photos", "notes"].map((k) => (
-                    <View key={k} style={s.card}>
-                      <View style={s.row}>
+                <Text accessibilityRole="header" style={s.title}>
+                  {settings
+                    ? "Completion settings"
+                    : done
+                      ? "Reopen this job?"
+                      : "Ready to finish?"}
+                </Text>
+                {settings ? (
+                  <>
+                    <Text style={s.body}>
+                      Applies to all practice jobs on this phone. Completed jobs
+                      stay complete.
+                    </Text>
+                    {["photos", "notes"].map((k) => (
+                      <View key={k} style={{ gap: 10 }}>
                         <Text style={s.label}>
-                          {k === "photos" ? "Photos" : "Notes"} · {counts[k]}{" "}
-                          saved
+                          {k === "photos" ? "Job photos" : "Diary notes"}
                         </Text>
-                        <Text
-                          style={{
-                            paddingHorizontal: 8,
-                            flexShrink: 1,
-                            fontWeight: "700",
-                            color: counts[k]
-                              ? mint
-                              : rules[k] === "Optional"
-                                ? muted
-                                : rules[k] === "Required"
-                                  ? "#ff9187"
-                                  : gold,
-                          }}
-                        >
-                          {counts[k]
-                            ? "✓ Saved"
-                            : rules[k] === "Remind"
-                              ? "Recommended"
-                              : rules[k]}
-                        </Text>
+                        <View style={s.row}>
+                          {modes.map((mode) => (
+                            <Action
+                              key={mode}
+                              label={mode}
+                              choice
+                              primary={edit[k] === mode}
+                              disabled={busy}
+                              onPress={() => setEdit({ ...edit, [k]: mode })}
+                            />
+                          ))}
+                        </View>
                       </View>
-                      {k === "photos" && pending > 0 && (
-                        <Text style={s.body}>
-                          {pending} still in Review. Only photos saved to the
-                          gallery count.
-                        </Text>
-                      )}
-                      {k === "notes" && draft && (
-                        <Text style={s.body}>
-                          Your draft hasn’t been saved.
-                        </Text>
-                      )}
-                      {(!counts[k] ||
-                        (k === "photos" ? pending > 0 : draft)) && (
-                        <Action
-                          disabled={busy}
-                          label={
-                            k === "photos"
-                              ? pending
-                                ? "Review photos"
-                                : "Add photo"
-                              : draft
-                                ? "Resume note"
-                                : "Add note"
-                          }
-                          onPress={() => go(k === "photos" ? photo : note)}
-                        />
-                      )}
-                    </View>
-                  ))}
-                  {blocked ? (
-                    <Text style={[s.body, { color: gold }]}>
-                      Save at least one of each required item to finish.
+                    ))}
+                    <Text style={s.body}>
+                      Optional lets you finish without a reminder. Remind asks
+                      before you skip. Required needs at least one saved item.
                     </Text>
-                  ) : warn ? (
-                    <Text style={[s.body, { color: gold }]}>
-                      No{" "}
-                      {["photos", "notes"]
-                        .filter((k) => !counts[k] && rules[k] === "Remind")
-                        .join(" or ")}{" "}
-                      saved. Finish anyway?
-                    </Text>
-                  ) : null}
-                </>
-              )}
-              {(settings || done || !blocked) && (
-                <Action
-                  primary
-                  disabled={busy}
-                  label={
-                    settings
-                      ? "Save settings"
-                      : done
-                        ? "Confirm reopen"
-                        : warn
-                          ? "Finish anyway"
-                          : "Confirm completion"
-                  }
-                  onPress={apply}
-                />
-              )}
-              <Action label="Cancel" disabled={busy} onPress={close} />
-            </ScrollView>
-          </View>
-        </SafeAreaView>
-      </Modal>
+                  </>
+                ) : done ? (
+                  <Text style={s.body}>
+                    All photos, folders and diary entries will stay on this job.
+                    Current rules apply when you finish again.
+                  </Text>
+                ) : (
+                  <>
+                    {["photos", "notes"].map((k) => (
+                      <View key={k} style={s.card}>
+                        <View style={s.row}>
+                          <Text style={s.label}>
+                            {k === "photos" ? "Photos" : "Notes"} · {counts[k]}{" "}
+                            saved
+                          </Text>
+                          <Text
+                            style={{
+                              paddingHorizontal: 8,
+                              flexShrink: 1,
+                              fontWeight: "700",
+                              color: counts[k]
+                                ? mint
+                                : rules[k] === "Optional"
+                                  ? muted
+                                  : rules[k] === "Required"
+                                    ? "#ff9187"
+                                    : gold,
+                            }}
+                          >
+                            {counts[k]
+                              ? "✓ Saved"
+                              : rules[k] === "Remind"
+                                ? "Recommended"
+                                : rules[k]}
+                          </Text>
+                        </View>
+                        {k === "photos" && pending > 0 && (
+                          <Text style={s.body}>
+                            {pending} still in Review. Only photos saved to the
+                            gallery count.
+                          </Text>
+                        )}
+                        {k === "notes" && draft && (
+                          <Text style={s.body}>
+                            Your draft hasn’t been saved.
+                          </Text>
+                        )}
+                        {(!counts[k] ||
+                          (k === "photos" ? pending > 0 : draft)) && (
+                          <Action
+                            disabled={busy}
+                            label={
+                              k === "photos"
+                                ? pending
+                                  ? "Review photos"
+                                  : "Add photo"
+                                : draft
+                                  ? "Resume note"
+                                  : "Add note"
+                            }
+                            onPress={() => go(k === "photos" ? photo : note)}
+                          />
+                        )}
+                      </View>
+                    ))}
+                    {blocked ? (
+                      <Text style={[s.body, { color: gold }]}>
+                        Save at least one of each required item to finish.
+                      </Text>
+                    ) : warn ? (
+                      <Text style={[s.body, { color: gold }]}>
+                        No{" "}
+                        {["photos", "notes"]
+                          .filter((k) => !counts[k] && rules[k] === "Remind")
+                          .join(" or ")}{" "}
+                        saved. Finish anyway?
+                      </Text>
+                    ) : null}
+                  </>
+                )}
+                {(settings || done || !blocked) && (
+                  <Action
+                    primary
+                    disabled={busy}
+                    label={
+                      settings
+                        ? "Save settings"
+                        : done
+                          ? "Confirm reopen"
+                          : warn
+                            ? "Finish anyway"
+                            : "Confirm completion"
+                    }
+                    onPress={apply}
+                  />
+                )}
+                <Action label="Cancel" disabled={busy} onPress={close} />
+              </ScrollView>
+            </View>
+          </SafeAreaView>
+        </Modal>
+      )}
     </View>
   );
 }
