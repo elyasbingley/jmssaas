@@ -46,7 +46,7 @@ function display(k, v) {
       : Math.floor(v / 60) + " hr" + (v % 60 ? " " + (v % 60) + " min" : "");
   return v;
 }
-export function Settings({ prefs, save, busy, changed }) {
+export function Settings({ prefs, save, busy, changed, shortcuts }) {
   const [field, select] = useState(null),
     [role, setRole] = useState(null),
     [attempt, retry] = useState(0);
@@ -108,6 +108,7 @@ export function Settings({ prefs, save, busy, changed }) {
       <Text accessibilityRole="header" style={s.title}>
         Settings
       </Text>
+      {shortcuts}
       {group("ON THIS PHONE", ["launch", "sort", "mode"])}
       {group("NEW VISITS", ["start", "duration"])}
       {group("MOTION & FEEDBACK", ["motion", "vibrate"])}

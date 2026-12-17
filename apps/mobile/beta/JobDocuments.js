@@ -82,7 +82,7 @@ function Field({ title, value, change, numeric, multi, placeholder, max }) {
     </View>
   );
 }
-export function JobDocuments({ job, reduce, disabled }) {
+export function JobDocuments({ job, reduce, disabled, initialKind }) {
   const [docs, setDocs] = useState(null),
     [failed, fail] = useState(false),
     [attempt, retry] = useState(0);
@@ -98,7 +98,13 @@ export function JobDocuments({ job, reduce, disabled }) {
     async function load() {
       if ((await loadHome(db)).layout.role !== "Owner") return;
       const rows = await documents(db, job.id);
-      if (active) setDocs(rows);
+      if (active) {
+        setDocs(rows);
+        if(initialKind==="Quote"||initialKind==="Invoice"){
+          const k=initialKind.toLowerCase();
+          show(k);begin(draft(job.id,k));
+        }
+      }
     }
     load().catch(() => {
       if (active) fail(true);

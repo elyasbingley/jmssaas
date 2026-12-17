@@ -166,7 +166,7 @@ export default function CalendarEventDetailScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
+      <Pressable onPress={() => router.canGoBack()?router.back():router.navigate("/")} hitSlop={8}>
         <Text style={styles.link}>‹ Back</Text>
       </Pressable>
       <Text style={styles.headerTitle}>Event</Text>
@@ -342,17 +342,17 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       textTransform: "uppercase" as const,
       ...mono,
     },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.background },
     pickerFieldText: { fontSize: font.body, color: tokens.textPrimary, ...mono },
     pickerFieldPlaceholder: { fontSize: font.body, color: tokens.textMuted, ...mono },
     googleSyncNotice: { color: tokens.textMuted, fontSize: font.label, marginTop: 16, ...mono },
     personalTitle: { fontSize: font.title - 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     personalMeta: { fontSize: font.body - 1, color: tokens.textPrimary, marginTop: 6, ...mono },
     personalDescription: { fontSize: font.body - 1, color: tokens.textPrimary, marginTop: 12, ...mono },
-    personalNotice: { fontSize: font.label, color: tokens.textMuted, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 12, marginTop: 20, ...mono },
+    personalNotice: { fontSize: font.label, color: tokens.textMuted, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 12, marginTop: 20, ...mono },
     error: { color: tokens.danger, marginTop: 12, ...mono },
     saveButtonWrap: { marginTop: 20 },
-    deleteButton: { borderRadius: 3, padding: 14, alignItems: "center" as const, marginTop: 12, borderWidth: 1, borderColor: tokens.danger },
+    deleteButton: { borderRadius: 14, padding: 14, alignItems: "center" as const, marginTop: 12, borderWidth: 1, borderColor: tokens.danger },
     deleteButtonText: { color: tokens.danger, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 24, ...mono },
   };

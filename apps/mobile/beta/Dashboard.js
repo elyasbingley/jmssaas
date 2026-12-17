@@ -125,7 +125,7 @@ function Editor({ role, initial, close, save, busy }) {
   );
 }
 export function Dashboard({
-  jobs,
+  jobs,desk,
   open,
   notes,
   photos,
@@ -174,7 +174,7 @@ export function Dashboard({
     setBusy(true);
     try {
       const updated = await saveHome(db, { ...layout, ...change });
-      setHome({ ...home, layout: updated });
+      setHome({ ...home, layout: updated });desk.setRole(updated.role);
       edit(false);
     } catch {
       Alert.alert(
@@ -187,7 +187,7 @@ export function Dashboard({
     }
   }
   const date = new Date(),
-    { rows, next, finished } = visits(date, jobs, done);
+    { rows, next, finished } = visits(date, role==="Owner"?jobs:jobs.filter(j=>j.worker===role), done);
   const count = (items, j) => items.filter((item) => item.job === j.id).length;
   const pending = jobs.filter((j) => count(queue, j) || drafts[j.id]?.trim());
   function line(j, heading, detail, rowKey) {
@@ -235,7 +235,7 @@ export function Dashboard({
             <Text style={[s.label, { color: mint }]}>Open {job.id} →</Text>
           </Pressable>
           <View style={s.row}>
-            <Button wide title="Call" press={() => openContact(info, true)} />
+            <Button disabled={!info.phone} wide title="Call" press={() => openContact(info, true)} />
             <Button
               wide
               title="Navigate"
@@ -377,6 +377,10 @@ export function Dashboard({
             }}
           />
         ))}
+      </View>
+      <View style={s.row}>
+        <Button wide active title={desk.local["clock"+role]?"Clock off · "+new Date(desk.local["clock"+role]).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"}):"Clock on"} press={desk.clock}/>
+        <Button title="Timesheet" press={()=>desk.show("My Timesheet")}/>
       </View>
       {layout[role].map((key) => (
         <React.Fragment key={key}>{widget(key)}</React.Fragment>

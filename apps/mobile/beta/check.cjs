@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,15);
+  assert.equal(app.android.versionCode,16);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,9 +22,9 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
+  for (const file of ["../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
-    assert.doesNotMatch(code,/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
+    assert.doesNotMatch(code.replaceAll('"../components/FieldUI"','""').replaceAll('"../components/FieldBar"','""').replaceAll('"../lib/fieldModel"','""'),/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
 });
 test("isolated SQLite, relaunch, upgrade seed and job boundaries", async t => {
@@ -32,7 +32,7 @@ test("isolated SQLite, relaunch, upgrade seed and job boundaries", async t => {
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   const open = ()=>new DatabaseSync(path.join(dir,filename));
   let conn = open();
-  const db = { execute:(sql,params=[])=>conn.prepare(sql).run(...params), getAll:sql=>conn.prepare(sql).all() };
+  const db = { execute:(sql,params=[])=>conn.prepare(sql).run(...params), getAll:(sql,p=[])=>conn.prepare(sql).all(...p) };
   const rows = await initialise(db);
   assert.equal(rows.length,3);
   await addNote(db,"B02","Field trial 'one'");
@@ -82,7 +82,7 @@ test("review survives restart, rejects incomplete batches and isolates jobs",asy
   const open=()=>new DatabaseSync(path.join(dir,filename));
   let conn=open();
   t.after(()=>{conn.close();fs.rmSync(dir,{recursive:true,force:true});});
-  const db={execute:(sql,p=[])=>conn.prepare(sql).run(...p),getAll:s=>conn.prepare(s).all()};
+  const db={execute:(sql,p=[])=>conn.prepare(sql).run(...p),getAll:(s,p=[])=>conn.prepare(s).all(...p)};
   await initialise(db);
   await addPhoto(db,"B02","file:///old.jpg");
   for(let i=0;i<40;i++)await queuePhoto(db,"B02","file:///capture-B02-"+i+".jpg");
@@ -503,4 +503,46 @@ test("production editor uses practice-only catalogue sources in this build",asyn
  assert.equal(data[0].pricing_model,"itemized");
  assert.equal((await practice.from("price_book_item_crew").select("*").eq("price_book_item_id",data[0].id)).data.length,1);
  assert.equal((await practice.from("price_book_item_variations").select("*").eq("price_book_item_id","tile")).data.length,1);
+});
+test("Field jobs, separate Notes, assigned visits, stages and shifts",async t=>{
+ const {createJob,rows,record,snapshot,punch,groups,put}=require("./field");
+ const conn=new DatabaseSync(":memory:");
+ t.after(()=>conn.close());
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ await initialise(db);
+ const j=await createJob(db,{client:"Trial",phone:"",title:"Gutter clean",suburb:"Test",summary:"",stage:"Accepted",worker:"Owner"});
+ assert.equal(j,"B04");
+ await record(db,"Note","Personal");
+ assert.equal((await allNotes(db)).length,0);
+ await addNote(db,j,"Job only");
+ assert.equal((await allNotes(db))[0].job,j);
+ const {attach}=require("./schedule");
+ const jobs=attach(await rows(db),[750,790].map(start=>({job:j,day:"2026-12-17",start,duration:30})));
+ const at=new Date(2026,11,17,12);
+ const g=groups(jobs,[],"Owner",at);
+ assert.equal(g.today.length,1);
+ assert.equal(g.mine.length,1);
+ assert.equal(g.Accepted.length,2);
+ assert.equal(groups(jobs,[j],"Technician",at).mine.length,0);
+ assert.equal(groups(jobs,[j],"Technician",at).Completed.length,1);
+ await punch(db,"Owner");await initialise(db);
+ assert.ok((await snapshot(db)).local.clockOwner);
+ await punch(db,"Owner");
+ await put(db,"quickOwner",["Note","Task","Job","Client"]);
+ const state=await snapshot(db);
+ assert.equal(state.local.quickOwner[0],"Note");
+ assert.equal(state.entries[0].kind,"Timesheet");
+ assert.equal(state.entries[1].body,"Personal");
+ assert.equal(state.local.clockOwner,null);
+});
+test("Live job filters count distinct bookings, midnight overlap, natural numbers and unique slots",()=>{
+ const {four,replaceSlot,numberDesc,bookings}=require("../lib/fieldModel.ts");
+ const a=four(["Task","Task","invalid"]);
+ assert.deepEqual(a,["Task","Job","Note","Client"]);
+ assert.deepEqual(replaceSlot(a,0,"Note"),["Note","Job","Task","Client"]);
+ assert.deepEqual(["J2","J100","J10",null].sort(numberDesc),["J100","J10","J2",null]);
+ const event=(job_card_id,start_at,end_at)=>({job_card_id,start_at,end_at});
+ const {today,upcoming}=bookings([event("1","2026-12-16T22:00","2026-12-17T01:00"),event("1","2026-12-17T14:00","2026-12-17T15:00"),event("2","2026-12-18T00:00","2026-12-18T01:00"),event("3","2026-12-17T07:00","2026-12-17T08:00")],new Date(2026,11,17,12));
+ assert.deepEqual([...today],["1","3"]);
+ assert.deepEqual([...upcoming],["1","2"]);
 });

@@ -78,7 +78,7 @@ export default function CalendarScreen() {
   }, [profile?.tenant_id]);
   const colorFor = (event: CalendarEvent) => (categoryColors ?? DEFAULT_CALENDAR_CATEGORY_COLORS)[categoryForEvent(event)];
 
-  const [viewMode, setViewMode] = useState<ViewMode>("month");
+  const [viewMode, setViewMode] = useState<ViewMode>("week");
   const [anchor, setAnchor] = useState(new Date());
 
   const eventsByDay = useMemo(() => {
@@ -241,7 +241,7 @@ export default function CalendarScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
+          <Pressable onPress={() => router.canGoBack()?router.back():router.navigate("/")} hitSlop={8}>
             <Text style={styles.link}>‹ Back</Text>
           </Pressable>
           <Text style={styles.title}>Calendar</Text>
@@ -319,7 +319,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     addButton: {
       width: 36,
       height: 36,
-      borderRadius: 3,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.accent,
       alignItems: "center" as const,
@@ -329,7 +329,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     addButtonSpacer: { width: 36, height: 36 },
     addButtonText: { color: tokens.accent, fontSize: 22, fontWeight: "700" as const, marginTop: -2, ...mono },
     viewModeRow: { flexDirection: "row" as const, gap: 8, padding: 12, paddingBottom: 4 },
-    viewModeChip: { flex: 1, paddingVertical: 8, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, alignItems: "center" as const },
+    viewModeChip: { flex: 1, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, alignItems: "center" as const },
     viewModeChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     viewModeChipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     viewModeChipTextActive: { color: tokens.accent },
@@ -348,7 +348,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     navHeadingText: { fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     dayViewContent: { padding: 16 },
     dayHeading: { fontSize: font.title - 1, fontWeight: "700" as const, color: tokens.textPrimary, marginBottom: 12, ...mono },
-    eventRow: { paddingVertical: 8, paddingHorizontal: 10, borderRadius: 4, marginBottom: 6 },
+    eventRow: { paddingVertical: 8, paddingHorizontal: 10, borderRadius: 16, marginBottom: 6 },
     eventTime: { color: "rgba(255,255,255,0.85)", fontWeight: "600" as const, fontSize: font.label - 1, ...mono },
     eventTitle: { fontSize: font.body, fontWeight: "600" as const, marginTop: 2, color: "#fff", ...mono },
     weekViewContent: { padding: 16 },
@@ -365,10 +365,10 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     monthCellText: { fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
     monthCellTextMuted: { color: tokens.border },
     todayBadge: { color: tokens.accent, fontWeight: "800" as const },
-    monthCellDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: tokens.accent },
+    monthCellDot: { width: 5, height: 5, borderRadius: 14, backgroundColor: tokens.accent },
     yearViewContent: { padding: 16 },
     yearGrid: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 12 },
-    yearTile: { width: "31%" as const, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 12, gap: 4 },
+    yearTile: { width: "31%" as const, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 12, gap: 4 },
     yearTileLabel: { fontWeight: "700" as const, fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
     yearTileCount: { color: tokens.textMuted, fontSize: font.label, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 16, ...mono },

@@ -1,3 +1,4 @@
+import {useNewForm} from "../../components/QuickActions";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -74,6 +75,7 @@ export default function TasksScreen() {
   }, [tasks, statusFilter, selectedProjectId, selectedSectionId, quickFilter, profile?.id, todayStr]);
 
   const [modalVisible, setModalVisible] = useState(false);
+  useNewForm(setModalVisible,isAdmin);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState<Date | null>(null);

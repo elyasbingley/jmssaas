@@ -403,7 +403,7 @@ export function Calendar({ prefs, jobs, open, day, mode, change, commit }) {
         ) : (
           <>
             {mode !== "Day" && (
-              <Dates day={day} mode={mode} rows={rows} pick={pick} />
+              <Dates day={day} mode={mode} rows={rows} pick={date=>change(date,"Day")} />
             )}
             {dates
               .filter(
@@ -421,7 +421,7 @@ export function Calendar({ prefs, jobs, open, day, mode, change, commit }) {
                       <Tap title="No visits · Book this day" press={newVisit} />
                     )}
                     {items.map((r) => (
-                      <View style={s.card} key={r.id}>
+                      <View style={[s.card,{borderLeftWidth:4,borderLeftColor:r.job.worker==="Owner"?gold:mint}]} key={r.id}>
                         <View style={s.split}>
                           <Text style={s.tag}>
                             {clock(r.start)} – {clock(r.start + r.duration)}
@@ -439,7 +439,7 @@ export function Calendar({ prefs, jobs, open, day, mode, change, commit }) {
                         >
                           <Text style={s.name}>{contact(r.job).title} ›</Text>
                           <Text style={s.body}>
-                            {r.job.id} · {r.job.client} · {r.job.suburb}
+                            {r.job.worker} · {r.job.id} · {r.job.client} · {r.job.suburb}
                           </Text>
                         </Pressable>
                         {!!conflicts(rows, r).length && (

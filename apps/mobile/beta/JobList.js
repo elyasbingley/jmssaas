@@ -1,3 +1,5 @@
+import {Directory} from "../components/FieldUI";
+import {groups} from "./field";
 import { listDefaults } from "./preferences";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -39,7 +41,7 @@ function Chip({ title, active, press, hint }) {
   );
 }
 export function JobList({
-  prefs,
+  prefs,role,create,
   jobs,
   open,
   filters,
@@ -80,28 +82,35 @@ export function JobList({
     setFilters({ ...filters, ...change });
   }
   const options = {
-    category: [initial.category, ...new Set(Object.values(categories))],
+    category: [initial.category, ...new Set(Object.values(categories)), "General"],
     stage: [initial.stage, ...new Set(jobs.map((j) => j.stage)), "Completed"],
     sort: sorts,
   };
-  const rows = listRows(jobs, done || [], filters);
+  const grouped=groups(jobs,done||[],role);
+  if(!filters.scope)return <ScrollView contentContainerStyle={{paddingHorizontal:16,paddingBottom:24}}>
+    <View style={s.split}><Text style={s.title}>Jobs</Text><Chip title="＋" hint="New job" active press={create}/></View>
+    {failed?<Chip title="Retry" press={()=>{fail(false);retry(n=>n+1)}}/>:done?
+    <Directory today={grouped.today.length} mine={grouped.mine.length} total={jobs.length}
+      stages={Object.keys(grouped).slice(3).map(name=>({name,id:name,count:grouped[name].length}))}
+      select={scope=>{offset.current=0;setFilters({...initial,scope,sort:scope==="all"?"Job number":"Scheduled"})}}/>:<Text style={s.body}>Loading stages…</Text>}
+  </ScrollView>;
+  const rows = listRows(grouped[filters.scope]||[], done || [], filters);
   const filtered = Object.keys(initial).some((k) => filters[k] !== initial[k]);
   return (
     <View style={{ flex: 1, paddingHorizontal: 16, gap: 10 }}>
       <View style={s.split}>
-        <Text accessibilityRole="header" style={s.title}>
-          Jobs
-        </Text>
+        <Chip title="‹ Jobs" press={()=>{pick(null);setFilters(initial)}}/>
         <Text style={s.body}>
           {done ? rows.length + " of " + jobs.length : ""}
         </Text>
-        {filtered && <Chip title="Reset" press={() => update(initial)} />}
+        {filtered && <Chip title="Reset" press={() => update({...initial,sort:filters.scope==="all"?"Job number":initial.sort})} />}
         <Chip
           title={"Sort · " + filters.sort + "  ⌄"}
           active={picker === "sort"}
           press={() => toggle("sort")}
         />
       </View>
+      <Text style={s.name}>{{today:"Today",mine:"My Schedule",all:"All Jobs"}[filters.scope]||filters.scope}</Text>
       <View style={s.search}>
         <TextInput
           accessibilityLabel="Search jobs"

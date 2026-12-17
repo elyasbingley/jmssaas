@@ -1,61 +1,16 @@
+import {MODULES,OTHER,type MenuItem} from "../../../lib/menu";
+import {Row} from "../../../components/FieldUI";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
-import { useRouter, type Href } from "expo-router";
+import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../../lib/auth-context";
 import { useThemedStyles, type StyleTheme } from "../../../lib/use-themed-styles";
 import { Panel } from "../../../components/theme/Panel";
 
-// The More tab - everything that isn't Home/Jobs/Notifications lives here
-// now (see the tab bar restructure). "Settings" holds only the small,
-// personal/company config screens (Dashboard, Google Calendar, Company
-// Details, Job Card Setup, Inventory Setup - see settings/index.tsx);
-// everything else that used to be admin-only Settings tiles is a direct
-// button here instead, one tap closer than before.
-interface MenuItem {
-  href: Href;
-  label: string;
-  adminOnly?: boolean;
+function MenuRow({item,onPress}:{item:MenuItem; onPress:()=>void;styles:ReturnType<typeof createStyles>}) {
+ return <View style={{marginVertical:3}}><Row label={item.label} press={onPress}/></View>;
 }
-
-const MODULES: MenuItem[] = [
-  { href: "/b2b-referrals", label: "B2B & Referrals", adminOnly: true },
-  { href: "/subcontractors", label: "Subcontractors", adminOnly: true },
-  { href: "/real-estate", label: "Real Estate & Strata", adminOnly: true },
-  { href: "/automation-settings", label: "Automation & Messaging", adminOnly: true },
-  { href: "/reports", label: "Forms & Certificates", adminOnly: true },
-  { href: "/team", label: "Team/Staff", adminOnly: true },
-  { href: "/timesheet", label: "My Timesheet" },
-  { href: "/sales/inventory", label: "Inventory" },
-  { href: "/sales/price-book", label: "Price Book" },
-  { href: "/sales/clients", label: "Clients" },
-  { href: "/more/quotes-invoices", label: "Quotes & Invoices" },
-  { href: "/channels", label: "Channels" },
-];
-
-// Not explicitly called out in the latest tab bar spec, but nothing built
-// this session should quietly lose its only way in - kept here rather than
-// deleted. Flag with the user if any of these should actually move or go.
-const OTHER: MenuItem[] = [
-  { href: "/schedule", label: "Schedule / Dispatch", adminOnly: true },
-  { href: "/inbox", label: "Inbox", adminOnly: true },
-  { href: "/marketing/google-posts", label: "Google Posts", adminOnly: true },
-  { href: "/marketing/blog-posts", label: "Blog Posts", adminOnly: true },
-  { href: "/compliance", label: "Compliance (tickets, licences, insurances)" },
-  { href: "/knowledge", label: "Knowledge Base" },
-  { href: "/notes", label: "Notes" },
-  { href: "/ui-settings", label: "UI Settings" },
-];
-
-function MenuRow({ item, styles, onPress }: { item: MenuItem; styles: ReturnType<typeof createStyles>; onPress: () => void }) {
-  return (
-    <Pressable style={styles.row} onPress={onPress}>
-      <Text style={styles.rowLabel}>{item.label}</Text>
-      <Text style={styles.rowChevron}>›</Text>
-    </Pressable>
-  );
-}
-
 export default function MoreScreen() {
   const router = useRouter();
   const { profile, signOut } = useAuth();
@@ -75,7 +30,7 @@ export default function MoreScreen() {
   return (
     <>
       <StatusBar style="light" />
-      <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+      <SafeAreaView style={styles.screen} edges={["top"]}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>More</Text>
         </View>
@@ -128,7 +83,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       marginTop: 20,
       borderWidth: 1,
       borderColor: tokens.danger,
-      borderRadius: 3,
+      borderRadius: 16,
       paddingVertical: 12,
       alignItems: "center" as const,
     },

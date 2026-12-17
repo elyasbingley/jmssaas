@@ -1,3 +1,4 @@
+import {useNewForm} from "../../components/QuickActions";
 import { useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -32,6 +33,7 @@ export default function NotesHubScreen() {
 
   const [search, setSearch] = useState("");
   const [createNoteVisible, setCreateNoteVisible] = useState(false);
+  useNewForm(setCreateNoteVisible);
   const [createNotebookVisible, setCreateNotebookVisible] = useState(false);
   const [newNotebookName, setNewNotebookName] = useState("");
   const [dailyNoteBusy, setDailyNoteBusy] = useState(false);

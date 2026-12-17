@@ -18,10 +18,11 @@ async function initialise(db) {
   await require("./billing").initBilling(db);
   await require("./completion").initCompletion(db);
   for (const job of fixtures) await db.execute("INSERT OR IGNORE INTO beta_jobs VALUES (?,?,?,?,?)",job);
-  return db.getAll("SELECT * FROM beta_jobs ORDER BY id");
+  await require("./field").initField(db);
+  return require("./field").rows(db);
 }
 async function addNote(db, job, body) {
-  if (!fixtures.some(row => row[0] === job) || !body.trim() || body.length>4000) throw Error("Invalid trial note");
+  if (!(await db.getAll("SELECT id FROM beta_jobs WHERE id=?",[job])).length || !body.trim() || body.length>4000) throw Error("Invalid trial note");
   await db.execute("INSERT INTO beta_notes(job,body) VALUES (?,?)",[job,body.trim()]);
 }
 
@@ -31,21 +32,21 @@ const details = {
   B03: ["Gutter inspection", "0491 570 157", "Reserve 60, Vera St", "2147"]
 };
 function contact(job) {
-  const [title, phone, street, postcode] = details[job.id];
-  const address = street + ", " + job.suburb + " NSW " + postcode;
+  const [title, phone, street, postcode] = details[job.id] || [job.title||job.summary,job.phone||'',job.suburb,''];
+  const address = !details[job.id]?job.suburb:street + ", " + job.suburb + " NSW " + postcode;
   return { title, phone, address, dial: "tel:" + phone.replace(/ /g,""),
     directions: "google.navigation:q=" + encodeURIComponent(address),
     map: "geo:0,0?q=" + encodeURIComponent(address) };
 }
 async function addPhoto(db,job,uri) {
-  if (!fixtures.some(row => row[0] === job) || !uri.startsWith("file:///")) throw Error("Invalid local photo");
+  if (!(await db.getAll("SELECT id FROM beta_jobs WHERE id=?",[job])).length || !uri.startsWith("file:///")) throw Error("Invalid local photo");
   await db.execute("INSERT INTO beta_photos(job,uri) VALUES (?,?)",[job,uri]);
 }
 function allPhotos(db) { return db.getAll("SELECT p.*, a.folder, m.uri IS NOT NULL AS marked FROM beta_photos p LEFT JOIN beta_album a ON a.job=p.job AND a.uri=p.uri LEFT JOIN beta_markup m ON m.job=p.job AND m.uri=p.uri ORDER BY p.id DESC"); }
 module.exports = { filename, initialise, addNote, allNotes, contact, addPhoto, allPhotos };
 
 async function queuePhoto(db,job,uri) {
-  if (!fixtures.some(row=>row[0]===job) || !uri.startsWith("file:///") || !uri.split("/").pop().startsWith("capture-"+job+"-")) throw Error("Invalid capture");
+  if (!(await db.getAll("SELECT id FROM beta_jobs WHERE id=?",[job])).length || !uri.startsWith("file:///") || !uri.split("/").pop().startsWith("capture-"+job+"-")) throw Error("Invalid capture");
   return db.execute("INSERT INTO beta_review(job,uri) VALUES (?,?)",[job,uri]);
 }
 function pending(db) {

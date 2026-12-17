@@ -1,4 +1,9 @@
-import { useMemo, useState } from "react";
+import {useNewForm} from "../../../components/QuickActions";
+import {Directory,Row} from "../../../components/FieldUI";
+import {bookings,numberDesc} from "../../../lib/fieldModel";
+import {useFocusEffect,useLocalSearchParams} from "expo-router";
+import {BackHandler} from "react-native";
+import { useCallback,useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -25,13 +30,6 @@ import { ThemedPickerModal } from "../../../components/theme/ThemedPickerModal";
 import { ThemedButton } from "../../../components/theme/ThemedButton";
 import { EMPTY_LEAD_SOURCE, LeadSourceFields, leadSourceColumns, type LeadSourceValue } from "../../../components/LeadSourceFields";
 
-// "My Schedule" - the new Jobs tab landing screen (see the Home/Jobs/
-// Notifications/More tab bar restructure). Every job is split into "Jobs
-// Scheduled" and "Unscheduled Jobs" by whether it has an upcoming
-// calendar_events booking - calendar_events is the single source of truth
-// for "when is this job happening" (see desktop Dashboard.tsx/Dispatch.tsx's
-// own comments on this), not job_cards.scheduled_at, which nothing actually
-// keeps in sync.
 export default function JobsScreen() {
   const router = useRouter();
   const powersync = usePowerSync();
@@ -52,23 +50,41 @@ export default function JobsScreen() {
   const clientById = new Map(clients.map((c) => [c.id, c]));
   const stageById = new Map(stages.map((s) => [s.id, s]));
 
-  const { data: bookedEvents, refetch: refetchBookedEvents } = useSupabaseFetch<CalendarEvent[]>(async () => {
+  const { data: bookedEvents, error: bookingError, refetch: refetchBookedEvents } = useSupabaseFetch<CalendarEvent[]>(async () => {
     if (!isOnline) return [];
-    const { data, error } = await supabase
-      .from("calendar_events")
-      .select("id, job_card_id, end_at")
-      .not("job_card_id", "is", null)
-      .gte("end_at", new Date().toISOString());
-    if (error) throw error;
-    return (data ?? []) as CalendarEvent[];
-  }, [isOnline]);
+    const midnight=new Date();
+    midnight.setHours(0,0,0,0);
+    const rows: CalendarEvent[]=[];
+    for(let offset=0;;offset+=500){
+      const {data,error}=await supabase.from("calendar_events")
+        .select("id, job_card_id, start_at, end_at")
+        .not("job_card_id","is",null).gt("end_at",midnight.toISOString())
+        .order("start_at").order("id").range(offset,offset+499);
+      if(error)throw error;
+      rows.push(...((data??[]) as CalendarEvent[]));
+      if(!data||data.length<500)return rows;
+    }
+  }, [isOnline,profile?.id,profile?.tenant_id]);
   useRefetchOnFocus(refetchBookedEvents);
 
-  const bookedJobIds = useMemo(
-    () => new Set((bookedEvents ?? []).map((e) => e.job_card_id).filter((id): id is string => Boolean(id))),
-    [bookedEvents]
-  );
-
+  const [scope,choose]=useState("");
+  const {view}=useLocalSearchParams<{view?:string}>();
+  useFocusEffect(useCallback(()=>{
+    if(view==="mine"){choose("mine");setSearch("");router.setParams({view:undefined})}
+  },[view,router]));
+  const [now,tick]=useState(()=>new Date());
+  useFocusEffect(useCallback(()=>{
+    tick(new Date());
+    const timer=setInterval(()=>tick(new Date()),30000);
+    const sub=BackHandler.addEventListener("hardwareBackPress",()=>{
+      if(!scope)return false;
+      choose("");setSearch("");return true;
+    });
+    return ()=>{clearInterval(timer);sub.remove()};
+  },[scope]));
+  const ready=isOnline&&!!bookedEvents&&!bookingError;
+  const {today,upcoming}=bookings(bookedEvents??[],now);
+  const mine=(job:JobCard)=>!!profile&&job.assigned_technician_id===profile.id&&upcoming.has(job.id);
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
   const searchedJobs = jobCards.filter((job) => {
@@ -80,10 +96,14 @@ export default function JobsScreen() {
       (client?.name ?? "").toLowerCase().includes(query)
     );
   });
-  const scheduledJobs = searchedJobs.filter((job) => bookedJobIds.has(job.id));
-  const unscheduledJobs = searchedJobs.filter((job) => !bookedJobIds.has(job.id));
-
+  const matches=searchedJobs.filter(j=>scope==="all" ? true :
+    scope==="today"?ready&&today.has(j.id):scope==="mine"?ready&&mine(j):
+    scope==="scheduled"?ready&&upcoming.has(j.id):scope==="unscheduled"?ready&&!upcoming.has(j.id):
+    j.lifecycle_stage_id===scope);
+  if(scope==="all")matches.sort((a,b)=>numberDesc(a.number,b.number));
+  const heading:Record<string,string>={today:"Today",mine:"My Schedule",all:"All Jobs",scheduled:"Scheduled",unscheduled:"Unscheduled"};
   const [modalVisible, setModalVisible] = useState(false);
+  useNewForm(setModalVisible,isAdmin);
   const [clientPickerVisible, setClientPickerVisible] = useState(false);
   const [categoryPickerVisible, setCategoryPickerVisible] = useState(false);
   const [stagePickerVisible, setStagePickerVisible] = useState(false);
@@ -200,38 +220,28 @@ export default function JobsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>My Schedule</Text>
+          <Text numberOfLines={1} style={[styles.headerTitle,{flex:1}]}>{scope?(heading[scope]??stageById.get(scope)?.name):"Jobs"}</Text>
           {isAdmin ? (
-            <Pressable style={styles.addButton} onPress={() => setModalVisible(true)} hitSlop={8}>
+            <Pressable accessibilityLabel="New job" style={styles.addButton} onPress={() => setModalVisible(true)} hitSlop={8}>
               <Text style={styles.addButtonText}>+</Text>
             </Pressable>
           ) : null}
         </View>
 
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search jobs..."
-          placeholderTextColor={styles.searchPlaceholder.color}
-          value={search}
-          onChangeText={setSearch}
-        />
-
-        <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
-          {!isOnline ? (
-            <Text style={styles.offlineNotice}>
-              Connect to see which jobs are booked - showing every job as unscheduled until then.
-            </Text>
-          ) : null}
-
-          <Text style={styles.sectionHeader}>{scheduledJobs.length ? "Jobs Scheduled" : "No Jobs Scheduled"}</Text>
-          {scheduledJobs.map(renderJobRow)}
-
-          <Text style={[styles.sectionHeader, styles.sectionHeaderSpaced]}>Unscheduled Jobs</Text>
-          {unscheduledJobs.length === 0 ? (
-            <Text style={styles.empty}>No unscheduled jobs.</Text>
-          ) : (
-            unscheduledJobs.map(renderJobRow)
-          )}
+        {scope?<Pressable style={{padding:16}} onPress={()=>{choose("");setSearch("")}}><Text style={styles.link}>‹  Jobs</Text></Pressable>:null}
+        {scope?<TextInput style={styles.searchInput} placeholder="Search jobs..." placeholderTextColor={styles.searchPlaceholder.color} value={search} onChangeText={setSearch}/>:null}
+        <ScrollView key={scope} style={styles.list} contentContainerStyle={styles.listContent}>
+         {!ready&&<Text style={styles.offlineNotice}>{!isOnline?"Connect to see bookings.":bookingError?"Could not load bookings.":"Loading bookings…"}</Text>}
+         {!scope?<View style={{paddingHorizontal:16}}>
+           <Directory select={choose} total={jobCards.length}
+             today={ready?jobCards.filter(j=>today.has(j.id)).length:"—"}
+             mine={ready?jobCards.filter(mine).length:"—"}
+             stages={stages.map(stage=>({...stage,count:jobCards.filter(j=>j.lifecycle_stage_id===stage.id).length}))}/>
+         </View>:<>
+           {scope==="all"&&ready&&<View style={{margin:16,gap:6}}>{["scheduled","unscheduled"].map(k=><Row key={k} label={heading[k]!} press={()=>choose(k)}/>)}</View>}
+           {matches.map(renderJobRow)}
+           {!matches.length&&<Text style={styles.empty}>No matching jobs.</Text>}
+         </>}
         </ScrollView>
       </SafeAreaView>
 
@@ -341,9 +351,9 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       ...mono,
     },
     addButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 3,
+      width: 46,
+      height: 46,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.accent,
       alignItems: "center" as const,
@@ -356,7 +366,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       marginTop: 12,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 14,
       padding: 12,
       fontSize: font.body,
       color: tokens.textPrimary,
@@ -386,6 +396,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     sectionHeaderSpaced: { marginTop: 20 },
     row: {
+      backgroundColor:tokens.surface,borderRadius:18,marginVertical:4,paddingHorizontal:14,
       flexDirection: "row" as const,
       alignItems: "center" as const,
       justifyContent: "space-between" as const,
@@ -426,7 +437,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       textTransform: "uppercase" as const,
       ...mono,
     },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background, gap: 4 },
+    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.background, gap: 4 },
     pickerFieldHalf: { flex: 1 },
     pickerRow: { flexDirection: "row" as const, gap: 8 },
     pickerFieldLabel: {
@@ -439,7 +450,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     pickerFieldText: { fontSize: font.body, color: tokens.textPrimary, ...mono },
     pickerFieldPlaceholder: { fontSize: font.body, color: tokens.textMuted, ...mono },
-    clientSummary: { backgroundColor: tokens.background, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, padding: 10, gap: 2 },
+    clientSummary: { backgroundColor: tokens.background, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, padding: 10, gap: 2 },
     clientSummarySub: { fontSize: font.label, color: tokens.textMuted, ...mono },
     multiline: { minHeight: 80, textAlignVertical: "top" as const },
     modalActions: { flexDirection: "row" as const, justifyContent: "flex-end" as const, alignItems: "center" as const, gap: 20, marginTop: 8 },

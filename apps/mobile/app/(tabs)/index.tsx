@@ -20,12 +20,10 @@ import { addDays, isSameDay } from "../../lib/datetime";
 import { useThemedStyles, type StyleTheme } from "../../lib/use-themed-styles";
 import { TimesheetCard } from "../../components/TimesheetCard";
 
-// Home tab of the new Home/Jobs/Notifications/More tab bar. Only Calendar
-// and Tasks stay as tiles here - Sales (superseded by the Jobs tab) and
-// Schedule (now reached from More) were dropped. Sign out moved to the
-// bottom of the More screen; this header's icon button jumps straight to
-// Channels instead, since that's the thing people needed fast, frequent
-// access to from Home.
+import {Bell,Row} from "../../components/FieldUI";
+import {useUnreadNotificationCount} from "../../lib/use-notifications";
+import {useQuery} from "@powersync/react";
+import type {JobCard} from "@jmssaas/shared";
 const TILES = [
   { href: "/tasks", label: "Tasks", emoji: "✅" },
   { href: "/calendar", label: "Calendar", emoji: "📅" },
@@ -46,6 +44,7 @@ type InvoiceRow = { id: string; status: InvoiceStatus; quote_id: string | null }
 
 export default function HomeScreen() {
   const router = useRouter();
+  const unread=useUnreadNotificationCount();
   const { profile } = useAuth();
   const isOnline = useIsOnline();
   const isAdmin = profile?.role === "admin";
@@ -118,8 +117,11 @@ export default function HomeScreen() {
     return counts;
   }, [quotes, invoices]);
 
+  const {data:assigned}=useQuery<JobCard>("SELECT * FROM job_cards WHERE assigned_technician_id = ?",[profile?.id??""]);
+  const byId=new Map(assigned.map(j=>[j.id,j]));
+  const plan=(events??[]).filter(e=>e.job_card_id&&byId.has(e.job_card_id)&&new Date(e.start_at).getTime()>=Date.now()).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
   const widgetPrefs = widgets ?? DEFAULT_DASHBOARD_WIDGETS;
-  const anyWidgetOn = widgetPrefs.jobs_today || widgetPrefs.jobs_tomorrow || widgetPrefs.invoices || widgetPrefs.quotes;
+  const anyWidgetOn = isAdmin&&(widgetPrefs.jobs_today || widgetPrefs.jobs_tomorrow || widgetPrefs.invoices || widgetPrefs.quotes);
 
   return (
     <>
@@ -127,7 +129,8 @@ export default function HomeScreen() {
       <SafeAreaView style={styles.container} edges={["top"]}>
         <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
           <View style={styles.header}>
-            <View>
+            <View style={{flex:1}}>
+              <Text style={styles.subtitle}>{isAdmin?"OWNER":"TECHNICIAN"}</Text>
               {tenant ? (
                 isAdmin ? (
                   <Pressable onPress={() => router.push("/company-settings")}>
@@ -139,12 +142,18 @@ export default function HomeScreen() {
               ) : null}
               {profile ? <Text style={styles.subtitle}>{profile.full_name}</Text> : null}
             </View>
-            <Pressable style={styles.channelsButton} onPress={() => router.push("/channels")} hitSlop={8}>
+            <Pressable accessibilityLabel="Channels" style={[styles.channelsButton,{marginRight:8}]} onPress={() => router.push("/channels")} hitSlop={8}>
               <Text style={styles.channelsButtonText}>💬</Text>
             </Pressable>
+            <Bell count={unread} open={()=>router.navigate("/notifications")}/>
           </View>
 
           <TimesheetCard />
+          <View style={{padding:16,gap:8}}>
+            <Text style={styles.greeting}>Your day</Text>
+            {isOnline&&plan[0]?<Row label={"Next · "+byId.get(plan[0].job_card_id!)?.title} value={new Date(plan[0].start_at).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})} press={()=>router.push(("/jobs/"+plan[0]!.job_card_id) as never)}/>:null}
+            <Row label="My Schedule" press={()=>router.push("/jobs?view=mine")}/>
+          </View>
 
           {anyWidgetOn ? (
             !isOnline ? (
@@ -265,7 +274,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     channelsButton: {
       width: 40,
       height: 40,
-      borderRadius: 3,
+      borderRadius: 16,
       borderWidth: 1,
       borderColor: tokens.accent,
       alignItems: "center" as const,
@@ -280,7 +289,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 4,
+      borderRadius: 18,
       padding: 16,
       gap: 6,
       boxShadow: `0 0 10px ${tokens.accentGlow}`,
@@ -299,7 +308,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 4,
+      borderRadius: 18,
       padding: 16,
       gap: 8,
       boxShadow: `0 0 10px ${tokens.accentGlow}`,
@@ -314,7 +323,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 4,
+      borderRadius: 18,
       alignItems: "center" as const,
       justifyContent: "center" as const,
       gap: 8,

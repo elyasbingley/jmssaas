@@ -1,109 +1,8 @@
-import { Dashboard } from "./Dashboard";
 import React from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-} from "react-native";
-import Svg, { Path } from "react-native-svg";
-import { Settings } from "./Settings";
+import {View,Text,Pressable,ScrollView,StyleSheet} from "react-native";
+const mint="#59e8d3",ink="#071311",grey="#aac2bd",pale="#eef8f6";
+export function Quick({actions,close,choose}) {
 
-import { tabs } from "./routes";
-const mint = "#59e8d3",
-  ink = "#071311",
-  grey = "#aac2bd",
-  pale = "#eef8f6";
-const icons = {
-  Home: "M3 10L12 3L21 10V21H15V14H9V21H3Z",
-  Jobs: "M3 7H21V20H3ZM8 7V4H16V7M3 12H21M12 11V14",
-  Add: "M5 12H19M12 5V19",
-  Calendar: "M3 5H21V21H3ZM3 10H21M8 3V7M16 3V7M8 15H10M14 15H16",
-  More: "M5 12H5.3M12 12H12.3M19 12H19.3",
-};
-export function Navigation({ active, go, disabled }) {
-  const { width, fontScale } = useWindowDimensions();
-  const compact = width < 350 || fontScale > 1.25;
-  return (
-    <View style={s.bar}>
-      {tabs.map((name) => {
-        const plus = name === "Add",
-          selected = name === active;
-        const color = plus ? ink : selected ? mint : grey;
-        return (
-          <Pressable
-            key={name}
-            accessibilityRole={plus ? "button" : "tab"}
-            accessibilityLabel={plus ? "Quick actions" : name}
-            accessibilityState={{ selected, disabled }}
-            disabled={disabled}
-            onPress={() => go(name)}
-            style={({ pressed }) => [
-              s.tab,
-              selected && s.selected,
-              pressed && s.press,
-            ]}
-          >
-            <View style={plus ? s.add : null}>
-              <Svg
-                width={plus ? 28 : 23}
-                height={plus ? 28 : 23}
-                viewBox="0 0 24 24"
-              >
-                <Path
-                  d={icons[name]}
-                  stroke={color}
-                  fill="none"
-                  strokeWidth={name === "More" ? 3.4 : 2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </Svg>
-            </View>
-            {!plus && !compact && (
-              <Text
-                style={{
-                  fontSize: 11,
-                  color,
-                  fontWeight: "700",
-                  paddingHorizontal: 2,
-                }}
-              >
-                {name}
-              </Text>
-            )}
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-export function Overview({
-  tab,
-  jobs,
-  openContact,
-  open,
-  notes,
-  photos,
-  queue,
-  drafts,
-  changed,
-  prefs,
-  save,
-  busy,
-}) {
-  if (tab === "Home")
-    return (
-      <Dashboard
-        {...{ jobs, open, notes, photos, queue, drafts, openContact }}
-      />
-    );
-  return <Settings {...{ changed, prefs, save, busy }} />;
-}
-export function Quick({ jobs, job, waiting, draft, close, choose }) {
-  const [picking, pick] = React.useState(false);
   return (
     <View style={s.scrim}>
       <Pressable
@@ -114,36 +13,22 @@ export function Quick({ jobs, job, waiting, draft, close, choose }) {
       />
       <View style={s.card}>
         <ScrollView contentContainerStyle={{ gap: 12 }}>
-          <Text style={s.tag}>QUICK ACTIONS / {job.id}</Text>
-          <Text style={s.heading}>
-            {job.client} · {job.suburb}
-          </Text>
-          {(picking
-            ? [
-                ...jobs.map((j) => [j.id + " · " + j.client, j.id]),
-                ["Cancel", "close"],
-              ]
-            : [
-                [waiting ? "Review photos" : "Add photo", "photo"],
-                [draft ? "Resume note" : "Add note", "note"],
-                ["Choose another job", "Home"],
-                ["Cancel", "close"],
-              ]
-          ).map(([label, key]) => (
+          <Text style={s.tag}>QUICK ACTIONS</Text>
+          {[...actions,"Cancel"].map(key=> (
             <Pressable
               key={key}
               accessibilityRole="button"
               style={({ pressed }) => [s.option, pressed && s.press]}
-              onPress={() => (key === "Home" ? pick(true) : choose(key))}
+              onPress={() => (key==="Cancel"?close():choose(key))}
             >
               <Text
                 style={{
                   fontWeight: "700",
-                  color: key === "close" ? grey : mint,
+                  color: key === "Cancel" ? grey : mint,
                   fontSize: 16,
                 }}
               >
-                {label}
+                {["Job","Task","Note","Client","Quote","Invoice"].includes(key)?"New "+key:key}
               </Text>
             </Pressable>
           ))}

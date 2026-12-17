@@ -1,3 +1,4 @@
+import {useNewForm} from "../../../components/QuickActions";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -20,6 +21,7 @@ export default function ClientsScreen() {
   const styles = useThemedStyles(createStyles);
 
   const [modalVisible, setModalVisible] = useState(false);
+  useNewForm(setModalVisible);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");

@@ -39,7 +39,7 @@ function listRows(jobs, done, filters) {
       job.visits?.[job.visits.length - 1];
     const { title, phone: mobile, address } = contact(job);
     const stage = done.includes(job.id) ? "Completed" : job.stage;
-    const category = categories[job.id];
+    const category = categories[job.id]||"General";
     const keywords = [
       job.id,
       title,
@@ -81,7 +81,7 @@ function listRows(jobs, done, filters) {
       (filters.stage === initial.stage || r.stage === filters.stage),
   );
   if (filters.sort === "Job number")
-    visible.sort((a, b) => b.job.id.localeCompare(a.job.id));
+    visible.sort((a, b) => Number(b.job.id.slice(1))-Number(a.job.id.slice(1)));
   if (filters.sort === "Category" || filters.sort === "Stage") {
     const key = filters.sort.toLowerCase();
     visible.sort((a, b) => a[key].localeCompare(b[key]));

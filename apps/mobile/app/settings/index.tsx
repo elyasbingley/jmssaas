@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from "react-native";
+import {QuickActions} from "../../components/QuickActions";
+import { ScrollView, Pressable, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -46,7 +47,7 @@ export default function SettingsScreen() {
           <Text style={styles.title}>Settings</Text>
         </View>
 
-        <View style={styles.grid}>
+        <ScrollView><QuickActions/><View style={styles.grid}>
           {visibleItems.map((item) => (
             <Pressable key={item.label} style={styles.tile} onPress={() => router.push(item.href)}>
               <Text style={styles.tileEmoji}>{item.emoji}</Text>
@@ -54,7 +55,7 @@ export default function SettingsScreen() {
             </Pressable>
           ))}
         </View>
-      </SafeAreaView>
+      </ScrollView></SafeAreaView>
     </>
   );
 }

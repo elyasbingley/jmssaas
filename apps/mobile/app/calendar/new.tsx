@@ -164,7 +164,7 @@ export default function NewCalendarEventScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
+          <Pressable onPress={() => router.canGoBack()?router.back():router.navigate("/")} hitSlop={8}>
             <Text style={styles.link}>‹ Back</Text>
           </Pressable>
           <Text style={styles.title}>New Event</Text>
@@ -300,10 +300,10 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     fieldSpacing: { marginTop: 16 },
     multiline: { minHeight: 70, textAlignVertical: "top" as const },
     allDayRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, marginTop: 16 },
-    checkbox: { width: 20, height: 20, borderRadius: 3, borderWidth: 1, borderColor: tokens.border },
+    checkbox: { width: 20, height: 20, borderRadius: 14, borderWidth: 1, borderColor: tokens.border },
     checkboxChecked: { backgroundColor: tokens.accent, borderColor: tokens.accent },
     allDayLabel: { fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.background },
     pickerFieldText: { fontSize: font.body, color: tokens.textPrimary, ...mono },
     pickerFieldPlaceholder: { fontSize: font.body, color: tokens.textMuted, ...mono },
     error: { color: tokens.danger, marginTop: 12, ...mono },

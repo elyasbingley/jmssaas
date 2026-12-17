@@ -1,10 +1,17 @@
+import {Desk,More,shortcuts} from "./Desk";
+import {snapshot,rows,punch} from "./field";
+import {loadHome} from "./homeLayout";
+import {four} from "../lib/fieldModel";
+import {Bell,Row} from "../components/FieldUI";
+import {Dashboard} from "./Dashboard";
+import {Navigation} from "../components/FieldBar";
 import {JobDocuments} from "./JobDocuments";
 import {standard,loadPreferences,savePreferences,visitDefaults,listDefaults} from "./preferences";
 import {Calendar,Editor} from "./Calendar";
 import {key as today,attach,loadSchedule,timeline,byDate,clock,label} from "./schedule";
 import {JobList} from "./JobList";
 import {initial,jobRoute} from "./jobListModel";
-import {Navigation,Overview,Quick} from "./Navigation";
+import {Quick} from "./Navigation";
 
 import {BackHandler} from "react-native";
 import {CompletionPanel} from "./CompletionPanel";
@@ -63,6 +70,23 @@ function PhotoScreen(props) {
   return <Capture {...props}/>;
 }
 function App() {
+  const [role,setRole]=useState("Owner"),[page,setPage]=useState(null),[linked,link]=useState(null);
+  const [doc,setDoc]=useState(null);
+  const [{local,entries},updateDesk]=useState({local:{},entries:[]});
+  const [,redraw]=useState(0);
+  useEffect(()=>{const t=setInterval(()=>redraw(v=>v+1),30000);return ()=>clearInterval(t)},[]);
+  function show(name,job=null){link(job);setPage(name)}
+  async function run(fn){
+    if(lock.current)return false;
+    lock.current=true;setBusy(true);
+    try{
+      await fn();
+      updateDesk(await snapshot(db));
+      setJobs(attach(await rows(db),await loadSchedule(db)));
+      return true;
+    }catch{Alert.alert("Couldn’t update practice data","Check your entries and reload before retrying.");return false}
+    finally{lock.current=false;setBusy(false)}
+  }
   const [calendar,setCalendar]=useState(()=>({day:today(),mode:"Week"}));
   const [booking,book]=useState(null);
   function commit(v,remove){
@@ -109,6 +133,7 @@ function App() {
     try {
       await db.init();
       const rows=await initialise(db);
+      updateDesk(await snapshot(db));setRole((await loadHome(db)).layout.role);
       setNotes(await allNotes(db));
       setPhotos(await allPhotos(db));
       setQueue(await pending(db));
@@ -139,7 +164,7 @@ function App() {
   const diary=notes.filter(n=>n.job===id), album=photos.filter(p=>p.job===id);
   const waiting=queue.filter(p=>p.job===id);
   const draft=drafts[id]||"";
-  const accent={B01:"#ffd08a",B02:mint,B03:"#b6c9ff"}[id];
+  const accent={B01:"#ffd08a",B02:mint,B03:"#b6c9ff"}[id]||mint;
   async function save() {
     if(lock.current) return;
     lock.current=true;
@@ -202,25 +227,34 @@ function App() {
   const go=target=>{if(!busy&&!lock.current)route(state=>jobRoute(state,target))};
   useEffect(()=>{
     const sub=BackHandler.addEventListener("hardwareBackPress",()=>{
-      if(sheet)return false;
+      if(sheet||page)return false;
+      if(tab==="Jobs"&&!detail&&!quick&&filters.scope){setFilters(listDefaults(prefs));return true}
       if(quick){go("dismiss");return true}
       if(tab==="Home")return false;
       go("back");return true;
     });
     return ()=>sub.remove();
-  },[sheet,tab,quick,busy]);
-  function openJob(target){
+  },[sheet,tab,quick,busy,page,detail,filters,prefs]);
+  function openJob(target,kind=null){
     if(busy||lock.current)return;
-    select(target);
+    setDoc(kind);select(target);
     go("detail");
   }
   function choose(target){
     if(target==="close"){go("dismiss");return}
     if(jobs.some(j=>j.id===target)){openJob(target);return}
-    go("detail");
-    if(target==="photo")startPhoto();
-    else setSheet("note");
+    if(target==="Job diary"||target==="Job photo"){
+      go("detail");
+      if(target==="Job photo")startPhoto();else setSheet("note");
+    }else if(["Home","Jobs","Calendar"].includes(target))go(target);
+    else{go("dismiss");show(target)}
   }
+  const alerts=[
+    ...queue.map(q=>({id:"p"+q.id,job:q.job,title:q.job+" · Review photo"})),
+    ...entries.filter(x=>x.kind==="Task"&&!x.done).map(x=>({id:"t"+x.id,job:x.job,title:"Task · "+x.body})),
+    ...timeline(jobs,today()).filter(v=>v.day===today()&&v.job.worker===role).map(v=>({id:"v"+v.id+v.day+v.start,job:v.job.id,title:clock(v.start)+" · "+v.job.client}))
+  ];
+  const desk={role,setRole,page,show,local,entries,jobs,current:job,open:openJob,run,linked,alerts,clock:()=>run(()=>punch(db,role))};
   if(job&&sheet==="camera")return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <PhotoBoundary close={exitPhotos}><PhotoScreen job={job} initial={waiting} onClose={exitPhotos}/></PhotoBoundary>
@@ -228,7 +262,7 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.12.0</Text></View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / BETA</Text></Text><Text style={s.meta}>PRACTICE  •  1.13.0</Text>{tab==='Home'&&<Bell count={alerts.filter(a=>!local['seen'+role]?.includes(a.id)).length} open={()=>show('Notifications')}/>}</View>
       {detail&&<View style={s.between}>
         <Pressable accessibilityRole="button" accessibilityLabel={origin==="Calendar"?"Back to calendar":"Back to jobs"} disabled={busy} onPress={()=>go("back")} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>‹  Back to {origin==="Calendar"?"calendar":"jobs"}</Text></Pressable>
         <Text style={s.meta}>{id}</Text>
@@ -239,9 +273,10 @@ function App() {
     {job&&<>
       <Animated.View style={{flex:1,opacity:transition}}>
       {tab==="Calendar"&&<Calendar prefs={prefs} jobs={jobs} open={openJob} {...calendar} change={(day,mode)=>setCalendar({day,mode})} commit={commit}/>}
-      {tab!=="Jobs"&&tab!=="Calendar"&&<Overview prefs={prefs} save={changePreferences} busy={busy} openContact={openContact} tab={tab} jobs={jobs} current={job} photos={photos} notes={notes} drafts={drafts} queue={queue}
-        changed={()=>bumpRules(v=>v+1)} open={openJob}/>}
-      {tab==="Jobs"&&!detail&&<JobList prefs={prefs} jobs={jobs} filters={filters} setFilters={setFilters} offset={listOffset} queue={queue} drafts={drafts} open={openJob}/>}
+      {tab==="Home"&&<Dashboard {...{jobs,notes,photos,queue,drafts,openContact,desk}} open={openJob}/>}
+      {tab==="More"&&<More desk={desk}/>}
+      {!!page&&<Desk key={page} desk={desk} settings={{prefs,save:changePreferences,busy,changed:()=>bumpRules(v=>v+1)}}/>}
+      {tab==="Jobs"&&!detail&&<JobList role={role} create={()=>show("Job")} prefs={prefs} jobs={jobs} filters={filters} setFilters={setFilters} offset={listOffset} queue={queue} drafts={drafts} open={openJob}/>}
       <View style={{flex:1,display:detail?"flex":"none"}}>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={s.stack}>
         <Animated.View style={{gap:16,opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[9,0]})}]}}>
@@ -251,18 +286,28 @@ function App() {
               <View style={{flex:1,gap:3}}><Text style={s.name} accessibilityRole="header">{job.client}</Text><Text selectable style={s.phone}>{info.phone}</Text></View>
             </View>
             <View style={s.row}><Icon name="pin"/><Text selectable style={[s.body,{flex:1}]}>{info.address}</Text></View>
-            <View style={s.row}><Button label="Call" icon="phone" onPress={()=>openContact(info,true)}/><Button label="Navigate" icon="route" onPress={()=>openContact(info,false)}/></View>
+            <View style={s.row}><Button disabled={!info.phone} label="Call" icon="phone" onPress={()=>openContact(info,true)}/><Button label="Navigate" icon="route" onPress={()=>openContact(info,false)}/></View>
           </View>
           <View style={s.block}>
             <View style={s.between}><Text style={s.meta}>JOB SUMMARY</Text><Text style={[s.pill,{color:accent,backgroundColor:accent+"18"}]}>{job.stage}</Text></View>
             <Text style={s.heading}>{info.title}</Text>
             <Text style={s.body}>{job.summary}</Text>
-            {detail&&<JobDocuments key={id} job={job} reduce={reduce} disabled={busy}/>}
+            {detail&&<JobDocuments key={id} initialKind={doc} job={job} reduce={reduce} disabled={busy}/>}
+            <Row label="Job details" value={job.worker} press={()=>show("Job details",id)}/>
             <Text style={s.meta}>VISITS</Text>
             {job.visits.map(v=><Pressable key={v.id} accessibilityRole="button" disabled={busy} onPress={()=>book(v)} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>{label(v.day)} · {clock(v.start)}  ›</Text></Pressable>)}
             <View style={s.row}><Button disabled={busy} label="+ Book visit" onPress={()=>book(visitDefaults(today(),id,prefs))}/></View>
             <CompletionPanel key={id+"-"+rulesKey} job={id} disabled={busy} counts={{photos:album.length,notes:diary.length}}
               pending={waiting.length} draft={!!draft.trim()} photo={startPhoto} note={()=>setSheet("note")}/>
+          </View>
+          <View style={s.block}>
+            <Text style={s.meta}>JOB RECORDS</Text>
+            {["Task","Contact","Asset","Form","Subcontractor","Communication"].map(kind=><View key={kind} style={{gap:6}}>
+              <Row label={"+ "+kind} press={()=>show(kind,id)}/>
+              {entries.filter(x=>x.job===id&&x.kind===kind).map(x=>kind==="Task"?
+                <Row key={x.id} label={(x.done?"✓ ":"")+x.body} press={()=>run(()=>db.execute("UPDATE beta_entries SET done=1-done WHERE id=?",[x.id]))}/>:
+                <Text key={x.id} selectable style={s.body}>{x.body}</Text>)}
+            </View>)}
           </View>
           <View style={s.section} onLayout={e=>{offsets.current.photo=e.nativeEvent.layout.y;}}>
             <Gallery key={id} job={id} album={album} reduce={reduce} refresh={refreshPhotos}/>
@@ -280,9 +325,9 @@ function App() {
 
       </View>
       </Animated.View>
-      <Navigation active={tab} disabled={busy} go={go}/>
+      <Navigation active={tab} disabled={busy} go={target=>{if(target==="Jobs"){setFilters(listDefaults(prefs));listOffset.current=0}go(target)}}/>
       {booking&&<Editor jobs={[job]} initial={booking} rows={timeline(jobs,today())} close={()=>book(null)} commit={(v,remove)=>{commit(v,remove);book(null);setCalendar({day:v.day,mode:"Day"})}}/>}
-      {quick&&<Quick jobs={jobs} job={job} waiting={waiting.length} draft={draft} close={()=>go("dismiss")} choose={choose}/>}
+      {quick&&<Quick actions={four(local["quick"+role],shortcuts(role))} jobs={jobs} job={job} waiting={waiting.length} draft={draft} close={()=>go("dismiss")} choose={choose}/>}
       <Modal visible={sheet==="note"} transparent animationType={reduce?"none":"slide"} onRequestClose={close}>
         <SafeAreaView style={s.overlay}>
           <KeyboardAvoidingView behavior="height" style={{flex:1,justifyContent:"flex-end"}}>
