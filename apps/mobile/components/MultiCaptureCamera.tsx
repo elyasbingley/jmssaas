@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { FlatList, Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { CameraView, useCameraPermissions, type CameraType, type FlashMode } from "expo-camera";
 
 export interface CapturedPhoto {
@@ -52,8 +52,12 @@ export function MultiCaptureCamera({ visible, onClose, onDone }: MultiCaptureCam
   const zoomValue = ZOOM_PRESETS.find((p) => p.label === zoomLabel)?.value ?? 0;
 
   const handleClose = () => {
-    setPhotos([]);
-    onClose();
+    if (capturing) return;
+    if (!photos.length) return onClose();
+    Alert.alert("Discard photos?", "These photos haven’t been attached yet.", [
+      { text: "Keep taking photos", style: "cancel" },
+      { text: "Discard", style: "destructive", onPress: () => { setPhotos([]); onClose(); } },
+    ]);
   };
 
   const handleCapture = async () => {
@@ -82,7 +86,7 @@ export function MultiCaptureCamera({ visible, onClose, onDone }: MultiCaptureCam
 
   if (!permission.granted) {
     return (
-      <Modal visible={visible} animationType="slide">
+      <Modal visible={visible} onRequestClose={handleClose} animationType="slide">
         <View style={styles.permissionContainer}>
           <Text style={styles.permissionText}>Camera access is needed to take photos.</Text>
           <Pressable style={styles.permissionButton} onPress={requestPermission}>
@@ -97,18 +101,20 @@ export function MultiCaptureCamera({ visible, onClose, onDone }: MultiCaptureCam
   }
 
   return (
-    <Modal visible={visible} animationType="slide">
+    <Modal visible={visible} onRequestClose={handleClose} animationType="slide">
       <View style={styles.container}>
         <CameraView ref={cameraRef} style={styles.camera} facing={facing} flash={flash} zoom={zoomValue} />
         <View style={styles.controls}>
           <View style={styles.zoomRow}>
-            <Pressable style={styles.sideIconButton} onPress={cycleFlash}>
+            <Pressable style={styles.sideIconButton} accessibilityLabel={`Flash: ${FLASH_LABELS[flash]}`} accessibilityRole="button" onPress={cycleFlash}>
               <Text style={styles.sideIconButtonText}>⚡{"\n"}{FLASH_LABELS[flash]}</Text>
             </Pressable>
             <View style={styles.zoomPresetGroup}>
               {ZOOM_PRESETS.map((preset) => (
                 <Pressable
                   key={preset.label}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: zoomLabel === preset.label }}
                   style={[styles.zoomButton, zoomLabel === preset.label && styles.zoomButtonActive]}
                   onPress={() => setZoomLabel(preset.label)}
                 >
@@ -118,7 +124,7 @@ export function MultiCaptureCamera({ visible, onClose, onDone }: MultiCaptureCam
                 </Pressable>
               ))}
             </View>
-            <Pressable style={styles.sideIconButton} onPress={toggleFacing}>
+            <Pressable style={styles.sideIconButton} accessibilityRole="button" accessibilityLabel="Switch camera" onPress={toggleFacing}>
               <Text style={styles.sideIconButtonText}>🔄{"\n"}{facing === "back" ? "Front" : "Back"}</Text>
             </Pressable>
           </View>
@@ -135,9 +141,9 @@ export function MultiCaptureCamera({ visible, onClose, onDone }: MultiCaptureCam
             <Pressable style={styles.sideButton} onPress={handleClose}>
               <Text style={styles.sideButtonText}>Cancel</Text>
             </Pressable>
-            <Pressable style={styles.shutterButton} onPress={handleCapture} disabled={capturing} />
-            <Pressable style={styles.sideButton} onPress={handleDone} disabled={photos.length === 0}>
-              <Text style={[styles.sideButtonText, photos.length === 0 && styles.sideButtonTextDisabled]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Take photo" style={[styles.shutterButton, capturing && { opacity: 0.5 }]} onPress={handleCapture} disabled={capturing} />
+            <Pressable style={styles.sideButton} onPress={handleDone} disabled={capturing || photos.length === 0}>
+              <Text style={[styles.sideButtonText, (capturing || photos.length === 0) && styles.sideButtonTextDisabled]}>
                 Done ({photos.length})
               </Text>
             </Pressable>
@@ -159,8 +165,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginBottom: 12,
   },
-  zoomPresetGroup: { flexDirection: "row", gap: 10 },
-  sideIconButton: { width: 52, alignItems: "center", justifyContent: "center" },
+  zoomPresetGroup: { flexShrink: 1, justifyContent: "center", flexWrap: "wrap", flexDirection: "row", gap: 6 },
+  sideIconButton: { minHeight: 48, width: 52, alignItems: "center", justifyContent: "center" },
   sideIconButtonText: { color: "#fff", fontWeight: "600", fontSize: 11, textAlign: "center" },
   zoomButton: {
     width: 44,
@@ -174,7 +180,7 @@ const styles = StyleSheet.create({
   zoomButtonText: { color: "#fff", fontWeight: "700", fontSize: 13 },
   zoomButtonTextActive: { color: "#000" },
   thumbStrip: { maxHeight: 64, marginBottom: 12 },
-  thumb: { width: 52, height: 52, borderRadius: 6, marginHorizontal: 4, backgroundColor: "#333" },
+  thumb: { width: 52, height: 52, borderRadius: 12, marginHorizontal: 4, backgroundColor: "#333" },
   buttonRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 24 },
   shutterButton: {
     width: 72,
@@ -184,12 +190,12 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: "#9ca3af",
   },
-  sideButton: { minWidth: 70 },
+  sideButton: { minHeight: 48, justifyContent: "center", minWidth: 70 },
   sideButtonText: { color: "#fff", fontWeight: "600", fontSize: 15 },
   sideButtonTextDisabled: { color: "#6b7280" },
   permissionContainer: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 16 },
   permissionText: { fontSize: 16, textAlign: "center" },
-  permissionButton: { backgroundColor: "#1d4ed8", borderRadius: 8, paddingHorizontal: 20, paddingVertical: 12 },
+  permissionButton: { backgroundColor: "#1d4ed8", borderRadius: 14, paddingHorizontal: 20, paddingVertical: 12 },
   permissionButtonText: { color: "#fff", fontWeight: "700" },
   cancelText: { color: "#6b7280", fontWeight: "600" },
 });

@@ -283,6 +283,8 @@ function LeakCheckEditor({ leakCheckId, jobCardId, onBack }: { leakCheckId: stri
     return <Text style={styles.empty}>Loading...</Text>;
   }
 
+  const fixtures = items.filter((i) => i.item_type === "standard");
+  const checked = fixtures.filter((i) => i.result != null).length;
   const failCount = items.filter((i) => i.result === "fail").length;
 
   return (
@@ -312,6 +314,14 @@ function LeakCheckEditor({ leakCheckId, jobCardId, onBack }: { leakCheckId: stri
 
       {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
 
+      {fixtures.length > 0 ? (
+        <View style={styles.progress}>
+          <Text style={styles.historyDate}>{checked} of {fixtures.length} fixtures checked</Text>
+          <View style={styles.track}>
+            <View style={[styles.fill, { width: `${(checked / fixtures.length) * 100}%` }]} />
+          </View>
+        </View>
+      ) : null}
       {categories.map((category) => (
         <View key={category.id} style={styles.categoryBox}>
           <View style={styles.categoryHeader}>
@@ -429,7 +439,7 @@ function LeakCheckItemRow({
             style={styles.itemLabelInput}
           />
         </View>
-        <Pressable onPress={onRemove}>
+        <Pressable accessibilityLabel="Remove item" accessibilityRole="button" hitSlop={8} onPress={onRemove}>
           <Text style={styles.removeIcon}>&#10005;</Text>
         </Pressable>
       </View>
@@ -439,6 +449,8 @@ function LeakCheckItemRow({
           {(["pass", "fail", "na"] as LeakCheckItemResult[]).map((r) => (
             <Pressable
               key={r}
+              accessibilityRole="button"
+              accessibilityState={{ selected: item.result === r }}
               onPress={() => commitResult(r)}
               style={[styles.resultButton, item.result === r && (r === "fail" ? styles.resultButtonFail : styles.resultButtonActive)]}
             >
@@ -507,7 +519,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     historyRow: {
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 10,
+      borderRadius: 16,
       padding: 12,
       flexDirection: "row",
       justifyContent: "space-between",
@@ -516,40 +528,43 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     historyTitle: { fontSize: font.body - 1, fontWeight: "600", color: tokens.textPrimary, ...mono },
     historyMeta: { flexDirection: "row", alignItems: "center", gap: 8 },
     historyDate: { fontSize: font.label, color: tokens.textMuted, ...mono },
-    statusBadge: { borderWidth: 1, borderColor: tokens.border, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+    statusBadge: { borderWidth: 1, borderColor: tokens.border, borderRadius: 11, paddingHorizontal: 6, paddingVertical: 2 },
     statusBadgeDone: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     statusBadgeText: { fontSize: font.label - 1, fontWeight: "700", textTransform: "uppercase", color: tokens.textMuted, ...mono },
     statusBadgeTextDone: { color: tokens.accent },
     empty: { color: tokens.textMuted, fontSize: font.body - 1, marginBottom: 12, ...mono },
-    startBox: { borderWidth: 1, borderColor: tokens.border, borderRadius: 10, padding: 12, backgroundColor: tokens.surface, gap: 8 },
+    startBox: { borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 12, backgroundColor: tokens.surface, gap: 8 },
     startLabel: { fontSize: font.label - 1, fontWeight: "700", textTransform: "uppercase", color: tokens.textMuted, ...mono },
-    templatePicker: { borderWidth: 1, borderColor: tokens.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: tokens.background },
+    templatePicker: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: tokens.background },
     templatePickerText: { fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
     modalTitle: { fontSize: font.title - 2, fontWeight: "700", color: tokens.accent, marginBottom: 8, textTransform: "uppercase", letterSpacing: 1, ...mono },
     templateOption: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: tokens.border },
     templateOptionText: { fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
     error: { color: tokens.danger, fontSize: font.body - 2, marginVertical: 4, ...mono },
-    editorHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-    editorHeaderActions: { flexDirection: "row", alignItems: "center", gap: 10 },
+    progress: { gap: 6, marginBottom: 16 },
+    track: { height: 6, borderRadius: 3, backgroundColor: tokens.border, overflow: "hidden" },
+    fill: { height: 6, borderRadius: 3, backgroundColor: tokens.accent },
+    editorHeader: { gap: 10, flexWrap: "wrap", flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+    editorHeaderActions: { flexWrap: "wrap", flexDirection: "row", alignItems: "center", gap: 10 },
     backLink: { color: tokens.accent, fontWeight: "600", fontSize: font.body - 1, ...mono },
     reopenLink: { color: tokens.textMuted, fontWeight: "600", fontSize: font.label, ...mono },
-    issuesBadge: { backgroundColor: tokens.danger, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
+    issuesBadge: { backgroundColor: tokens.danger, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 3 },
     issuesBadgeText: { color: tokens.background, fontWeight: "700", fontSize: font.label - 1, textTransform: "uppercase", ...mono },
-    categoryBox: { borderWidth: 1, borderColor: tokens.border, borderRadius: 10, padding: 10, marginBottom: 10 },
-    categoryHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
-    categoryName: { fontSize: font.label, fontWeight: "700", textTransform: "uppercase", color: tokens.accent, letterSpacing: 0.5, ...mono },
+    categoryBox: { borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 10, marginBottom: 10 },
+    categoryHeader: { flexWrap: "wrap", flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+    categoryName: { flexShrink: 1, fontSize: font.body, fontWeight: "700", color: tokens.accent, letterSpacing: 0.5, ...mono },
     removeLink: { color: tokens.danger, fontSize: font.label, fontWeight: "600", ...mono },
-    addItemRow: { flexDirection: "row", gap: 16, marginTop: 4 },
+    addItemRow: { flexWrap: "wrap", flexDirection: "row", gap: 16, marginTop: 4 },
     addLink: { color: tokens.accent, fontWeight: "600", fontSize: font.label, ...mono },
     addCategoryRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
     addCategoryInput: { flex: 1 },
-    itemRow: { backgroundColor: tokens.surface, borderRadius: 8, padding: 8, marginBottom: 8 },
+    itemRow: { backgroundColor: tokens.surface, borderRadius: 14, padding: 8, marginBottom: 8 },
     itemTopRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     itemLabelWrap: { flex: 1 },
     itemLabelInput: {
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 6,
+      borderRadius: 11,
       paddingHorizontal: 10,
       paddingVertical: 8,
       color: tokens.textPrimary,
@@ -558,8 +573,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       ...mono,
     },
     removeIcon: { color: tokens.danger, fontSize: font.body },
-    resultRow: { flexDirection: "row", gap: 6, marginTop: 8 },
-    resultButton: { borderWidth: 1, borderColor: tokens.border, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: tokens.background },
+    resultRow: { flexWrap: "wrap", flexDirection: "row", gap: 6, marginTop: 8 },
+    resultButton: { minHeight: 44, flexGrow: 1, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: tokens.border, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: tokens.background },
     resultButtonActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     resultButtonFail: { backgroundColor: tokens.danger, borderColor: tokens.danger },
     resultButtonText: { fontSize: font.label, fontWeight: "600", color: tokens.textMuted, ...mono },
@@ -570,7 +585,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       flex: 1,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 6,
+      borderRadius: 11,
       paddingHorizontal: 8,
       paddingVertical: 6,
       color: tokens.textPrimary,
@@ -584,7 +599,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       marginTop: 8,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 6,
+      borderRadius: 11,
       paddingHorizontal: 10,
       paddingVertical: 8,
       color: tokens.textPrimary,

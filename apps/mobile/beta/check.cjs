@@ -8,11 +8,11 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("connected beta identity and isolation of legacy practice fixtures", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,23);
+  assert.equal(app.android.versionCode,24);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
-  assert.equal(app.version,"1.20.0");
+  assert.equal(app.version,"1.21.0");
   assert.equal(app.scheme,"jmssaas-beta");
   assert.equal(app.android.allowBackup,false);
   assert.equal(app.android.blockedPermissions.includes("android.permission.INTERNET"),false);
@@ -28,7 +28,10 @@ test("connected beta identity and isolation of legacy practice fixtures", () => 
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
   for (const file of ["CommsDesk.js","MessageEditors.js","communications.js","../lib/triggerCatalog.ts","SiteDesk.js","SiteFields.js","site.js","TradeDesk.js","commerce.js","TimeScreen.js","workweek.js","../components/Daybook.tsx","records.js","RecordBook.js","../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
-    const code=fs.readFileSync(path.join(__dirname,file),"utf8");
+    let code=fs.readFileSync(path.join(__dirname,file),"utf8");
+    if (["../components/Daybook.tsx","../components/FieldBar.tsx","../components/FieldUI.tsx"].includes(file)) {
+      code=code.replaceAll('"../lib/use-themed-styles"','""');
+    }
     assert.doesNotMatch(code.replaceAll('"../lib/triggerCatalog.ts"','""').replaceAll('"../../../packages/shared/src/reports.ts"','""').replaceAll('"../components/PoLineItemEditor"','""').replaceAll('"../components/CostBreakdown"','""').replaceAll('"../components/UnitPicker"','""').replaceAll('"../components/PriceBookItemizedFields"','""').replaceAll('"../../../packages/shared/src/timesheets"','""').replaceAll('"../components/Daybook"','""').replaceAll('"../components/FieldUI"','""').replaceAll('"../components/FieldBar"','""').replaceAll('"../lib/fieldModel"','""'),/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
 });

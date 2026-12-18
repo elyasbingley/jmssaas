@@ -1,3 +1,4 @@
+import { DirectorySearch, matchesDirectory } from "../../../components/DirectorySearch";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -22,7 +23,9 @@ export default function NotebookScreen() {
   const styles = useThemedStyles(createStyles);
   const notebook = useNotebook(id);
   const notebooks = useNotebooks();
-  const notes = useNotesInNotebook(id ?? null);
+  const [term, setTerm] = useState("");
+  const allNotes = useNotesInNotebook(id ?? null);
+  const notes = term.trim() ? allNotes.filter(note => matchesDirectory(term, note.title, note.body)) : allNotes;
   const { createNotebook } = useNoteActions();
 
   const subNotebooks = notebooks.filter((n) => n.parent_id === id);
@@ -43,24 +46,24 @@ export default function NotebookScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8}>
             <Text style={styles.link}>{"‹"} Back</Text>
           </Pressable>
           <View style={styles.headerRow}>
             <Text style={styles.title} numberOfLines={1}>
               {notebook?.name ?? "Notebook"}
             </Text>
-            <Pressable style={styles.newButton} onPress={() => setCreateNoteVisible(true)}>
+            <Pressable accessibilityRole="button" style={styles.newButton} onPress={() => setCreateNoteVisible(true)}>
               <Text style={styles.newButtonText}>+ New Note</Text>
             </Pressable>
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
           {subNotebooks.length > 0 ? (
             <Panel title="Sub-notebooks">
               {subNotebooks.map((sub) => (
-                <Pressable key={sub.id} style={styles.row} onPress={() => router.push(`/notes/notebooks/${sub.id}`)}>
+                <Pressable accessibilityRole="button" key={sub.id} style={styles.row} onPress={() => router.push(`/notes/notebooks/${sub.id}`)}>
                   <Text style={styles.rowTitle}>{"\u{1F4D3} " + sub.name}</Text>
                   <Text style={styles.chevron}>{"›"}</Text>
                 </Pressable>
@@ -68,22 +71,26 @@ export default function NotebookScreen() {
             </Panel>
           ) : null}
 
+          <View style={{ marginHorizontal: 12, marginTop: 12 }}>
+            <DirectorySearch label="Search notes" value={term} set={setTerm} />
+          </View>
           <Panel
             title={`Notes (${notes.length})`}
             right={
-              <Pressable onPress={() => setCreateSubVisible(true)}>
+              <Pressable accessibilityRole="button" onPress={() => setCreateSubVisible(true)}>
                 <Text style={styles.addLink}>+ Sub-notebook</Text>
               </Pressable>
             }
           >
             {notes.length === 0 ? (
-              <Text style={styles.empty}>No notes in this notebook yet.</Text>
+              <Text style={styles.empty}>{term.trim() ? "No matching notes." : "No notes in this notebook yet."}</Text>
             ) : (
               notes.map((note) => (
-                <Pressable key={note.id} style={styles.row} onPress={() => router.push(`/notes/${note.id}`)}>
-                  <Text style={styles.rowTitle} numberOfLines={1}>
-                    {note.title}
-                  </Text>
+                <Pressable accessibilityRole="button" key={note.id} style={styles.row} onPress={() => router.push(`/notes/${note.id}`)}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rowTitle} numberOfLines={1}>{note.title}</Text>
+                    <Text style={styles.preview} numberOfLines={2}>{note.body.replace(/\s+/g, " ").trim() || "No content yet"}</Text>
+                  </View>
                   <Text style={styles.chevron}>{"›"}</Text>
                 </Pressable>
               ))
@@ -119,8 +126,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     headerRow: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, gap: 8 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     title: { fontSize: font.title + 7, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, flex: 1, ...mono },
-    newButton: { borderWidth: 1, borderColor: tokens.accent, borderRadius: 15, paddingVertical: 6, paddingHorizontal: 10 },
-    newButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, textTransform: "uppercase" as const, ...mono },
+    newButton: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.accent, borderRadius: 15, paddingVertical: 6, paddingHorizontal: 10 },
+    newButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, ...mono },
     addLink: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, ...mono },
     empty: { color: tokens.textMuted, fontSize: font.body - 1, padding: 4, ...mono },
     row: { marginHorizontal: 12, marginVertical: 5, paddingHorizontal: 14, borderRadius: 20, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, 
@@ -132,9 +139,10 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       borderBottomColor: tokens.border,
       gap: 8,
     },
-    rowTitle: { color: tokens.textPrimary, fontWeight: "700" as const, fontSize: font.body - 1, flex: 1, ...mono },
+    rowTitle: { color: tokens.textPrimary, fontWeight: "700" as const, fontSize: font.body, flexShrink: 1, ...mono },
+    preview: { color: tokens.textMuted, fontSize: font.label, marginTop: 4, ...mono },
     chevron: { color: tokens.accent, fontSize: font.body + 2 },
-    modalTitle: { color: tokens.accent, fontSize: font.title, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
+    modalTitle: { color: tokens.accent, fontSize: font.title, fontWeight: "700" as const, letterSpacing: 0.2, ...mono },
     modalActions: { flexDirection: "row" as const, gap: 10, marginTop: 4 },
   };
 }

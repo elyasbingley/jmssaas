@@ -98,7 +98,7 @@ export function LeadSourceFields({ value, onChange }: { value: LeadSourceValue; 
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
-    field: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background, gap: 4 },
+    field: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, minHeight: 48, justifyContent: "center" as const, padding: 12, backgroundColor: tokens.background, gap: 4 },
     label: { fontSize: font.label, fontWeight: "700" as const, color: tokens.textMuted, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
     text: { fontSize: font.body, color: tokens.textPrimary, ...mono },
     placeholder: { fontSize: font.body, color: tokens.textMuted, ...mono },

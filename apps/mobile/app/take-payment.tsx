@@ -188,7 +188,15 @@ function TakePayment({ tapToPayUnavailableReason }: { tapToPayUnavailableReason:
           <Text style={styles.notice}>{closedReason}</Text>
         ) : (
           <>
+            <Text style={styles.notice}>Payments here affect the live account. Check the amount and method before continuing.</Text>
             <ThemedFormField label="Amount ($)" value={amountInput} onChangeText={setAmountText} keyboardType="decimal-pad" />
+            <View style={styles.modeRow}>
+              {depositRemainingCents > 0 && depositRemainingCents < balanceCents ? (
+                <Chip label="Deposit" active={amountCents === depositRemainingCents} onPress={() => setAmountText((depositRemainingCents / 100).toFixed(2))} styles={styles} />
+              ) : null}
+              <Chip label="Full balance" active={amountCents === balanceCents} onPress={() => setAmountText((balanceCents / 100).toFixed(2))} styles={styles} />
+              {balanceCents > 1 ? <Chip label="Half balance" active={amountCents === Math.round(balanceCents / 2)} onPress={() => setAmountText((Math.round(balanceCents / 2) / 100).toFixed(2))} styles={styles} /> : null}
+            </View>
             {amountProblem ? <Text style={styles.hint}>{amountProblem}</Text> : <Text style={styles.hint}>Less than the full amount is fine - it's recorded as a part payment.</Text>}
 
             <View style={styles.modeRow}>
@@ -223,7 +231,7 @@ function TakePayment({ tapToPayUnavailableReason }: { tapToPayUnavailableReason:
           </>
         )}
 
-        <Text style={styles.sectionTitle}>Payments</Text>
+        <Text style={styles.sectionTitle}>Payment history · {payments.length}</Text>
         {payments.length === 0 ? <Text style={styles.hint}>None yet.</Text> : null}
         {payments.map((p) => (
           <View key={p.id} style={styles.paymentRow}>
@@ -259,7 +267,7 @@ function SummaryRow({ label, value, strong, styles }: { label: string; value: st
 
 function Chip({ label, active, onPress, styles }: { label: string; active: boolean; onPress: () => void; styles: Styles }) {
   return (
-    <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
+    <Pressable accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -392,22 +400,22 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
     subtitle: { color: tokens.textMuted, fontSize: font.body - 1, ...mono },
     body: { padding: 16, gap: 12, paddingBottom: 40 },
-    summary: { borderWidth: 1, borderColor: tokens.border, borderRadius: 4, backgroundColor: tokens.surface, padding: 12, gap: 6 },
-    summaryRow: { flexDirection: "row" as const, justifyContent: "space-between" as const },
+    summary: { borderWidth: 1, borderColor: tokens.border, borderRadius: 16, backgroundColor: tokens.surface, padding: 16, gap: 10 },
+    summaryRow: { flexWrap: "wrap" as const, gap: 6, flexDirection: "row" as const, justifyContent: "space-between" as const },
     summaryLabel: { color: tokens.textMuted, fontSize: font.body - 1, ...mono },
     summaryValue: { color: tokens.textPrimary, fontSize: font.body - 1, ...mono },
     summaryStrong: { color: tokens.accent, fontSize: font.body + 2, fontWeight: "800" as const, ...mono },
     modeRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6 },
-    chip: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 3, borderWidth: 1, borderColor: tokens.border },
+    chip: { paddingHorizontal: 10, paddingVertical: 8, minHeight: 46, justifyContent: "center" as const, borderRadius: 16, borderWidth: 1, borderColor: tokens.border },
     chipActive: { borderColor: tokens.accent, backgroundColor: tokens.accentGlow },
     chipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     chipTextActive: { color: tokens.accent },
     hint: { color: tokens.textMuted, fontSize: font.label, ...mono },
-    notice: { color: tokens.textPrimary, fontSize: font.body - 1, borderWidth: 1, borderColor: tokens.accent, borderRadius: 4, padding: 12, ...mono },
+    notice: { color: tokens.textPrimary, fontSize: font.body - 1, borderWidth: 1, borderColor: tokens.accent, borderRadius: 16, padding: 12, ...mono },
     ok: { color: tokens.accent, fontSize: font.body, fontWeight: "700" as const, ...mono },
     error: { color: tokens.danger, fontSize: font.body - 1, padding: 4, ...mono },
     sectionTitle: { color: tokens.accent, fontSize: font.label, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const, marginTop: 12, ...mono },
-    paymentRow: { flexDirection: "row" as const, alignItems: "center" as const, borderTopWidth: 1, borderTopColor: tokens.border, paddingTop: 8, gap: 8 },
+    paymentRow: { flexWrap: "wrap" as const, flexDirection: "row" as const, alignItems: "center" as const, borderTopWidth: 1, borderTopColor: tokens.border, paddingTop: 8, gap: 8 },
     paymentMethod: { color: tokens.textPrimary, fontSize: font.body - 1, ...mono },
     paymentAmount: { color: tokens.textPrimary, fontSize: font.body, fontWeight: "700" as const, ...mono },
     footnote: { color: tokens.textMuted, fontSize: font.label - 1, marginTop: 16, ...mono },

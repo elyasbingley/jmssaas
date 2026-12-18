@@ -61,6 +61,7 @@ interface ThemedPhotoAttachmentsProps {
 // files render as a name+icon tile instead of an (impossible) thumbnail,
 // and open via the OS's own viewer/share sheet on tap.
 export function ThemedPhotoAttachments({ photos, uploading, onUpload, onLongPressPhoto, hint, readOnly }: ThemedPhotoAttachmentsProps) {
+  const [filter, setFilter] = useState<"All" | "Photos" | "Files">("All");
   const [cameraVisible, setCameraVisible] = useState(false);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const styles = useThemedStyles(createStyles);
@@ -145,6 +146,9 @@ export function ThemedPhotoAttachments({ photos, uploading, onUpload, onLongPres
   };
 
   const imagePhotos = photos.filter((p) => isImageMime(p.mime_type));
+  const hasBoth = imagePhotos.length > 0 && imagePhotos.length < photos.length;
+  const shown = !hasBoth || filter === "All" ? photos
+    : filter === "Photos" ? imagePhotos : photos.filter((p) => !isImageMime(p.mime_type));
   const viewableImages = imagePhotos.filter((p) => p.local_uri).map((p) => ({ uri: p.local_uri! }));
 
   const openFile = (item: ThemedPhotoAttachmentItem) => {
@@ -154,9 +158,21 @@ export function ThemedPhotoAttachments({ photos, uploading, onUpload, onLongPres
 
   return (
     <View>
+      {hasBoth ? (
+        <View style={styles.filterRow}>
+          {(["All", "Photos", "Files"] as const).map((key) => (
+            <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === filter }}
+              onPress={() => setFilter(key)} style={[styles.button, key !== filter && styles.buttonSecondary]}>
+              <Text style={[styles.buttonText, key !== filter && styles.buttonSecondaryText]}>
+                {key} · {key === "All" ? photos.length : key === "Photos" ? imagePhotos.length : photos.length - imagePhotos.length}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <FlatList
         horizontal
-        data={photos}
+        data={shown}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => {
           const viewableIndex = viewableImages.findIndex((v) => v.uri === item.local_uri);
@@ -262,7 +278,7 @@ export function ThemedPhotoAttachments({ photos, uploading, onUpload, onLongPres
 
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
-    photo: { width: 96, height: 96, borderRadius: 3, marginRight: 8, backgroundColor: tokens.background, borderWidth: 1, borderColor: tokens.border },
+    photo: { width: 96, height: 96, borderRadius: 14, marginRight: 8, backgroundColor: tokens.background, borderWidth: 1, borderColor: tokens.border },
     photoPending: { alignItems: "center" as const, justifyContent: "center" as const },
     photoPendingText: { fontSize: font.label, color: tokens.textMuted, fontFamily: fontFamily.mobileFontFamily },
     fileTile: { alignItems: "center" as const, justifyContent: "center" as const, padding: 6, gap: 4 },
@@ -293,8 +309,9 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       justifyContent: "center" as const,
     },
     pendingBadgeText: { fontSize: 11, lineHeight: 13 },
-    photoActions: { flexDirection: "row" as const, gap: 12, marginTop: 12 },
-    button: { backgroundColor: tokens.accent, borderRadius: 3, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: tokens.accent },
+    filterRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, marginBottom: 10 },
+    photoActions: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8, marginTop: 12 },
+    button: { minHeight: 44, flexGrow: 1, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: tokens.accent, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 10, borderWidth: 1, borderColor: tokens.accent },
     buttonSecondary: { backgroundColor: "transparent", borderColor: tokens.border },
     buttonText: {
       color: tokens.background,
@@ -302,7 +319,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.button,
       letterSpacing: 0.5,
-      textTransform: "uppercase" as const,
+      textAlign: "center" as const,
     },
     buttonSecondaryText: { color: tokens.accent },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 12, fontFamily: fontFamily.mobileFontFamily },

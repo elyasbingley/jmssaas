@@ -216,20 +216,20 @@ export default function TimesheetScreen() {
         </View>
 
         <View style={styles.weekBar}>
-          <Pressable onPress={() => setWeekStart(addDays(weekStart, -7))} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Previous week" style={styles.weekButton} onPress={() => setWeekStart(addDays(weekStart, -7))} hitSlop={10}>
             <Text style={styles.weekArrow}>‹</Text>
           </Pressable>
-          <Pressable accessibilityLabel="Return to current week" onPress={()=>setWeekStart(weekStartOf(toDayKey(now)))}><Text style={styles.weekLabel}>
+          <Pressable accessibilityRole="button" style={{flex:1,alignItems:"center"}} accessibilityHint="Return to current week" onPress={()=>setWeekStart(weekStartOf(toDayKey(now)))}><Text style={styles.weekLabel}>
             {dayHeading(weekStart).replace(/^\w+ /, "")} - {dayHeading(weekEnd).replace(/^\w+ /, "")}
           </Text></Pressable>
-          <Pressable onPress={() => setWeekStart(addDays(weekStart, 7))} disabled={isCurrentWeek} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Next week" style={styles.weekButton} onPress={() => setWeekStart(addDays(weekStart, 7))} disabled={isCurrentWeek} hitSlop={10}>
             <Text style={[styles.weekArrow, isCurrentWeek && styles.dim]}>›</Text>
           </Pressable>
         </View>
 
         <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
           <View style={{paddingHorizontal:16}}>
-            <WeekStats paid={paidMinutes} jobs={jobMinutes} breaks={breakMinutes} format={formatMinutes}
+            <WeekStats current={isCurrentWeek} paid={paidMinutes} jobs={jobMinutes} breaks={breakMinutes} format={formatMinutes}
              days={Array.from({length:7},(_,i)=>summaries.filter(r=>r.day===addDays(weekStart,i)).reduce((total,r)=>total+r.paidMinutes,0))}/>
           </View>
           {locked ? (
@@ -355,7 +355,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     title: { fontSize: font.title + 7, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
     weekBar: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, paddingHorizontal: 16, paddingVertical: 12 },
     weekArrow: { color: tokens.accent, fontSize: 28, fontWeight: "700" as const, paddingHorizontal: 8, ...mono },
-    weekLabel: { color: tokens.textPrimary, fontSize: font.body, fontWeight: "700" as const, ...mono },
+    weekButton: { alignItems:"center" as const, justifyContent:"center" as const, width:44, minHeight:44, borderRadius:16, backgroundColor:tokens.surface },
+    weekLabel: { textAlign:"center" as const, color: tokens.textPrimary, fontSize: font.body, fontWeight: "700" as const, ...mono },
     dim: { opacity: 0.3 },
     totals: { flexDirection: "row" as const, gap: 8, paddingHorizontal: 16 },
     total: { flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 20, backgroundColor: tokens.surface, padding: 12, gap: 4 },

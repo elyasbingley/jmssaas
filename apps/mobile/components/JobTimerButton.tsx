@@ -16,11 +16,13 @@ export function JobTimerButton({ jobCardId }: { jobCardId: string }) {
     <View style={styles.wrapper}>
       <Pressable
         style={[styles.button, running && styles.buttonRunning, busy && styles.disabled]}
+        accessibilityRole="button"
+        accessibilityState={{ busy, disabled: busy }}
         disabled={busy}
         onPress={() => void perform(running ? { kind: "stop_activity" } : { kind: "start", activityType: "job", jobCardId })}
       >
         <Text style={[styles.buttonText, running && styles.buttonTextRunning]}>
-          {running && activity ? `Stop time on this job · ${formatMinutes(entryMinutes(activity, now))}` : "Start time on this job"}
+          {running && activity ? `Stop timer · ${formatMinutes(entryMinutes(activity, now))}` : "Start job timer"}
         </Text>
       </Pressable>
       {!running ? (
@@ -36,11 +38,11 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
     wrapper: { marginVertical: 10, gap: 6 },
-    button: { borderRadius: 3, borderWidth: 1, borderColor: tokens.accent, paddingVertical: 12, alignItems: "center" as const },
+    button: { borderRadius: 16, minHeight: 48, justifyContent: "center" as const, backgroundColor: tokens.accent, borderWidth: 1, borderColor: tokens.accent, paddingVertical: 12, alignItems: "center" as const },
     buttonRunning: { backgroundColor: tokens.accentGlow },
-    buttonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.body - 1, ...mono },
+    buttonText: { color: tokens.background, fontWeight: "700" as const, fontSize: font.body - 1, ...mono },
     buttonTextRunning: { color: tokens.accent },
-    hint: { color: tokens.textMuted, fontSize: font.label, ...mono },
+    hint: { textAlign: "center" as const, color: tokens.textMuted, fontSize: font.label, ...mono },
     disabled: { opacity: 0.5 },
   };
 }

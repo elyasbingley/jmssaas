@@ -1,3 +1,4 @@
+import { DirectorySearch, matchesDirectory } from "../../../components/DirectorySearch";
 import { useState } from "react";
 import { FlatList, Pressable, Switch, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -53,6 +54,7 @@ async function fetchClientTagAssignments(clientId: string): Promise<ClientTagAss
 
 export default function ClientDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const [jobSearch, setJobSearch] = useState("");
   const router = useRouter();
   const powersync = usePowerSync();
   const { profile } = useAuth();
@@ -430,11 +432,11 @@ export default function ClientDetailScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8}>
         <Text style={styles.link}>‹ Back</Text>
       </Pressable>
       <Text style={styles.headerTitle}>Client</Text>
-      <Pressable style={styles.addButton} onPress={() => setModalVisible(true)} hitSlop={8}>
+      <Pressable accessibilityRole="button" style={styles.addButton} onPress={() => setModalVisible(true)} hitSlop={8}>
         <Text style={styles.addButtonText}>+</Text>
       </Pressable>
     </View>
@@ -453,6 +455,9 @@ export default function ClientDetailScreen() {
   }
 
   const address = formatClientAddress(client);
+  const jobsShown = jobSearch.trim() ? jobCards.filter(item =>
+    matchesDirectory(jobSearch, item.title, item.number, stageById.get(item.lifecycle_stage_id ?? "")?.name)
+  ) : jobCards;
 
   return (
     <>
@@ -460,11 +465,11 @@ export default function ClientDetailScreen() {
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         {header}
         <FlatList
-          data={jobCards}
+          data={jobsShown}
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
           renderItem={({ item }) => (
-            <Pressable style={styles.row} onPress={() => router.push(`/jobs/${item.id}`)}>
+            <Pressable accessibilityRole="button" style={styles.row} onPress={() => router.push(`/jobs/${item.id}`)}>
               <View style={{ flex: 1 }}>
                 <View style={styles.rowTitleRow}>
                   <Text style={styles.rowNumber}>{item.number ?? "Pending sync"}</Text>
@@ -483,16 +488,16 @@ export default function ClientDetailScreen() {
                   <Text style={styles.clientName}>
                     {client.client_type === "company" && client.company_name ? client.company_name : client.name}
                   </Text>
-                  <Pressable onPress={openEditModal}>
+                  <Pressable accessibilityRole="button" onPress={openEditModal}>
                     <Text style={styles.link}>Edit</Text>
                   </Pressable>
                 </View>
                 {client.client_type === "company" && client.company_name ? (
-                  <Text style={styles.clientMeta}>{client.name}</Text>
+                  <Text selectable style={styles.clientMeta}>{client.name}</Text>
                 ) : null}
-                {client.phone ? <Text style={styles.clientMeta}>{client.phone}</Text> : null}
-                {client.email ? <Text style={styles.clientMeta}>{client.email}</Text> : null}
-                {address ? <Text style={styles.clientMeta}>{address}</Text> : null}
+                {client.phone ? <Text selectable style={styles.clientMeta}>{client.phone}</Text> : null}
+                {client.email ? <Text selectable style={styles.clientMeta}>{client.email}</Text> : null}
+                {address ? <Text selectable style={styles.clientMeta}>{address}</Text> : null}
                 {client.notes ? <Text style={styles.clientNotes}>{client.notes}</Text> : null}
                 {client.marketing_opt_out ? <Text style={styles.optedOutBadge}>Opted out of SMS/WhatsApp marketing</Text> : null}
               </View>
@@ -500,7 +505,7 @@ export default function ClientDetailScreen() {
               <View style={styles.subSection}>
                 <View style={styles.subSectionHeader}>
                   <Text style={styles.sectionTitle}>Tags</Text>
-                  <Pressable onPress={() => setTagPickerVisible(true)}>
+                  <Pressable accessibilityRole="button" onPress={() => setTagPickerVisible(true)}>
                     <Text style={styles.link}>+ Tag</Text>
                   </Pressable>
                 </View>
@@ -509,7 +514,7 @@ export default function ClientDetailScreen() {
                 ) : (
                   <View style={styles.tagRow}>
                     {(tagAssignments ?? []).map((a) => (
-                      <Pressable key={a.id} style={[styles.tagPill, { borderColor: a.client_tags.color ?? styles.tagPill.borderColor }]} onPress={() => removeTag(a.id)}>
+                      <Pressable accessibilityRole="button" key={a.id} style={[styles.tagPill, { borderColor: a.client_tags.color ?? styles.tagPill.borderColor }]} onPress={() => removeTag(a.id)}>
                         <Text style={[styles.tagPillText, a.client_tags.color ? { color: a.client_tags.color } : null]}>{a.client_tags.name} ✕</Text>
                       </Pressable>
                     ))}
@@ -519,8 +524,8 @@ export default function ClientDetailScreen() {
 
               <View style={styles.subSection}>
                 <View style={styles.subSectionHeader}>
-                  <Text style={styles.sectionTitle}>Contacts</Text>
-                  <Pressable onPress={openNewContact}>
+                  <Text style={styles.sectionTitle}>Contacts ({contacts.length})</Text>
+                  <Pressable accessibilityRole="button" onPress={openNewContact}>
                     <Text style={styles.link}>+ Add contact</Text>
                   </Pressable>
                 </View>
@@ -528,7 +533,7 @@ export default function ClientDetailScreen() {
                   <Text style={styles.emptySmall}>No additional contacts on file.</Text>
                 ) : (
                   contacts.map((contact) => (
-                    <Pressable key={contact.id} style={styles.subRow} onPress={() => openEditContact(contact)}>
+                    <Pressable accessibilityRole="button" key={contact.id} style={styles.subRow} onPress={() => openEditContact(contact)}>
                       <Text style={styles.subRowTitle}>
                         {contact.name}
                         {contact.is_primary ? " (Primary)" : ""}
@@ -543,8 +548,8 @@ export default function ClientDetailScreen() {
 
               <View style={styles.subSection}>
                 <View style={styles.subSectionHeader}>
-                  <Text style={styles.sectionTitle}>Addresses</Text>
-                  <Pressable onPress={openNewSite}>
+                  <Text style={styles.sectionTitle}>Addresses ({sites.length})</Text>
+                  <Pressable accessibilityRole="button" onPress={openNewSite}>
                     <Text style={styles.link}>+ Add address</Text>
                   </Pressable>
                 </View>
@@ -552,7 +557,7 @@ export default function ClientDetailScreen() {
                   <Text style={styles.emptySmall}>No additional addresses on file.</Text>
                 ) : (
                   sites.map((site) => (
-                    <Pressable key={site.id} style={styles.subRow} onPress={() => openEditSite(site)}>
+                    <Pressable accessibilityRole="button" key={site.id} style={styles.subRow} onPress={() => openEditSite(site)}>
                       <Text style={styles.subRowTitle}>
                         {site.label || "Site"}
                         {site.is_primary ? " (Primary)" : ""}
@@ -567,10 +572,13 @@ export default function ClientDetailScreen() {
                 <MembershipStatusCard clientId={id} />
               </View>
 
-              <Text style={styles.sectionTitle}>Jobs</Text>
+              <Text style={styles.sectionTitle}>Jobs ({jobsShown.length})</Text>
+              <View style={{ marginHorizontal: 12 }}>
+                <DirectorySearch label="Search jobs by title, number or stage" value={jobSearch} set={setJobSearch} />
+              </View>
             </>
           }
-          ListEmptyComponent={<Text style={styles.empty}>No jobs yet for this client.</Text>}
+          ListEmptyComponent={<Text style={styles.empty}>{jobSearch.trim() ? "No matching jobs." : "No jobs yet for this client."}</Text>}
           contentContainerStyle={jobCards.length === 0 ? styles.emptyContainer : undefined}
           ListFooterComponent={
             // Scoped to this client's own jobs (On The Way/review-request
@@ -681,7 +689,7 @@ export default function ClientDetailScreen() {
         />
         {editError ? <Text style={styles.error}>{editError}</Text> : null}
         <View style={styles.modalActions}>
-          <Pressable onPress={() => setEditModalVisible(false)}>
+          <Pressable accessibilityRole="button" onPress={() => setEditModalVisible(false)}>
             <Text style={styles.link}>Cancel</Text>
           </Pressable>
           <ThemedButton label="Save" onPress={handleSaveEdit} />
@@ -708,14 +716,14 @@ export default function ClientDetailScreen() {
         {contactError ? <Text style={styles.error}>{contactError}</Text> : null}
         <View style={styles.modalActionsSplit}>
           {editingContact ? (
-            <Pressable onPress={handleDeleteContact}>
+            <Pressable accessibilityRole="button" onPress={handleDeleteContact}>
               <Text style={styles.deleteLink}>Delete</Text>
             </Pressable>
           ) : (
             <View />
           )}
           <View style={styles.modalActionsRight}>
-            <Pressable onPress={() => setContactModalVisible(false)}>
+            <Pressable accessibilityRole="button" onPress={() => setContactModalVisible(false)}>
               <Text style={styles.link}>Cancel</Text>
             </Pressable>
             <ThemedButton label="Save" onPress={handleSaveContact} />
@@ -747,14 +755,14 @@ export default function ClientDetailScreen() {
         {siteError ? <Text style={styles.error}>{siteError}</Text> : null}
         <View style={styles.modalActionsSplit}>
           {editingSite ? (
-            <Pressable onPress={handleDeleteSite}>
+            <Pressable accessibilityRole="button" onPress={handleDeleteSite}>
               <Text style={styles.deleteLink}>Delete</Text>
             </Pressable>
           ) : (
             <View />
           )}
           <View style={styles.modalActionsRight}>
-            <Pressable onPress={() => setSiteModalVisible(false)}>
+            <Pressable accessibilityRole="button" onPress={() => setSiteModalVisible(false)}>
               <Text style={styles.link}>Cancel</Text>
             </Pressable>
             <ThemedButton label="Save" onPress={handleSaveSite} />
@@ -860,7 +868,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontWeight: "700" as const,
       color: tokens.textMuted,
       marginBottom: 2,
-      letterSpacing: 1,
+      letterSpacing: 0.2,
       textTransform: "uppercase" as const,
       ...mono,
     },

@@ -118,12 +118,12 @@ export function NotePropertiesPanel({ noteId }: { noteId: string }) {
   };
 
   return (
-    <Panel title="Properties" right={<Pressable onPress={openCreate}><Text style={styles.addLink}>+ Add</Text></Pressable>}>
+    <Panel title="Properties" right={<Pressable accessibilityRole="button" onPress={openCreate}><Text style={styles.addLink}>+ Add</Text></Pressable>}>
       {properties.length === 0 ? (
         <Text style={styles.empty}>No properties yet - add typed metadata like status, due date or priority.</Text>
       ) : (
         properties.map((row) => (
-          <Pressable key={row.id} style={styles.row} onPress={() => openEdit(row)} onLongPress={() => handleDelete(row)}>
+          <Pressable accessibilityRole="button" key={row.id} style={styles.row} onPress={() => openEdit(row)} onLongPress={() => handleDelete(row)}>
             <View style={styles.rowLeft}>
               <Text style={styles.rowKey}>{row.key}</Text>
               <Text style={styles.rowType}>{row.value_type}</Text>
@@ -138,7 +138,7 @@ export function NotePropertiesPanel({ noteId }: { noteId: string }) {
       <ThemedModal visible={editorVisible} onClose={() => setEditorVisible(false)}>
         <Text style={styles.modalTitle}>{editor.id ? "Edit Property" : "New Property"}</Text>
         <ThemedFormField label="Name" value={editor.key} onChangeText={(key) => setEditor((e) => ({ ...e, key }))} placeholder="e.g. Status" />
-        <Pressable style={styles.typeField} onPress={() => setTypePickerVisible(true)}>
+        <Pressable accessibilityRole="button" style={styles.typeField} onPress={() => setTypePickerVisible(true)}>
           <Text style={styles.typeLabel}>Type</Text>
           <Text style={styles.typeValue}>{editor.valueType}</Text>
         </Pressable>
@@ -211,22 +211,22 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       flexDirection: "row" as const,
       alignItems: "center" as const,
       justifyContent: "space-between" as const,
-      paddingVertical: 8,
+      minHeight: 48, paddingVertical: 12,
       borderBottomWidth: 1,
       borderBottomColor: tokens.border,
       gap: 8,
     },
-    rowLeft: { flexShrink: 0 },
+    rowLeft: { flexShrink: 1, maxWidth: "52%" as const },
     rowKey: { color: tokens.textPrimary, fontWeight: "700" as const, fontSize: font.body - 1, ...mono },
-    rowType: { color: tokens.textMuted, fontSize: font.label - 1, textTransform: "uppercase" as const, ...mono },
+    rowType: { color: tokens.textMuted, fontSize: font.label - 1, ...mono },
     rowValue: { color: tokens.accent, fontSize: font.body - 1, flex: 1, textAlign: "right" as const, ...mono },
-    modalTitle: { color: tokens.accent, fontSize: font.title, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
+    modalTitle: { color: tokens.accent, fontSize: font.title, fontWeight: "700" as const, letterSpacing: 0.2, ...mono },
     typeField: { gap: 6 },
-    typeLabel: { color: tokens.textMuted, fontSize: font.label, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
+    typeLabel: { color: tokens.textMuted, fontSize: font.label, letterSpacing: 0.2, ...mono },
     typeValue: {
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 14,
       padding: 12,
       fontSize: font.body,
       color: tokens.textPrimary,

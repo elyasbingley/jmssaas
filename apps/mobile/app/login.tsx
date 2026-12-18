@@ -27,7 +27,7 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>JMS Beta · 1.20</Text>
+        <Text style={styles.title}>JMS Beta · 1.21</Text>
         <Text style={{color:styles.title.color,fontSize:15,lineHeight:22,marginBottom:12,textAlign:"center"}}>Connected to live JMS. Changes, messages and payments affect your real business. Practice records stay separate.</Text>
         <ThemedFormField
           label="Email"

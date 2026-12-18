@@ -83,12 +83,12 @@ export function SnapSupplierBill({ jobCardId }: { jobCardId: string }) {
 
   return (
     <View style={{ gap: 8 }}>
-      <Text style={styles.hint}>Bought materials for this job? Snap the docket or bill and the office will check it and cost it to this job.</Text>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <ThemedButton label={busy ? "Sending... (about 20s)" : "📷 Snap a bill"} onPress={() => void snap()} disabled={busy} />
+      <Text style={styles.hint}>Send a photo or PDF for the office to review and cost to this job.</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexGrow: 1, flexBasis: 132 }}>
+          <ThemedButton label={busy ? "Sending… (about 20s)" : "Snap a bill"} onPress={() => void snap()} disabled={busy} />
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={{ flexGrow: 1, flexBasis: 132 }}>
           <ThemedButton label="Choose a PDF" variant="secondary" onPress={() => void pickPdf()} disabled={busy} />
         </View>
       </View>

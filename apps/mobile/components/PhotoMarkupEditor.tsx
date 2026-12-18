@@ -215,7 +215,7 @@ export function PhotoMarkupEditor({
     <View style={styles.container}>
       <View style={styles.toolRow}>
         {TOOLS.map((t) => (
-          <Pressable key={t.key} style={[styles.toolChip, tool === t.key && styles.toolChipActive]} onPress={() => setTool(t.key)}>
+          <Pressable key={t.key} accessibilityRole="button" accessibilityState={{ selected: tool === t.key }} style={[styles.toolChip, tool === t.key && styles.toolChipActive]} onPress={() => setTool(t.key)}>
             <Text style={[styles.toolChipText, tool === t.key && styles.toolChipTextActive]}>{t.label}</Text>
           </Pressable>
         ))}
@@ -223,13 +223,13 @@ export function PhotoMarkupEditor({
 
       <View style={styles.controlRow}>
         <View style={styles.colorRow}>
-          {COLORS.map((c) => (
-            <Pressable key={c} onPress={() => setColor(c)} style={[styles.swatch, { backgroundColor: c }, color === c && styles.swatchActive]} />
+          {COLORS.map((c, index) => (
+            <Pressable key={c} accessibilityRole="button" accessibilityLabel={["Red", "Yellow", "Green", "Blue", "White"][index]} accessibilityState={{ selected: color === c }} onPress={() => setColor(c)} style={[styles.swatch, { backgroundColor: c }, color === c && styles.swatchActive]} />
           ))}
         </View>
         <View style={styles.widthRow}>
           {STROKE_WIDTHS.map((w) => (
-            <Pressable key={w} onPress={() => setStrokeWidth(w)} style={[styles.widthDot, strokeWidth === w && styles.widthDotActive]}>
+            <Pressable key={w} accessibilityRole="button" accessibilityLabel={`Stroke width ${w}`} accessibilityState={{ selected: strokeWidth === w }} onPress={() => setStrokeWidth(w)} style={[styles.widthDot, strokeWidth === w && styles.widthDotActive]}>
               <View style={[styles.widthDotInner, { width: w, height: w, borderRadius: w / 2 }]} />
             </Pressable>
           ))}
@@ -285,29 +285,29 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
   return StyleSheet.create({
     container: { flex: 1 },
     toolRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 8 },
-    toolChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: tokens.background, borderWidth: 1, borderColor: tokens.border },
+    toolChip: { minHeight: 40, justifyContent: "center", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: tokens.background, borderWidth: 1, borderColor: tokens.border },
     toolChipActive: { backgroundColor: tokens.accent, borderColor: tokens.accent },
     toolChipText: { fontSize: 12, fontWeight: "600", color: tokens.textMuted, ...mono },
     toolChipTextActive: { color: tokens.background },
-    controlRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+    controlRow: { flexWrap: "wrap", gap: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
     colorRow: { flexDirection: "row", gap: 8 },
-    swatch: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: "transparent" },
+    swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: "transparent" },
     swatchActive: { borderColor: tokens.accent },
     widthRow: { flexDirection: "row", gap: 10 },
-    widthDot: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
+    widthDot: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
     widthDotActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     widthDotInner: { backgroundColor: tokens.textPrimary },
-    canvasWrap: { width: "100%", aspectRatio: 1, borderRadius: 8, overflow: "hidden", backgroundColor: tokens.background },
+    canvasWrap: { width: "100%", aspectRatio: 1, borderRadius: 14, overflow: "hidden", backgroundColor: tokens.background },
     canvas: { flex: 1 },
-    actionRow: { flexDirection: "row", gap: 20, marginTop: 10 },
-    actionLink: { color: tokens.accent, fontWeight: "700", ...mono },
+    actionRow: { flexWrap: "wrap", flexDirection: "row", gap: 20, marginTop: 10 },
+    actionLink: { paddingVertical: 12, color: tokens.accent, fontWeight: "700", ...mono },
     actionLinkDisabled: { color: tokens.textMuted },
     error: { color: tokens.danger, marginTop: 8, ...mono },
-    saveButton: { backgroundColor: tokens.accent, borderRadius: 8, paddingVertical: 14, alignItems: "center", marginTop: 12, boxShadow: `0 0 12px ${tokens.accentGlow}` },
+    saveButton: { backgroundColor: tokens.accent, borderRadius: 14, paddingVertical: 14, alignItems: "center", marginTop: 12 },
     saveButtonDisabled: { opacity: 0.6 },
     saveButtonText: { color: tokens.background, fontWeight: "700", fontSize: 16, ...mono },
     modalTitle: { fontSize: 18, fontWeight: "700", marginBottom: 4, color: tokens.accent, ...mono },
     modalActions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 20, marginTop: 8 },
-    confirmButton: { backgroundColor: tokens.accent, borderRadius: 8, paddingHorizontal: 20, paddingVertical: 10 },
+    confirmButton: { backgroundColor: tokens.accent, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 10 },
   });
 }

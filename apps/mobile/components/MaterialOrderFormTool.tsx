@@ -292,7 +292,7 @@ export function MaterialOrderFormTool({
       <Text style={styles.sectionLabel}>Status</Text>
       <View style={styles.statusRow}>
         {STATUS_OPTIONS.map((s) => (
-          <Pressable key={s} style={[styles.statusChip, status === s && styles.statusChipActive]} onPress={() => setStatus(s)}>
+          <Pressable key={s} accessibilityRole="button" accessibilityState={{ selected: status === s }} style={[styles.statusChip, status === s && styles.statusChipActive]} onPress={() => setStatus(s)}>
             <Text style={[styles.statusChipText, status === s && styles.statusChipTextActive]}>{STATUS_LABELS[s]}</Text>
           </Pressable>
         ))}
@@ -435,35 +435,35 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
   return StyleSheet.create({
     sectionLabel: { fontSize: 13, fontWeight: "600", color: tokens.textMuted, marginTop: 14, marginBottom: 6, ...mono },
     statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    statusChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: tokens.background, borderWidth: 1, borderColor: tokens.border },
+    statusChip: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 22, backgroundColor: tokens.background, borderWidth: 1, borderColor: tokens.border },
     statusChipActive: { backgroundColor: tokens.accent, borderColor: tokens.accent },
     statusChipText: { color: tokens.textMuted, fontWeight: "600", fontSize: 13, ...mono },
     statusChipTextActive: { color: tokens.background },
     addRow: { flexDirection: "row", gap: 8 },
-    addInput: { borderWidth: 1, borderColor: tokens.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 10, fontSize: 14, color: tokens.textPrimary, backgroundColor: tokens.background, ...mono },
+    addInput: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 10, fontSize: 14, color: tokens.textPrimary, backgroundColor: tokens.background, ...mono },
     placeholder: { color: tokens.textMuted },
-    addButton: { backgroundColor: tokens.accent, borderRadius: 8, paddingVertical: 10, alignItems: "center", marginTop: 8 },
+    addButton: { minHeight: 48, backgroundColor: tokens.accent, borderRadius: 14, paddingVertical: 10, alignItems: "center", marginTop: 8 },
     addButtonDisabled: { opacity: 0.6 },
     addButtonText: { color: tokens.background, fontWeight: "700", ...mono },
     subtitle: { color: tokens.textMuted, fontSize: 13, marginTop: 10, ...mono },
-    itemRow: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: tokens.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8 },
+    itemRow: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 8 },
     itemName: { flex: 2, fontSize: 14, fontWeight: "600", color: tokens.textPrimary, ...mono },
     itemQty: { flex: 1, fontSize: 13, color: tokens.textPrimary, ...mono },
     deleteLink: { color: tokens.danger, fontWeight: "600", fontSize: 12, ...mono },
     error: { color: tokens.danger, marginTop: 10, ...mono },
-    saveButton: { backgroundColor: tokens.accent, borderRadius: 8, paddingVertical: 14, alignItems: "center", marginTop: 16, boxShadow: `0 0 12px ${tokens.accentGlow}` },
+    saveButton: { minHeight: 48, backgroundColor: tokens.accent, borderRadius: 14, paddingVertical: 14, alignItems: "center", marginTop: 16 },
     saveButtonDisabled: { opacity: 0.6 },
     saveButtonText: { color: tokens.background, fontWeight: "700", fontSize: 15, ...mono },
     pastList: { marginTop: 20, gap: 8 },
-    pastHeading: { fontSize: 11, fontWeight: "700", textTransform: "uppercase", color: tokens.textMuted, marginBottom: 4, ...mono },
-    orderCard: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 10, padding: 10, gap: 4 },
+    pastHeading: { fontSize: 15, fontWeight: "700", color: tokens.textMuted, marginBottom: 4, ...mono },
+    orderCard: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 18, padding: 14, gap: 8 },
     orderCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     orderNumber: { fontSize: 14, fontWeight: "700", color: tokens.textPrimary, ...mono },
     orderStatus: { fontSize: 12, fontWeight: "600", color: tokens.textMuted, ...mono },
     orderMeta: { fontSize: 12, color: tokens.textMuted, ...mono },
     orderActions: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: 4 },
-    editRow: { borderWidth: 1, borderColor: tokens.border, borderRadius: 8, padding: 8, gap: 6 },
-    cancelButton: { borderRadius: 8, paddingVertical: 12, alignItems: "center", marginTop: 8, borderWidth: 1, borderColor: tokens.border },
+    editRow: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 8, gap: 6 },
+    cancelButton: { minHeight: 48, borderRadius: 14, paddingVertical: 12, alignItems: "center", marginTop: 8, borderWidth: 1, borderColor: tokens.border },
     cancelButtonText: { color: tokens.textMuted, fontWeight: "700", ...mono },
     link: { color: tokens.accent, fontWeight: "600", fontSize: 12, ...mono },
   });

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { DirectorySearch, matchesDirectory } from "../../components/DirectorySearch";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -14,29 +16,35 @@ export default function NotesByTagScreen() {
   const { name } = useLocalSearchParams<{ name: string }>();
   const router = useRouter();
   const styles = useThemedStyles(createStyles);
-  const notes = useNotesByTag(name);
+  const [term, setTerm] = useState("");
+  const allNotes = useNotesByTag(name);
+  const notes = term.trim() ? allNotes.filter(note => matchesDirectory(term, note.title, note.body)) : allNotes;
 
   return (
     <>
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8}>
             <Text style={styles.link}>{"‹"} Back</Text>
           </Pressable>
           <Text style={styles.title}>#{name}</Text>
         </View>
 
-        <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
+          <View style={{ marginHorizontal: 12, marginTop: 12 }}>
+            <DirectorySearch label="Search notes" value={term} set={setTerm} />
+          </View>
           <Panel title="Tagged Notes" status={`${notes.length}`}>
             {notes.length === 0 ? (
-              <Text style={styles.empty}>No notes with this tag yet.</Text>
+              <Text style={styles.empty}>{term.trim() ? "No matching notes." : "No notes with this tag yet."}</Text>
             ) : (
               notes.map((note) => (
-                <Pressable key={note.id} style={styles.row} onPress={() => router.push(`/notes/${note.id}`)}>
-                  <Text style={styles.rowTitle} numberOfLines={1}>
-                    {note.title}
-                  </Text>
+                <Pressable accessibilityRole="button" key={note.id} style={styles.row} onPress={() => router.push(`/notes/${note.id}`)}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rowTitle} numberOfLines={1}>{note.title}</Text>
+                    <Text style={styles.preview} numberOfLines={2}>{note.body.replace(/\s+/g, " ").trim() || "No content yet"}</Text>
+                  </View>
                   <Text style={styles.chevron}>{"›"}</Text>
                 </Pressable>
               ))
@@ -65,7 +73,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       borderBottomColor: tokens.border,
       gap: 8,
     },
-    rowTitle: { color: tokens.textPrimary, fontWeight: "700" as const, fontSize: font.body - 1, flex: 1, ...mono },
+    rowTitle: { color: tokens.textPrimary, fontWeight: "700" as const, fontSize: font.body, flexShrink: 1, ...mono },
+    preview: { color: tokens.textMuted, fontSize: font.label, marginTop: 4, ...mono },
     chevron: { color: tokens.accent, fontSize: font.body + 2 },
   };
 }

@@ -1,3 +1,4 @@
+import {useTheme} from "../../lib/theme-context";
 import {Tabs} from "expo-router";
 import {useState} from "react";
 import {View} from "react-native";
@@ -8,13 +9,14 @@ type TabRoute = { key: string; name: string; params?: object; state?: { routes: 
 
 
 export default function TabsLayout(){
+ const {tokens}=useTheme();
  const [quick,setQuick]=useState(false);
  const insets=useSafeAreaInsets();
  const names:Record<string,string>={Home:"index",Jobs:"jobs",Calendar:"planner",More:"more"};
  return <>
  <Tabs screenOptions={{headerShown:false}} tabBar={({state,navigation})=>{
    const active=Object.keys(names).find(k=>names[k]===state.routes[state.index]?.name)||"";
-   return <View style={{paddingBottom:insets.bottom,backgroundColor:"#071311"}}>
+   return <View style={{paddingBottom:insets.bottom,backgroundColor:tokens.background}}>
      <Navigation active={active} disabled={false} go={name=>{
        if(name==="Add"){setQuick(true);return}
        const route=state.routes.find(r=>r.name===names[name]);

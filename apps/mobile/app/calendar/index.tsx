@@ -156,6 +156,7 @@ export default function CalendarScreen() {
             <Pressable key={day.toDateString()} style={[styles.weekDaySection,isSameDay(day,new Date())&&{borderColor:styles.todayText.color}]} onPress={() => openDay(day)}>
               <Text style={[styles.weekDayHeading, isSameDay(day, new Date()) && styles.todayText]}>
                 {day.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}
+                {dayEvents.length ? `  ·  ${dayEvents.length} ${dayEvents.length === 1 ? "event" : "events"}` : ""}
               </Text>
               {dayEvents.length === 0 ? (
                 <Text style={styles.weekDayEmpty}>No events</Text>
@@ -268,6 +269,8 @@ export default function CalendarScreen() {
               {VIEW_MODES.map((mode) => (
                 <Pressable
                   key={mode}
+                  accessibilityRole="button"
+                  accessibilityState={{selected:viewMode === mode}}
                   style={[styles.viewModeChip, viewMode === mode && styles.viewModeChipActive]}
                   onPress={() => setViewMode(mode)}
                 >
@@ -279,13 +282,13 @@ export default function CalendarScreen() {
             </View>
 
             <View style={styles.navRow}>
-              <Pressable onPress={() => shiftAnchor(-1)} style={styles.navButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel={"Previous " + viewMode} onPress={() => shiftAnchor(-1)} style={styles.navButton}>
                 <Text style={styles.navButtonText}>‹</Text>
               </Pressable>
-              <Pressable onPress={goToday} style={styles.navHeading}>
+              <Pressable accessibilityRole="button" accessibilityHint="Go to today" onPress={goToday} style={styles.navHeading}>
                 <Text style={styles.navHeadingText}>{heading}</Text><Text style={styles.link}>Today</Text>
               </Pressable>
-              <Pressable onPress={() => shiftAnchor(1)} style={styles.navButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel={"Next " + viewMode} onPress={() => shiftAnchor(1)} style={styles.navButton}>
                 <Text style={styles.navButtonText}>›</Text>
               </Pressable>
             </View>
@@ -335,7 +338,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     addButtonSpacer: { width: 44, height: 44 },
     addButtonText: { color: tokens.accent, fontSize: 22, fontWeight: "700" as const, marginTop: -2, ...mono },
     viewModeRow: { flexDirection: "row" as const, gap: 8, padding: 12, paddingBottom: 4 },
-    viewModeChip: { flex: 1, paddingVertical: 12, borderRadius: 22, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, alignItems: "center" as const },
+    viewModeChip: { flex: 1, minHeight:44, justifyContent:"center" as const, paddingVertical: 12, borderRadius: 22, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, alignItems: "center" as const },
     viewModeChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     viewModeChipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     viewModeChipTextActive: { color: tokens.accent },
@@ -348,10 +351,10 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       borderBottomWidth: 1,
       borderBottomColor: tokens.border,
     },
-    navButton: { padding: 8 },
+    navButton: { width:44, minHeight:44, alignItems:"center" as const, justifyContent:"center" as const, borderRadius:16, backgroundColor:tokens.accentGlow },
     navButtonText: { fontSize: 22, color: tokens.accent, fontWeight: "700" as const, ...mono },
     navHeading: { flex: 1, alignItems: "center" as const },
-    navHeadingText: { fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    navHeadingText: { textAlign:"center" as const, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     dayViewContent: { padding: 16 },
     dayHeading: { fontSize: font.title - 1, fontWeight: "700" as const, color: tokens.textPrimary, marginBottom: 12, ...mono },
     eventRow: { paddingVertical: 13, gap:3, paddingHorizontal: 14, borderRadius: 16, marginBottom: 6 },

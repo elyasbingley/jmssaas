@@ -129,8 +129,8 @@ export default function HomeScreen() {
       <SafeAreaView style={styles.container} edges={["top"]}>
         <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
           <View style={styles.header}>
-            <View style={{flex:1}}>
-              <Text style={styles.subtitle}>{isAdmin?"OWNER":"TECHNICIAN"} · BETA · {isOnline?"LIVE":"OFFLINE"}</Text>
+            <View style={{flex:1,paddingRight:8}}>
+              <Text style={styles.eyebrow}>{isAdmin?"OWNER":"TECHNICIAN"} · BETA · {isOnline?"LIVE":"OFFLINE"}</Text>
               {tenant ? (
                 isAdmin ? (
                   <Pressable onPress={() => router.push("/company-settings")}>
@@ -150,7 +150,7 @@ export default function HomeScreen() {
 
           <TimesheetCard />
           <View style={{padding:16,gap:8}}>
-            <Text style={styles.greeting}>Your day</Text>
+            <Text accessibilityRole="header" style={styles.section}>Your day</Text>
             {isOnline&&plan[0]?<Row label={"Next · "+byId.get(plan[0].job_card_id!)?.title} value={new Date(plan[0].start_at).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})} press={()=>router.push(("/jobs/"+plan[0]!.job_card_id) as never)}/>:null}
             <Row label="My Schedule" press={()=>router.push("/jobs?view=mine")}/>
           </View>
@@ -201,7 +201,7 @@ export default function HomeScreen() {
 
           <View style={styles.grid}>
             {TILES.map((tile) => (
-              <Pressable key={tile.href} style={styles.tile} onPress={() => router.push(tile.href)}>
+              <Pressable accessibilityRole="button" key={tile.href} style={styles.tile} onPress={() => router.push(tile.href)}>
                 <Text style={styles.tileEmoji}>{tile.emoji}</Text>
                 <Text style={styles.tileLabel}>{tile.label}</Text>
               </Pressable>
@@ -227,7 +227,7 @@ function StatWidget({
   onPress: () => void;
 }) {
   return (
-    <Pressable style={styles.statCard} onPress={onPress}>
+    <Pressable accessibilityRole="button" style={styles.statCard} onPress={onPress}>
       <Text style={styles.statLabel}>{label}</Text>
       <Text style={styles.statValue}>{value ?? "-"}</Text>
     </Pressable>
@@ -246,7 +246,7 @@ function BreakdownWidget({
   onPress: () => void;
 }) {
   return (
-    <Pressable style={styles.breakdownCard} onPress={onPress}>
+    <Pressable accessibilityRole="button" style={styles.breakdownCard} onPress={onPress}>
       <Text style={styles.statLabel}>{title}</Text>
       {rows.map((row) => (
         <View key={row.label} style={styles.breakdownRow}>
@@ -266,14 +266,15 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       flexDirection: "row" as const,
       justifyContent: "space-between" as const,
       alignItems: "flex-start" as const,
-      padding: 20,
-      paddingTop: 24,
+      padding: 16,
     },
+    eyebrow: {color:tokens.accent,fontSize:font.label,fontWeight:"700" as const,marginBottom:4,...mono},
+    section: {color:tokens.textPrimary,fontSize:font.title,fontWeight:"700" as const,...mono},
     greeting: { fontSize: font.title + 2, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
     subtitle: { color: tokens.textMuted, marginTop: 2, fontSize: font.body - 1, ...mono },
     channelsButton: {
-      width: 40,
-      height: 40,
+      width: 48,
+      height: 48,
       borderRadius: 16,
       borderWidth: 1,
       borderColor: tokens.accent,
@@ -283,43 +284,47 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     channelsButtonText: { fontSize: 18 },
     offlineNotice: { marginHorizontal: 20, marginBottom: 8, color: tokens.textMuted, fontSize: font.label, ...mono },
-    widgetGrid: { flexDirection: "row" as const, flexWrap: "wrap" as const, paddingHorizontal: 12, gap: 12 },
+    widgetGrid: { flexDirection: "row" as const, flexWrap: "wrap" as const, paddingHorizontal: 16, gap: 10 },
     statCard: {
-      width: "46%" as const,
+      flexBasis: "46%" as const,
+      minWidth: 142,
+      flexGrow: 1,
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
       borderRadius: 18,
       padding: 16,
       gap: 6,
-      boxShadow: `0 0 10px ${tokens.accentGlow}`,
     },
     statLabel: {
       fontSize: font.label,
       fontWeight: "700" as const,
       color: tokens.textMuted,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
       ...mono,
     },
     statValue: { fontSize: 32, fontWeight: "800" as const, color: tokens.accent, ...mono },
     breakdownCard: {
-      width: "46%" as const,
+      flexBasis: "46%" as const,
+      minWidth: 142,
+      flexGrow: 1,
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
       borderRadius: 18,
       padding: 16,
       gap: 8,
-      boxShadow: `0 0 10px ${tokens.accentGlow}`,
     },
     breakdownRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const },
-    breakdownRowLabel: { fontSize: font.label, color: tokens.textPrimary, ...mono },
+    breakdownRowLabel: { flexShrink:1,marginRight:4, fontSize: font.label, color: tokens.textPrimary, ...mono },
     breakdownRowValue: { fontSize: font.body + 1, fontWeight: "700" as const, color: tokens.accent, ...mono },
-    grid: { flexDirection: "row" as const, flexWrap: "wrap" as const, padding: 12, gap: 12 },
+    grid: { flexDirection: "row" as const, flexWrap: "wrap" as const, padding: 16, gap: 10 },
     tile: {
-      width: "46%" as const,
-      aspectRatio: 1.3,
+      flexBasis: "46%" as const,
+      minWidth: 142,
+      flexGrow: 1,
+      minHeight: 72,
+      padding:12,
+      flexDirection:"row" as const,
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
@@ -327,15 +332,13 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       alignItems: "center" as const,
       justifyContent: "center" as const,
       gap: 8,
-      boxShadow: `0 0 10px ${tokens.accentGlow}`,
     },
-    tileEmoji: { fontSize: 32 },
+    tileEmoji: { fontSize: 22 },
     tileLabel: {
+      flexShrink:1,
       fontSize: font.body,
       fontWeight: "700" as const,
       color: tokens.textPrimary,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
       ...mono,
     },
   };

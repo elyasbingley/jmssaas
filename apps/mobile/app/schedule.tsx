@@ -149,15 +149,16 @@ export default function ScheduleScreen() {
         ) : (
           <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <View style={styles.navRow}>
-              <Pressable onPress={() => setSelectedDate((d) => addDays(d, -1))} style={styles.navButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Previous day" onPress={() => setSelectedDate((d) => addDays(d, -1))} style={styles.navButton}>
                 <Text style={styles.navButtonText}>‹</Text>
               </Pressable>
-              <Pressable onPress={() => setSelectedDate(new Date())} style={styles.navHeading}>
+              <Pressable accessibilityRole="button" accessibilityHint="Go to today" onPress={() => setSelectedDate(new Date())} style={styles.navHeading}>
                 <Text style={styles.navHeadingText}>
                   {selectedDate.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}
                 </Text>
+                <Text style={styles.caption}>{isSameDay(selectedDate,new Date()) ? "Today" : "Back to today"}</Text>
               </Pressable>
-              <Pressable onPress={() => setSelectedDate((d) => addDays(d, 1))} style={styles.navButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Next day" onPress={() => setSelectedDate((d) => addDays(d, 1))} style={styles.navButton}>
                 <Text style={styles.navButtonText}>›</Text>
               </Pressable>
             </View>
@@ -199,7 +200,7 @@ export default function ScheduleScreen() {
                     const techEvents = eventsByTechnician.get(tech.id) ?? [];
                     return (
                       <View key={tech.id} style={styles.techSection}>
-                        <Text style={styles.techName}>{tech.full_name}</Text>
+                        <Text style={styles.techName}>{tech.full_name}{techEvents.length ? `  ·  ${techEvents.length} booked` : ""}</Text>
                         {techEvents.length === 0 ? (
                           <Text style={styles.techEmpty}>No jobs scheduled.</Text>
                         ) : (
@@ -243,10 +244,10 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       justifyContent: "space-between" as const,
       paddingBottom: 16,
     },
-    navButton: { minHeight: 44, justifyContent: "center" as const, padding: 8 },
+    navButton: { width:44, minHeight:44, alignItems:"center" as const, justifyContent:"center" as const, borderRadius:16, backgroundColor:tokens.accentGlow },
     navButtonText: { fontSize: 22, color: tokens.accent, fontWeight: "700" as const, ...mono },
     navHeading: { flex: 1, alignItems: "center" as const },
-    navHeadingText: { fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    navHeadingText: { textAlign:"center" as const, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     sectionTitle: {
       fontSize: font.label,
       fontWeight: "700" as const,
@@ -260,14 +261,13 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     jobRow: {
       flexDirection: "row" as const,
       alignItems: "center" as const,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: tokens.border,
+      padding: 14, gap: 8, marginBottom: 8, borderRadius: 16,
+      borderWidth: 1, borderColor: tokens.border, backgroundColor:tokens.surface,
     },
     jobTitle: { fontSize: font.body - 1, fontWeight: "600" as const, color: tokens.textPrimary, ...mono },
     jobSubtitle: { fontSize: font.label, color: tokens.textMuted, marginTop: 2, ...mono },
-    jobStatusBadge: { color: tokens.accent, fontWeight: "600" as const, fontSize: font.label, ...mono },
-    techSection: { marginBottom: 18 },
+    jobStatusBadge: { maxWidth:"40%" as const, padding:6, borderRadius:10, backgroundColor:tokens.accentGlow, color: tokens.accent, fontWeight: "600" as const, fontSize: font.label, ...mono },
+    techSection: { padding:14, borderRadius:16, marginBottom:12, backgroundColor:tokens.surface, borderWidth:1, borderColor:tokens.border },
     techName: { fontWeight: "700" as const, color: tokens.textPrimary, fontSize: font.body - 1, marginBottom: 6, ...mono },
     techEmpty: { color: tokens.textMuted, fontSize: font.label, ...mono },
     eventRow: { paddingVertical: 8, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: tokens.accent, marginBottom: 4 },

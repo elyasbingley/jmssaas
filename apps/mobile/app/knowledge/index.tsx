@@ -52,7 +52,7 @@ export default function KnowledgeScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8}>
             <Text style={styles.link}>‹ Back</Text>
           </Pressable>
           <Text style={styles.title}>Knowledge Base</Text>
@@ -63,22 +63,23 @@ export default function KnowledgeScreen() {
         ) : (
           <>
             <ScrollView keyboardShouldPersistTaps="handled"><View style={{paddingHorizontal:14,paddingTop:12}}><DirectorySearch label="Search categories" value={term} set={setTerm}/></View>
-            {!!term.trim()&&!results.length&&!(uncategorisedCount&&matchesDirectory(term,"Uncategorised"))&&<Text style={styles.empty}>No matching categories</Text>}
+            {loading && <Text style={styles.subtitle}>Loading categories…</Text>}
+            {!loading && !!term.trim()&&!results.length&&!(uncategorisedCount&&matchesDirectory(term,"Uncategorised"))&&<Text style={styles.empty}>No matching categories</Text>}
             <View style={styles.grid}>
               {results.map((category) => (
-                <Pressable key={category.id} style={styles.tile} onPress={() => router.push(`/knowledge/categories/${category.id}`)}>
+                <Pressable accessibilityRole="button" key={category.id} style={styles.tile} onPress={() => router.push(`/knowledge/categories/${category.id}`)}>
                   <Text style={styles.tileEmoji}>📚</Text>
                   <Text style={styles.tileLabel}>{category.name}</Text>
                 </Pressable>
               ))}
               {!uncategorisedCount || !matchesDirectory(term,"Uncategorised") ? null : (
-                <Pressable style={styles.tile} onPress={() => router.push("/knowledge/categories/uncategorised")}>
+                <Pressable accessibilityRole="button" style={styles.tile} onPress={() => router.push("/knowledge/categories/uncategorised")}>
                   <Text style={styles.tileEmoji}>📄</Text>
-                  <Text style={styles.tileLabel}>Uncategorised</Text>
+                  <Text style={styles.tileLabel}>Uncategorised ({uncategorisedCount})</Text>
                 </Pressable>
               )}
             </View>
-            {!loading && (categories ?? []).length === 0 && !uncategorisedCount ? (
+            {!loading && !term.trim() && (categories ?? []).length === 0 && !uncategorisedCount ? (
               <Text style={styles.empty}>No articles yet.</Text>
             ) : null}
           </ScrollView></>
@@ -96,9 +97,9 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     subtitle: { color: tokens.textMuted, padding: 16, paddingBottom: 4, fontSize: font.body - 1, ...mono },
-    grid: { flexDirection: "row" as const, flexWrap: "wrap" as const, padding: 12, gap: 12 },
+    grid: { flexDirection: "row" as const, flexWrap: "wrap" as const, padding: 12, paddingBottom: 40, gap: 12 },
     tile: {
-      width: "46%" as const,
+      flexBasis: "46%" as const, flexGrow: 1,
       minHeight: 108, padding: 12,
       backgroundColor: tokens.surface,
       borderWidth: 1,

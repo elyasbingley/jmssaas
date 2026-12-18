@@ -101,6 +101,7 @@ export default function JobsScreen() {
     scope==="scheduled"?ready&&upcoming.has(j.id):scope==="unscheduled"?ready&&!upcoming.has(j.id):
     j.lifecycle_stage_id===scope);
   if(scope==="all")matches.sort((a,b)=>numberDesc(a.number,b.number));
+  const bookingsUnavailable=!ready&&["today","mine","scheduled","unscheduled"].includes(scope);
   const heading:Record<string,string>={today:"Today",mine:"My Schedule",all:"All Jobs",scheduled:"Scheduled",unscheduled:"Unscheduled"};
   const [modalVisible, setModalVisible] = useState(false);
   useNewForm(setModalVisible,isAdmin);
@@ -179,7 +180,7 @@ export default function JobsScreen() {
     const address = jobClient ? formatClientAddress(jobClient) : null;
     const stage = stageById.get(job.lifecycle_stage_id ?? "");
     return (
-      <Pressable key={job.id} style={styles.row} onPress={() => router.push(`/jobs/${job.id}`)}>
+      <Pressable accessibilityRole="button" key={job.id} style={({pressed})=>[styles.row,pressed&&{opacity:.72}]} onPress={() => router.push(`/jobs/${job.id}`)}>
         <View style={styles.rowLeft}>
           <Text style={styles.rowClientName} numberOfLines={1}>
             {jobClient?.name ?? "Unknown client"}
@@ -194,7 +195,7 @@ export default function JobsScreen() {
               {jobClient.phone}
             </Text>
           ) : null}
-          <Text style={styles.rowJobTitle} numberOfLines={1}>
+          <Text style={styles.rowJobTitle} numberOfLines={2}>
             {job.title}
           </Text>
           {stage ? (
@@ -204,7 +205,7 @@ export default function JobsScreen() {
                 { borderColor: stage.color ?? styles.stageBadge.borderColor },
               ]}
             >
-              <Text style={[styles.stageBadgeText, { color: stage.color ?? styles.stageBadgeText.color }]} numberOfLines={1}>
+              <Text style={styles.stageBadgeText} numberOfLines={1}>
                 {stage.name}
               </Text>
             </View>
@@ -218,20 +219,25 @@ export default function JobsScreen() {
   return (
     <>
       <StatusBar style="light" />
-      <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+      <SafeAreaView style={styles.screen} edges={["top"]}>
         <View style={styles.header}>
           <Text numberOfLines={1} style={[styles.headerTitle,{flex:1}]}>{scope?(heading[scope]??stageById.get(scope)?.name):"Jobs"}</Text>
           {isAdmin ? (
-            <Pressable accessibilityLabel="New job" style={styles.addButton} onPress={() => setModalVisible(true)} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel="New job" style={styles.addButton} onPress={() => setModalVisible(true)} hitSlop={8}>
               <Text style={styles.addButtonText}>+</Text>
             </Pressable>
           ) : null}
         </View>
 
-        {scope?<Pressable style={{padding:16}} onPress={()=>{choose("");setSearch("")}}><Text style={styles.link}>‹  Jobs</Text></Pressable>:null}
-        {scope?<TextInput style={styles.searchInput} placeholder="Search jobs..." placeholderTextColor={styles.searchPlaceholder.color} value={search} onChangeText={setSearch}/>:null}
-        <ScrollView key={scope} style={styles.list} contentContainerStyle={styles.listContent}>
+        {scope?<View style={{flexDirection:"row",alignItems:"center",paddingRight:16}}>
+          <Pressable accessibilityRole="button" style={{padding:16}} onPress={()=>{choose("");setSearch("")}}><Text style={styles.link}>‹  Jobs</Text></Pressable>
+          {!bookingsUnavailable&&<Text style={styles.searchPlaceholder}>{matches.length} {matches.length===1?"job":"jobs"}</Text>}
+          {!!search&&<Pressable accessibilityRole="button" style={{marginLeft:"auto",paddingVertical:14}} onPress={()=>setSearch("")}><Text style={styles.link}>Clear search</Text></Pressable>}
+        </View>:null}
+        {scope?<TextInput accessibilityLabel="Search jobs" style={styles.searchInput} placeholder="Job number, title or client" placeholderTextColor={styles.searchPlaceholder.color} value={search} onChangeText={setSearch}/>:null}
+        <ScrollView keyboardShouldPersistTaps="handled" key={scope} style={styles.list} contentContainerStyle={styles.listContent}>
          {!ready&&<Text style={styles.offlineNotice}>{!isOnline?"Connect to see bookings.":bookingError?"Could not load bookings.":"Loading bookings…"}</Text>}
+         {bookingError&&isOnline&&<Pressable accessibilityRole="button" style={{padding:16}} onPress={()=>refetchBookedEvents()}><Text style={styles.link}>Retry bookings</Text></Pressable>}
          {!scope?<View style={{paddingHorizontal:16}}>
            <Directory select={choose} total={jobCards.length}
              today={ready?jobCards.filter(j=>today.has(j.id)).length:"—"}
@@ -240,7 +246,7 @@ export default function JobsScreen() {
          </View>:<>
            {scope==="all"&&ready&&<View style={{margin:16,gap:6}}>{["scheduled","unscheduled"].map(k=><Row key={k} label={heading[k]!} press={()=>choose(k)}/>)}</View>}
            {matches.map(renderJobRow)}
-           {!matches.length&&<Text style={styles.empty}>No matching jobs.</Text>}
+           {!bookingsUnavailable&&!matches.length&&<Text style={styles.empty}>No matching jobs.</Text>}
          </>}
         </ScrollView>
       </SafeAreaView>
@@ -351,8 +357,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       ...mono,
     },
     addButton: {
-      width: 46,
-      height: 46,
+      width: 48,
+      height: 48,
       borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.accent,
@@ -363,7 +369,6 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     addButtonText: { color: tokens.accent, fontSize: 22, fontWeight: "700" as const, marginTop: -2, ...mono },
     searchInput: {
       marginHorizontal: 16,
-      marginTop: 12,
       borderWidth: 1,
       borderColor: tokens.border,
       borderRadius: 14,
@@ -402,14 +407,14 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       justifyContent: "space-between" as const,
       marginHorizontal: 16,
       paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: tokens.border,
+      borderWidth: 1,
+      borderColor: tokens.border,
       gap: 12,
     },
     rowLeft: { flex: 1, gap: 1 },
     rowClientName: { fontSize: font.body + 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
-    rowAddress: { fontSize: font.body + 1, color: tokens.textPrimary, ...mono },
-    rowJobTitle: { fontSize: font.label, color: tokens.textMuted, marginTop: 3, ...mono },
+    rowAddress: { fontSize: font.label, color: tokens.textMuted, ...mono },
+    rowJobTitle: { fontSize: font.body, color: tokens.textPrimary, marginTop: 3, ...mono },
     stageBadge: {
       alignSelf: "flex-start" as const,
       marginTop: 6,
@@ -426,7 +431,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       letterSpacing: 0.5,
       ...mono,
     },
-    rowNumber: { fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 1, ...mono },
+    rowNumber: { alignSelf:"flex-start" as const,maxWidth:"33%" as const, fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 1, ...mono },
     empty: { marginHorizontal: 16, color: tokens.textMuted, fontSize: font.body - 1, ...mono },
     modalTitle: {
       fontSize: font.title,

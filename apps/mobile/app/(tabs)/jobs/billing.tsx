@@ -27,14 +27,14 @@ export default function JobBillingScreen() {
   // lock the client picker whenever jobCardId is present (expecting it to
   // auto-fill from clientId), so arriving with jobCardId but no clientId
   // left the field locked AND empty with no way to pick a client at all.
-  const { data: jobCard, loading: jobCardLoading } = useSupabaseFetch<{ client_id: string } | null>(async () => {
+  const { data: jobCard, loading: jobCardLoading, refetch: retryClient } = useSupabaseFetch<{ client_id: string } | null>(async () => {
     if (!isOnline) return null;
     const { data, error } = await supabase.from("job_cards").select("client_id").eq("id", jobCardId).single();
     if (error) throw error;
     return data as { client_id: string };
   }, [jobCardId, isOnline]);
 
-  const { data: quotes, refetch: refetchQuotes } = useSupabaseFetch<Quote[]>(async () => {
+  const { data: quotes, loading: quotesLoading, error: quotesError, refetch: refetchQuotes } = useSupabaseFetch<Quote[]>(async () => {
     if (!isOnline) return [];
     const { data, error } = await supabase.from("quotes").select("*").eq("job_card_id", jobCardId);
     if (error) throw error;
@@ -42,7 +42,7 @@ export default function JobBillingScreen() {
   }, [jobCardId, isOnline]);
   useRefetchOnFocus(refetchQuotes);
 
-  const { data: invoices, refetch: refetchInvoices } = useSupabaseFetch<Invoice[]>(async () => {
+  const { data: invoices, loading: invoicesLoading, error: invoicesError, refetch: refetchInvoices } = useSupabaseFetch<Invoice[]>(async () => {
     if (!isOnline) return [];
     const { data, error } = await supabase.from("invoices").select("*").eq("job_card_id", jobCardId);
     if (error) throw error;
@@ -57,13 +57,18 @@ export default function JobBillingScreen() {
       <StatusBar style="light" />
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Text style={styles.backLink}>‹ BACK</Text>
+          <Text style={styles.backLink}>‹ Back</Text>
         </Pressable>
         <Text style={styles.headerTitle}>Billing</Text>
         <View style={{ width: 60 }} />
       </View>
 
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+        {isOnline && isAdmin && !jobCardLoading && !jobCard?.client_id && (
+          <Pressable onPress={() => retryClient()} accessibilityRole="button">
+            <Text style={styles.empty}>Client unavailable. Tap to retry before creating a document.</Text>
+          </Pressable>
+        )}
         <Panel title="Quotes">
           {(quotes ?? []).map((q) => (
             <Pressable key={q.id} style={styles.row} onPress={() => router.push(`/sales/quotes/${q.id}`)}>
@@ -74,14 +79,19 @@ export default function JobBillingScreen() {
               <Text style={styles.rowTotal}>{formatCentsAsAud(q.total_cents)}</Text>
             </Pressable>
           ))}
-          {isOnline && (quotes ?? []).length === 0 ? <Text style={styles.empty}>No quotes linked to this job.</Text> : null}
+          {isOnline && quotesError ? (
+            <Pressable accessibilityRole="button" onPress={() => refetchQuotes()}>
+              <Text style={styles.empty}>Couldn’t load quotes. Tap to retry.</Text>
+            </Pressable>
+          ) : isOnline && quotesLoading ? <Text style={styles.empty}>Loading quotes…</Text>
+            : isOnline && (quotes ?? []).length === 0 ? <Text style={styles.empty}>No quotes linked to this job.</Text> : null}
           {!isOnline ? (
             <Text style={styles.empty}>Connect to view or create quotes.</Text>
           ) : isAdmin ? (
             <ThemedButton
               variant="secondary"
               label={jobCardLoading ? "Loading..." : "+ New Quote"}
-              disabled={jobCardLoading}
+              disabled={jobCardLoading || !jobCard?.client_id}
               onPress={() => router.push({ pathname: "/sales/quotes/new", params: { jobCardId, clientId: jobCard?.client_id } })}
             />
           ) : null}
@@ -102,14 +112,19 @@ export default function JobBillingScreen() {
               <Text style={styles.rowTotal}>{formatCentsAsAud(inv.total_cents)}</Text>
             </Pressable>
           ))}
-          {isOnline && (invoices ?? []).length === 0 ? <Text style={styles.empty}>No invoices linked to this job.</Text> : null}
+          {isOnline && invoicesError ? (
+            <Pressable accessibilityRole="button" onPress={() => refetchInvoices()}>
+              <Text style={styles.empty}>Couldn’t load invoices. Tap to retry.</Text>
+            </Pressable>
+          ) : isOnline && invoicesLoading ? <Text style={styles.empty}>Loading invoices…</Text>
+            : isOnline && (invoices ?? []).length === 0 ? <Text style={styles.empty}>No invoices linked to this job.</Text> : null}
           {!isOnline ? (
             <Text style={styles.empty}>Connect to view or create invoices.</Text>
           ) : isAdmin ? (
             <ThemedButton
               variant="secondary"
               label={jobCardLoading ? "Loading..." : "+ New Invoice"}
-              disabled={jobCardLoading}
+              disabled={jobCardLoading || !jobCard?.client_id}
               onPress={() => router.push({ pathname: "/sales/invoices/new", params: { jobCardId, clientId: jobCard?.client_id } })}
             />
           ) : null}
@@ -131,21 +146,18 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       borderBottomWidth: 1,
       borderBottomColor: tokens.border,
     },
-    backLink: { color: tokens.accent, fontFamily: fontFamily.mobileFontFamily, fontSize: font.body, letterSpacing: 1 },
+    backLink: { color: tokens.accent, fontFamily: fontFamily.mobileFontFamily, fontSize: font.body, letterSpacing: 0.2 },
     headerTitle: {
       color: tokens.textPrimary,
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.title,
-      letterSpacing: 2,
-      textTransform: "uppercase" as const,
+      fontWeight: "700" as const,
     },
-    row: { marginHorizontal: 12, marginVertical: 5, paddingHorizontal: 14, borderRadius: 20, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, 
+    row: { marginHorizontal: 12, marginVertical: 5, paddingHorizontal: 14, borderRadius: 20, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,
       flexDirection: "row" as const,
       justifyContent: "space-between" as const,
       alignItems: "center" as const,
-      paddingVertical: 10,
-      
-      borderBottomColor: tokens.border,
+      paddingVertical: 14,
     },
     rowText: { color: tokens.textPrimary, fontWeight: "600" as const, fontSize: font.body, fontFamily: fontFamily.mobileFontFamily },
     rowMeta: { color: tokens.textMuted, fontSize: font.label, marginTop: 2, fontFamily: fontFamily.mobileFontFamily },

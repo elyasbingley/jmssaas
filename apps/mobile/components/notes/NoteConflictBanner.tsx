@@ -49,7 +49,7 @@ export function NoteConflictBanner({ noteId }: { noteId: string }) {
 
   return (
     <>
-      <Pressable style={styles.banner} onPress={() => setHistoryVisible(true)}>
+      <Pressable accessibilityRole="button" style={styles.banner} onPress={() => setHistoryVisible(true)}>
         <Text style={styles.bannerText}>
           {"⚠"} This note may have a conflicting edit from another device - tap to view history
         </Text>
@@ -81,15 +81,15 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     banner: {
       marginHorizontal: 12,
       marginTop: 12,
-      padding: 10,
+      padding: 14,
       borderWidth: 1,
       borderColor: tokens.warning,
-      borderRadius: 4,
+      borderRadius: 14,
       backgroundColor: tokens.surface,
     },
     bannerText: { color: tokens.warning, fontSize: font.body - 2, fontWeight: "700" as const, ...mono },
-    title: { color: tokens.accent, fontSize: font.title, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
-    revisionRow: { borderBottomWidth: 1, borderBottomColor: tokens.border, paddingVertical: 8, gap: 2 },
+    title: { color: tokens.accent, fontSize: font.title, fontWeight: "700" as const, letterSpacing: 0.2, ...mono },
+    revisionRow: { borderBottomWidth: 1, borderBottomColor: tokens.border, minHeight: 48, paddingVertical: 12, gap: 2 },
     revisionHeader: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const },
     revisionDate: { color: tokens.textMuted, fontSize: font.label - 1, ...mono },
     conflictTag: { color: tokens.warning, fontSize: font.label - 1, fontWeight: "700" as const, ...mono },

@@ -1,4 +1,5 @@
-import { Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
 import { useQuery } from "@powersync/react";
 import type { ScheduledCommunicationEntityType, ScheduledCommunicationStatus, ThemeTokens } from "@jmssaas/shared";
 import { useTheme } from "../../lib/theme-context";
@@ -63,6 +64,7 @@ export function ThemedCommunicationLog({ entities }: ThemedCommunicationLogProps
     params
   );
 
+  const [openId, setOpenId] = useState<string | null>(null);
   if (rows.length === 0) {
     return <Text style={styles.empty}>No messages yet.</Text>;
   }
@@ -79,9 +81,11 @@ export function ThemedCommunicationLog({ entities }: ThemedCommunicationLogProps
           </View>
           <Text style={styles.recipient}>{row.recipient_phone_or_email || "No recipient on file"}</Text>
           {row.rendered_subject ? <Text style={styles.subject}>{row.rendered_subject}</Text> : null}
-          <Text style={styles.body} numberOfLines={3}>
-            {row.rendered_body}
-          </Text>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: openId === row.id }}
+            onPress={() => setOpenId(openId === row.id ? null : row.id)}>
+            <Text style={styles.body} numberOfLines={openId === row.id ? undefined : 3}>{row.rendered_body}</Text>
+            <Text style={styles.toggle}>{openId === row.id ? "Collapse" : "View full message"}</Text>
+          </Pressable>
           <Text style={styles.meta}>
             {row.status === "sent" && row.sent_at
               ? `Sent ${new Date(row.sent_at).toLocaleString()}`
@@ -100,7 +104,8 @@ export function ThemedCommunicationLog({ entities }: ThemedCommunicationLogProps
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 12, fontFamily: fontFamily.mobileFontFamily },
-    row: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: tokens.border, gap: 3 },
+    toggle: { color: tokens.accent, fontSize: font.label, paddingVertical: 10 },
+    row: { padding: 14, marginBottom: 10, backgroundColor: tokens.surface, borderRadius: 16, borderWidth: 1, borderColor: tokens.border, gap: 5 },
     rowHeader: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const },
     channel: { fontSize: font.label, fontWeight: "700" as const, color: tokens.textMuted, fontFamily: fontFamily.mobileFontFamily, letterSpacing: 1 },
     badgeText: { fontSize: font.label, fontWeight: "700" as const, fontFamily: fontFamily.mobileFontFamily, letterSpacing: 1 },

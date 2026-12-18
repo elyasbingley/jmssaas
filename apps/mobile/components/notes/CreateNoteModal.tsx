@@ -87,12 +87,12 @@ export function CreateNoteModal({ visible, onClose, onCreated, defaultNotebookId
         <Text style={styles.title}>New Note</Text>
         <ThemedFormField label="Title" value={title} onChangeText={setTitle} placeholder="Untitled" autoFocus />
 
-        <Pressable style={styles.pickerField} onPress={() => setNotebookPickerVisible(true)}>
+        <Pressable accessibilityRole="button" style={styles.pickerField} onPress={() => setNotebookPickerVisible(true)}>
           <Text style={styles.pickerLabel}>Notebook</Text>
           <Text style={styles.pickerValue}>{selectedNotebook.name}</Text>
         </Pressable>
 
-        <Pressable style={styles.pickerField} onPress={() => setTemplatePickerVisible(true)}>
+        <Pressable accessibilityRole="button" style={styles.pickerField} onPress={() => setTemplatePickerVisible(true)}>
           <Text style={styles.pickerLabel}>Template</Text>
           <Text style={styles.pickerValue}>{template.name}</Text>
         </Pressable>
@@ -128,9 +128,9 @@ export function CreateNoteModal({ visible, onClose, onCreated, defaultNotebookId
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
-    title: { color: tokens.accent, fontSize: font.title, fontWeight: "800" as const, letterSpacing: 0.2, textTransform: "uppercase" as const, ...mono },
-    pickerField: { gap: 6 },
-    pickerLabel: { color: tokens.textMuted, fontSize: font.label, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
+    title: { color: tokens.accent, fontSize: font.title, fontWeight: "800" as const, letterSpacing: 0.2, ...mono },
+    pickerField: { gap: 8, marginBottom: 6 },
+    pickerLabel: { color: tokens.textMuted, fontSize: font.label, letterSpacing: 0.2, ...mono },
     pickerValue: {
       borderWidth: 1,
       borderColor: tokens.border,

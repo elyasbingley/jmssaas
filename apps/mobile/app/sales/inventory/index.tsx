@@ -875,8 +875,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     // not short ones like "All"). An explicit style fixes it the same way.
     subcategoryScroll: { flexGrow: 0 },
     manageButton: {
-      width: 34,
-      height: 34,
+      width: 44,
+      height: 44,
       borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.border,
@@ -886,8 +886,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       marginRight: 16,
     },
     manageButtonText: { fontSize: 15 },
-    chip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 },
-    subChip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 },
+    chip: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 },
+    subChip: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 },
     chipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     chipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     chipTextActive: { color: tokens.accent },
@@ -922,7 +922,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     stockBadgeOut: { borderColor: tokens.danger },
     stockBadgeText: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.warning, ...mono },
     stockBadgeTextOut: { color: tokens.danger },
-    qtyControls: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 10, marginTop: 8 },
+    qtyControls: { flexWrap: "wrap" as const, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 10, marginTop: 8 },
     qtyButton: {
       width: 34,
       height: 34,
@@ -940,7 +940,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     itemImagePreview: { width: "100%" as const, height: 140, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
     itemImagePreviewEmpty: { alignItems: "center" as const, justifyContent: "center" as const },
     itemImagePreviewEmptyText: { color: tokens.textMuted, fontSize: font.label, ...mono },
-    itemImageActions: { flexDirection: "row" as const, gap: 20, marginTop: 8 },
+    itemImageActions: { flexWrap: "wrap" as const, flexDirection: "row" as const, gap: 20, marginTop: 8 },
     removeLink: { color: tokens.danger, fontWeight: "600" as const, ...mono },
     lowStockRow: {
       flexDirection: "row" as const,

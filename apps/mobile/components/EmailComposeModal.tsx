@@ -213,7 +213,7 @@ export function EmailComposeModal({
       <View style={styles.container}>
         <View style={styles.header}>
           <Text style={styles.title}>{title}</Text>
-          <Pressable onPress={onClose}>
+          <Pressable accessibilityRole="button" hitSlop={10} onPress={onClose}>
             <Text style={styles.closeText}>Close</Text>
           </Pressable>
         </View>
@@ -321,7 +321,8 @@ export function EmailComposeModal({
           {attachmentError ? <Text style={styles.error}>{attachmentError}</Text> : null}
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Pressable style={styles.sendButton} onPress={handleSend} disabled={sending}>
+          <Text style={styles.delivery}>Live email · {[to, cc, bcc].filter(Boolean).join(", ") || "Choose a recipient"}</Text>
+          <Pressable accessibilityRole="button" style={styles.sendButton} onPress={handleSend} disabled={sending}>
             <Text style={styles.sendButtonText}>{sending ? "Sending..." : (sendLabel ?? "Send")}</Text>
           </Pressable>
         </ScrollView>
@@ -383,14 +384,15 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     fieldSpacing: { marginTop: 16 },
     fieldLabel: { fontSize: font.label, fontWeight: "600", color: tokens.textMuted, marginBottom: 6, letterSpacing: 1, textTransform: "uppercase", ...mono },
     bodyHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 0 },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.background },
     pickerFieldText: { fontSize: font.body, color: tokens.textPrimary, ...mono },
     pickerFieldPlaceholder: { fontSize: font.body, color: tokens.textMuted, ...mono },
-    input: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, fontSize: font.body, color: tokens.textPrimary, backgroundColor: tokens.background, ...mono },
+    delivery: { color: tokens.textPrimary, backgroundColor: tokens.accentGlow, padding: 12, marginVertical: 12, borderRadius: 14, fontSize: font.body - 1 },
+    input: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, fontSize: font.body, color: tokens.textPrimary, backgroundColor: tokens.background, ...mono },
     placeholder: { color: tokens.textMuted },
     multiline: { minHeight: 160, textAlignVertical: "top", marginTop: 6 },
     chipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
-    chip: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+    chip: { minHeight: 44, justifyContent: "center" as const, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
     chipText: { fontSize: font.label, fontWeight: "600", color: tokens.textPrimary, ...mono },
     link: { color: tokens.accent, fontWeight: "600", ...mono },
     attachmentActions: { flexDirection: "row", gap: 20, marginTop: 8 },
@@ -401,16 +403,16 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 14,
       paddingHorizontal: 10,
       paddingVertical: 8,
     },
     attachmentName: { flex: 1, fontSize: font.label, color: tokens.textPrimary, marginRight: 8, ...mono },
     removeLink: { color: tokens.danger, fontWeight: "600", fontSize: font.label, ...mono },
     error: { color: tokens.danger, marginTop: 12, ...mono },
-    sendButton: {
+    sendButton: { minHeight: 50, justifyContent: "center" as const,
       backgroundColor: tokens.accent,
-      borderRadius: 3,
+      borderRadius: 14,
       paddingHorizontal: 20,
       paddingVertical: 12,
       alignItems: "center",

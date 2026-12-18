@@ -152,7 +152,7 @@ export default function NoteEditorScreen() {
     return (
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8}>
             <Text style={styles.link}>{"‹"} Back</Text>
           </Pressable>
         </View>
@@ -167,42 +167,42 @@ export default function NoteEditorScreen() {
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
           <View style={styles.headerTopRow}>
-            <Pressable onPress={() => router.back()} hitSlop={8}>
+            <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8}>
               <Text style={styles.link}>{"‹"} Back</Text>
             </Pressable>
             <View style={styles.headerActions}>
-              <Pressable onPress={() => setMode(mode === "edit" ? "preview" : "edit")} style={styles.modeButton}>
+              <Pressable accessibilityRole="button" onPress={() => setMode(mode === "edit" ? "preview" : "edit")} style={styles.modeButton}>
                 <Text style={styles.modeButtonText}>{mode === "edit" ? "Preview" : "Edit"}</Text>
               </Pressable>
               <ThemedButton label={saving ? "Saving..." : "Save"} onPress={handleSave} disabled={!isDirty || saving} />
             </View>
           </View>
           <TextInput
-            style={styles.titleInput}
+            accessibilityLabel="Note title" style={styles.titleInput}
             value={title}
             onChangeText={setTitle}
             placeholder="Untitled"
             placeholderTextColor={styles.placeholder.color}
           />
           <View style={styles.metaRow}>
-            <Pressable onPress={() => setNotebookPickerVisible(true)}>
+            <Pressable accessibilityRole="button" onPress={() => setNotebookPickerVisible(true)}>
               <Text style={styles.metaLink}>{"\u{1F4D3} " + (notebook?.name ?? "No notebook")}</Text>
             </Pressable>
-            <Pressable onPress={() => setTemplateModalVisible(true)}>
+            <Pressable accessibilityRole="button" onPress={() => setTemplateModalVisible(true)}>
               <Text style={styles.metaLink}>Save as Template</Text>
             </Pressable>
-            <Pressable onPress={handleDelete}>
+            <Pressable accessibilityRole="button" onPress={handleDelete}>
               <Text style={styles.metaLinkDanger}>Delete</Text>
             </Pressable>
           </View>
           {tags.length > 0 ? (
-            <View style={styles.tagRow}>
+            <ScrollView horizontal contentContainerStyle={styles.tagRow} showsHorizontalScrollIndicator={false}>
               {tags.map((tag) => (
-                <Pressable key={tag} style={styles.tagChip} onPress={() => router.push({ pathname: "/notes/tags", params: { name: tag } })}>
+                <Pressable accessibilityRole="button" key={tag} style={styles.tagChip} onPress={() => router.push({ pathname: "/notes/tags", params: { name: tag } })}>
                   <Text style={styles.tagChipText}>#{tag}</Text>
                 </Pressable>
               ))}
-            </View>
+            </ScrollView>
           ) : null}
         </View>
 
@@ -211,10 +211,13 @@ export default function NoteEditorScreen() {
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <View style={styles.editorWrap}>
+            <Text style={styles.summary}>
+              {body.match(/\S+/g)?.length ?? 0} words{saving ? " · Saving…" : isDirty ? " · Unsaved changes" : ""}
+            </Text>
             {mode === "edit" ? (
               <>
                 <TextInput
-                  style={styles.bodyInput}
+                  accessibilityLabel="Note text" style={styles.bodyInput}
                   value={body}
                   onChangeText={setBody}
                   onSelectionChange={(e: NativeSyntheticEvent<TextInputSelectionChangeEventData>) =>
@@ -231,7 +234,7 @@ export default function NoteEditorScreen() {
                       <Text style={styles.suggestionEmpty}>No matching notes yet - finish typing the title and link it anyway.</Text>
                     ) : (
                       wikilinkSuggestions.map((suggestion) => (
-                        <Pressable key={suggestion.id} style={styles.suggestionRow} onPress={() => insertWikilink(suggestion.title)}>
+                        <Pressable accessibilityRole="button" key={suggestion.id} style={styles.suggestionRow} onPress={() => insertWikilink(suggestion.title)}>
                           <Text style={styles.suggestionText}>{suggestion.title}</Text>
                         </Pressable>
                       ))
@@ -284,16 +287,17 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     headerActions: { flexDirection: "row" as const, alignItems: "center" as const, gap: 10 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     modeButton: { borderWidth: 1, borderColor: tokens.border, borderRadius: 15, paddingVertical: 6, paddingHorizontal: 10 },
-    modeButtonText: { color: tokens.textPrimary, fontSize: font.label, textTransform: "uppercase" as const, letterSpacing: 1, ...mono },
+    modeButtonText: { color: tokens.textPrimary, fontSize: font.label, letterSpacing: 0.2, ...mono },
     titleInput: { fontSize: font.title + 2, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.5, ...mono },
     placeholder: { color: tokens.textMuted },
     metaRow: { flexDirection: "row" as const, gap: 16, flexWrap: "wrap" as const },
     metaLink: { color: tokens.accent, fontSize: font.label, ...mono },
     metaLinkDanger: { color: tokens.danger, fontSize: font.label, ...mono },
-    tagRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6 },
+    tagRow: { gap: 8 },
     tagChip: { borderWidth: 1, borderColor: tokens.border, borderRadius: 22, paddingVertical: 3, paddingHorizontal: 8 },
     tagChipText: { color: tokens.textMuted, fontSize: font.label - 1, ...mono },
     error: { color: tokens.danger, marginHorizontal: 16, marginTop: 8, fontSize: font.body - 1, ...mono },
+    summary: { fontSize: font.label, color: tokens.textMuted, marginBottom: 8, ...mono },
     editorWrap: { marginVertical: 5, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 20, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,  marginHorizontal: 12, marginTop: 12 },
     bodyInput: {
       minHeight: 220,
@@ -318,7 +322,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     suggestionRow: { paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: tokens.border },
     suggestionText: { color: tokens.textPrimary, fontSize: font.body - 1, ...mono },
     empty: { color: tokens.textMuted, fontSize: font.body - 1, padding: 24, textAlign: "center" as const, ...mono },
-    modalTitle: { color: tokens.accent, fontSize: font.title, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
+    modalTitle: { color: tokens.accent, fontSize: font.title, fontWeight: "700" as const, letterSpacing: 0.2, ...mono },
     modalActions: { flexDirection: "row" as const, gap: 10, marginTop: 4 },
   };
 }

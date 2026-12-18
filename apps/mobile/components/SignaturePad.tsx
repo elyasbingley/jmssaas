@@ -1,3 +1,4 @@
+import { useTheme } from "../lib/theme-context";
 import { useRef, useState } from "react";
 import { Image, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -17,6 +18,7 @@ import ViewShot from "react-native-view-shot";
 // continuous signature capture per sign-off is the real-world use case here.
 export function SignaturePad({ value, onChange }: { value: string; onChange: (dataUrl: string) => void }) {
   const shotRef = useRef<ViewShot>(null);
+  const {tokens} = useTheme();
   const [paths, setPaths] = useState<string[]>([]);
   const [capturing, setCapturing] = useState(false);
 
@@ -79,10 +81,10 @@ export function SignaturePad({ value, onChange }: { value: string; onChange: (da
         </ViewShot>
       )}
       <View style={styles.footer}>
-        <Text style={styles.hint}>{capturing ? "Saving..." : "Sign above"}</Text>
+        <Text style={[styles.hint, {color: tokens.textMuted}]}>{capturing ? "Saving..." : "Sign above"}</Text>
         {value || paths.length > 0 ? (
-          <Pressable onPress={clear}>
-            <Text style={styles.clear}>Clear</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Clear signature" style={{minHeight:44,justifyContent:"center",paddingHorizontal:10}} onPress={clear}>
+            <Text style={[styles.clear,{color:tokens.danger}]}>Clear</Text>
           </Pressable>
         ) : null}
       </View>
@@ -94,7 +96,7 @@ const styles = StyleSheet.create({
   pad: { width: "100%", height: 150, borderRadius: 8, borderWidth: 1, borderColor: "#d1d5db", backgroundColor: "#fff", overflow: "hidden" },
   padInner: { flex: 1 },
   preview: { flex: 1 },
-  footer: { flexDirection: "row", justifyContent: "space-between", marginTop: 4 },
-  hint: { fontSize: 12, color: "#9ca3af" },
-  clear: { fontSize: 12, fontWeight: "700", color: "#dc2626" },
+  footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 4 },
+  hint: { fontSize: 14, color: "#9ca3af" },
+  clear: { fontSize: 14, fontWeight: "700", color: "#dc2626" },
 });

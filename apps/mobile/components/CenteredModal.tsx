@@ -42,7 +42,7 @@ function createStyles({ tokens }: StyleTheme) {
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 6,
+      borderRadius: 20,
       padding: 20,
       gap: 12,
       boxShadow: `0 0 16px ${tokens.accentGlow}`,
