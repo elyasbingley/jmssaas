@@ -5,21 +5,26 @@ const path = require("node:path");
 const os = require("node:os");
 const { DatabaseSync } = require("node:sqlite");
 const { initialise, addNote, allNotes, filename } = require("./store");
-test("beta identity and offline boundaries", () => {
+test("connected beta identity and isolation of legacy practice fixtures", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,21);
+  assert.equal(app.android.versionCode,23);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
+  assert.equal(app.version,"1.20.0");
+  assert.equal(app.scheme,"jmssaas-beta");
+  assert.equal(app.android.allowBackup,false);
+  assert.equal(app.android.blockedPermissions.includes("android.permission.INTERNET"),false);
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname,"../metro.config.js"),"utf8"),/bindings|catalogue|resolveRequest/);
   const ui=fs.readFileSync(path.join(__dirname,"index.js"),"utf8");
   assert.equal((ui.match(/Linking\.openURL\(/g)||[]).length,2);
   assert.ok(ui.includes("Linking.openURL(call ? info.dial : info.directions)"));
   assert.ok(ui.includes("Linking.openURL(info.map)"));
   assert.equal(app.name,"JMS Beta");
   assert.equal(app.updates.enabled,false);
-  assert.ok(app.android.blockedPermissions.includes("android.permission.INTERNET"));
-  assert.equal(require("../package.json").main,"beta/index.js");
+  assert.ok(app.android.permissions.includes("android.permission.INTERNET"));
+  assert.equal(require("../package.json").main,"expo-router/entry");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
   for (const file of ["CommsDesk.js","MessageEditors.js","communications.js","../lib/triggerCatalog.ts","SiteDesk.js","SiteFields.js","site.js","TradeDesk.js","commerce.js","TimeScreen.js","workweek.js","../components/Daybook.tsx","records.js","RecordBook.js","../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {

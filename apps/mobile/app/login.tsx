@@ -27,7 +27,8 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <View style={styles.container}>
-        <Text style={styles.title}>Bingley Job Management</Text>
+        <Text style={styles.title}>JMS Beta · 1.20</Text>
+        <Text style={{color:styles.title.color,fontSize:16,lineHeight:23,marginBottom:16}}>Connected to live JMS. Changes, messages and payments affect your real business. Practice records stay separate.</Text>
         <ThemedFormField
           label="Email"
           placeholder="you@example.com"

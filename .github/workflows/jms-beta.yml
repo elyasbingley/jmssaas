@@ -24,7 +24,13 @@ jobs:
     timeout-minutes: 45
     env:
       EXPO_NO_DOTENV: '1'
-      EXPO_NO_CLIENT_ENV_VARS: '1'
+      EXPO_PUBLIC_SUPABASE_URL: 'https://qnlxmpxjmmhcnzzpcabd.supabase.co'
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: 'sb_publishable_6oeKQHLBFmoYe7KIRHTczQ_U_msqpSD'
+      EXPO_PUBLIC_POWERSYNC_URL: 'https://6a5ee6027f33bac37ef89940.powersync.journeyapps.com'
+      EXPO_PUBLIC_APPROVAL_PAGE_URL: 'https://approve.bingleytrades.com.au'
+      EXPO_PUBLIC_LEAK_CHECK_SHARE_PAGE_URL: 'https://strong-rugelach-765681.netlify.app'
+      EXPO_PUBLIC_INBOX_DOMAIN: ${{ vars.JMS_BETA_INBOX_DOMAIN }}
+      GOOGLE_MAPS_API_KEY_ANDROID: ${{ secrets.JMS_BETA_ANDROID_MAPS_KEY }}
       EXPO_NO_TELEMETRY: '1'
       CI: '1'
     steps:
@@ -38,13 +44,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Test offline beta
+      - name: Test beta identity and workflow regressions
         working-directory: apps/mobile
         run: node --test beta/check.cjs
       - name: Install locked dependencies
         run: |
           npm install -g pnpm@10.33.0
           pnpm --filter mobile... install --frozen-lockfile
+      - name: Check shared JMS workflows
+        run: pnpm --filter @jmssaas/shared test
+      - name: Typecheck connected screens
+        continue-on-error: true
+        run: pnpm --filter mobile typecheck
       - name: Generate Android project
         id: generate
         working-directory: apps/mobile
@@ -75,10 +86,10 @@ jobs:
           apk=app-release-unsigned.apk
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
           grep -F "package: name='au.bingley.jmssaas.beta' versionCode='$VERSION_CODE'" "$RUNNER_TEMP/badging"
-          if grep -Eq "^uses-permission.*name='android.permission.INTERNET'" "$RUNNER_TEMP/badging"; then exit 1; fi
+          grep -Eq "^uses-permission.*name='android.permission.INTERNET'" "$RUNNER_TEMP/badging"
           "$tools/zipalign" -c -P 16 4 "$apk"
           cp "$apk" "$RUNNER_TEMP/$APK_NAME-unsigned.apk"
-          echo "### $APK_NAME · compiled offline beta, signing required" >> "$GITHUB_STEP_SUMMARY"
+          echo "### $APK_NAME · compiled connected beta, signing required" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ${{ env.APK_NAME }}-unsigned

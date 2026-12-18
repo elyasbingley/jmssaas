@@ -1,12 +1,12 @@
-name: JMS Beta offline APK
+name: JMS Beta connected APK
 on:
   workflow_dispatch: {}
 jobs:
   verify:
-    environment: development
+    environment: preview
     steps:
       - uses: eas/checkout
-      - name: Check trial isolation
+      - name: Check beta identity and regressions
         run: node --test beta/check.cjs
   android:
     needs: [verify]
