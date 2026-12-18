@@ -8,11 +8,11 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("connected beta identity and isolation of legacy practice fixtures", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,24);
+  assert.equal(app.android.versionCode,25);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
-  assert.equal(app.version,"1.21.0");
+  assert.equal(app.version,"1.21.1");
   assert.equal(app.scheme,"jmssaas-beta");
   assert.equal(app.android.allowBackup,false);
   assert.equal(app.android.blockedPermissions.includes("android.permission.INTERNET"),false);
@@ -858,4 +858,24 @@ test("Connected job card retains tenant pickers and account sync gating",()=>{
  assert.match(read("lib/connector.ts"),/EXPO_PUBLIC_POWERSYNC_URL/);
  assert.match(read("lib/supabase.ts"),/EXPO_PUBLIC_SUPABASE_URL/);
  for(const file of ["app/_layout.tsx","lib/connector.ts","lib/supabase.ts","app/login.tsx"])assert.doesNotMatch(read(file),/pixel-trial-v1|beta\/catalogue|beta\/field/);
+});
+
+test("editing a stage name or colour without touching the completion switch preserves both flags", () => {
+  const {readJobStage} = require("../lib/jobStage.ts");
+  const db = new DatabaseSync(":memory:");
+  try {
+    const select = db.prepare("SELECT 'Enquiry' AS name, '#FFFFFF' AS color, ? AS is_closed, ? AS is_system_default");
+    for (const closed of [0, 1]) {
+      for (const defaultFlag of [0, 1]) {
+        const row = select.get(closed, defaultFlag);
+        const stage = readJobStage(row);
+        assert.equal(stage.is_closed, closed === 1);
+        assert.equal(stage.is_system_default, defaultFlag === 1);
+        assert.equal(stage.name, "Enquiry");
+        assert.equal(stage.color, "#FFFFFF");
+        assert.deepEqual(readJobStage(stage), stage);
+        assert.equal(stage.is_closed ? 1 : 0, closed);
+      }
+    }
+  } finally { db.close(); }
 });

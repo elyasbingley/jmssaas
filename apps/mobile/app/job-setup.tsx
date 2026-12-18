@@ -11,6 +11,7 @@ import {
   type JobLifecycleStage,
   type ServiceCategory,
 } from "@jmssaas/shared";
+import { readJobStage, type LocalJobStage } from "../lib/jobStage";
 import { useAuth } from "../lib/auth-context";
 import { useThemedStyles, type StyleTheme } from "../lib/use-themed-styles";
 import { ThemedModal } from "../components/theme/ThemedModal";
@@ -32,7 +33,8 @@ export default function JobSetupScreen() {
   const styles = useThemedStyles(createStyles);
 
   const { data: categories } = useQuery<ServiceCategory>("SELECT * FROM service_categories ORDER BY name");
-  const { data: stages } = useQuery<JobLifecycleStage>("SELECT * FROM job_lifecycle_stages ORDER BY position");
+  const { data: stageRows } = useQuery<LocalJobStage>("SELECT * FROM job_lifecycle_stages ORDER BY position");
+  const stages = stageRows.map(readJobStage);
 
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
   const [editingCategory, setEditingCategory] = useState<ServiceCategory | null>(null);

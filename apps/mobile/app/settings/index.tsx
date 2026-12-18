@@ -57,7 +57,7 @@ export default function SettingsScreen() {
 
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:15,paddingBottom:44,gap:14}}>
           <View style={styles.summary}>
-            <Text style={styles.eyebrow}>JMS BETA  ·  1.21.0</Text>
+            <Text style={styles.eyebrow}>JMS BETA  ·  1.21.1</Text>
             <Text style={styles.name}>{profile?.full_name}</Text>
             <Text style={styles.hint}>{isAdmin?"Owner":"Technician"} · {connected?"Sync connected":hasSynced?"Offline · Changes sync on reconnect":"Waiting for first sync"}</Text>
             <Text style={styles.hint}>Live account · Changes affect your business</Text>
