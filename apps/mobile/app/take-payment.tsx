@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -164,9 +165,7 @@ function TakePayment({ tapToPayUnavailableReason }: { tapToPayUnavailableReason:
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.title}>{isInvoice ? "Take payment" : "Take deposit"}</Text>
         <Text style={styles.subtitle}>
           {isInvoice ? "Invoice" : "Quote"} {number}

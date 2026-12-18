@@ -1,3 +1,4 @@
+import { BackButton } from "../../../components/theme/TouchControls";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -15,13 +16,11 @@ export default function QuotesInvoicesScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.headerTitle}>Quotes & Invoices</Text>
         </View>
 
-        <ScrollView contentContainerStyle={styles.grid}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.grid}>
           <Pressable accessibilityRole="button" style={styles.tile} onPress={() => router.push("/sales/quotes")}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.tileLabel}>Quotes</Text>

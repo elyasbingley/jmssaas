@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import {AgendaFilter} from "../../components/Daybook";
 import {dayKeyOfDate} from "@jmssaas/shared";
 import { useMemo, useState } from "react";
@@ -136,7 +137,7 @@ export default function CalendarScreen() {
   const renderDayView = () => {
     const dayEvents = eventsOn(anchor);
     return (
-      <ScrollView contentContainerStyle={styles.dayViewContent}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.dayViewContent}>
         <Text style={styles.dayHeading}>
           {anchor.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         </Text>
@@ -149,7 +150,7 @@ export default function CalendarScreen() {
     const weekStart = startOfWeek(anchor);
     const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
     return (
-      <ScrollView contentContainerStyle={styles.weekViewContent}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.weekViewContent}>
         {days.map((day) => {
           const dayEvents = eventsOn(day);
           return (
@@ -174,7 +175,7 @@ export default function CalendarScreen() {
     const gridDays = monthGridDays(startOfMonth(anchor));
     const today = new Date();
     return (
-      <ScrollView contentContainerStyle={styles.monthViewContent}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.monthViewContent}>
         <Text style={styles.monthHeading}>{`${MONTH_LABELS[anchor.getMonth()]} ${anchor.getFullYear()}`}</Text>
         <View style={styles.weekdayHeaderRow}>
           {WEEKDAY_LABELS.map((label) => (
@@ -214,7 +215,7 @@ export default function CalendarScreen() {
   const renderYearView = () => {
     const year = anchor.getFullYear();
     return (
-      <ScrollView contentContainerStyle={styles.yearViewContent}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.yearViewContent}>
         <View style={styles.yearGrid}>
           {MONTH_LABELS.map((label, i) => {
             const monthDate = new Date(year, i, 1);
@@ -247,9 +248,7 @@ export default function CalendarScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.canGoBack()?router.back():router.navigate("/")} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.canGoBack()?router.back():router.navigate("/")} />
           <Text style={styles.title}>Calendar</Text>
           {profile?.role === "admin" ? (
             <Pressable style={styles.addButton} onPress={() => router.push({pathname:"/calendar/new",params:{date:dayKeyOfDate(anchor)}})} hitSlop={8}>

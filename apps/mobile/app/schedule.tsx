@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -120,9 +121,7 @@ export default function ScheduleScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.title}>Schedule / Dispatch</Text>
     </View>
   );
@@ -147,7 +146,7 @@ export default function ScheduleScreen() {
         {!isOnline ? (
           <ThemedRequiresConnectionNotice label="Schedule" />
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <View style={styles.navRow}>
               <Pressable accessibilityRole="button" accessibilityLabel="Previous day" onPress={() => setSelectedDate((d) => addDays(d, -1))} style={styles.navButton}>
                 <Text style={styles.navButtonText}>‹</Text>

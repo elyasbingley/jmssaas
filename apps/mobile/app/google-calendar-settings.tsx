@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import { useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -96,16 +97,14 @@ export default function GoogleCalendarSettingsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Google Calendar</Text>
         </View>
 
         {!isOnline ? (
           <ThemedRequiresConnectionNotice label="Google Calendar settings" />
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <View style={styles.card}>
               {status?.connected ? (
                 <>

@@ -1,3 +1,4 @@
+import { PickerField } from "./theme/TouchControls";
 import { useState } from "react";
 import { Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { usePowerSync, useQuery } from "@powersync/react";
@@ -18,7 +19,7 @@ import { addLeakCheckItemPhoto } from "../lib/powersync";
 import { supabase } from "../lib/supabase";
 import { getErrorMessage } from "../lib/errors";
 import { useThemedStyles, type StyleTheme } from "../lib/use-themed-styles";
-import { CenteredModal } from "./CenteredModal";
+import { ThemedPickerModal } from "./theme/ThemedPickerModal";
 import { ThemedButton } from "./theme/ThemedButton";
 import { ThemedFormField } from "./theme/ThemedFormField";
 import { ThemedPhotoAttachments } from "./theme/ThemedPhotoAttachments";
@@ -132,37 +133,17 @@ export function LeakCheckTool({ jobCardId }: { jobCardId: string }) {
 
       <View style={styles.startBox}>
         <Text style={styles.startLabel}>Start a new leak check</Text>
-        <Pressable style={styles.templatePicker} onPress={() => setPickerVisible(true)}>
+        <PickerField style={styles.templatePicker} onPress={() => setPickerVisible(true)}>
           <Text style={styles.templatePickerText}>{selectedTemplate ? selectedTemplate.name : "Blank checklist (no template)"}</Text>
-        </Pressable>
+        </PickerField>
         {startError ? <Text style={styles.error}>{startError}</Text> : null}
         <ThemedButton label={starting ? "Starting..." : "Start"} onPress={handleStart} disabled={starting} />
       </View>
 
-      <CenteredModal visible={pickerVisible} onClose={() => setPickerVisible(false)}>
-        <Text style={styles.modalTitle}>Choose a template</Text>
-        <Pressable
-          style={styles.templateOption}
-          onPress={() => {
-            setTemplateId("");
-            setPickerVisible(false);
-          }}
-        >
-          <Text style={styles.templateOptionText}>Blank checklist (no template)</Text>
-        </Pressable>
-        {templates.map((t) => (
-          <Pressable
-            key={t.id}
-            style={styles.templateOption}
-            onPress={() => {
-              setTemplateId(t.id);
-              setPickerVisible(false);
-            }}
-          >
-            <Text style={styles.templateOptionText}>{t.name}</Text>
-          </Pressable>
-        ))}
-      </CenteredModal>
+      <ThemedPickerModal visible={pickerVisible} title="Choose a template"
+        items={[null, ...templates]} getKey={t => t?.id ?? "blank"} selectedKey={templateId || "blank"}
+        getLabel={t => t?.name ?? "Blank checklist (no template)"}
+        onSelect={t => setTemplateId(t?.id ?? "")} onClose={() => setPickerVisible(false)} />
     </View>
   );
 }

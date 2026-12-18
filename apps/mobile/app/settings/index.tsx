@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import {filterAccess} from "../../lib/mobileDirectory";
 import {useStatus} from "@powersync/react";
 import Constants from "expo-constants";
@@ -49,15 +50,13 @@ export default function SettingsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Settings</Text>
         </View>
 
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:15,paddingBottom:44,gap:14}}>
           <View style={styles.summary}>
-            <Text style={styles.eyebrow}>JMS BETA  ·  1.21.1</Text>
+            <Text style={styles.eyebrow}>JMS BETA  ·  1.22.0</Text>
             <Text style={styles.name}>{profile?.full_name}</Text>
             <Text style={styles.hint}>{isAdmin?"Owner":"Technician"} · {connected?"Sync connected":hasSynced?"Offline · Changes sync on reconnect":"Waiting for first sync"}</Text>
             <Text style={styles.hint}>Live account · Changes affect your business</Text>

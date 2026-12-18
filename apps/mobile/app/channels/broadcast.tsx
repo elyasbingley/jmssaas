@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -139,9 +140,7 @@ export default function WhatsappBroadcastScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>WhatsApp Broadcast</Text>
     </View>
   );
@@ -175,7 +174,7 @@ export default function WhatsappBroadcastScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           <Text style={styles.sectionTitle}>Template</Text>
           {(templates ?? []).length === 0 ? (
             <Text style={styles.empty}>No active templates - register one in Settings &gt; WhatsApp Templates first.</Text>

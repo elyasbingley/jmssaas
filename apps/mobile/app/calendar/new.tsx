@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -164,16 +165,14 @@ export default function NewCalendarEventScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.canGoBack()?router.back():router.navigate("/")} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.canGoBack()?router.back():router.navigate("/")} />
           <Text style={styles.title}>New Event</Text>
         </View>
 
         {!isOnline ? (
           <ThemedRequiresConnectionNotice label="Calendar" />
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <ThemedFormField
               label="Title"
               placeholder="e.g. Roof inspection - Smith residence"
@@ -213,7 +212,7 @@ export default function NewCalendarEventScreen() {
             </View>
 
             <Text style={styles.sectionTitle}>Linked Job{lockedFromJob ? "" : " (optional)"}</Text>
-            <Pressable
+            <PickerField
               style={styles.pickerField}
               onPress={() => !lockedFromJob && setJobPickerVisible(true)}
               disabled={lockedFromJob}
@@ -221,23 +220,23 @@ export default function NewCalendarEventScreen() {
               <Text style={jobCard ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                 {jobCard?.title ?? "None"}
               </Text>
-            </Pressable>
+            </PickerField>
 
             {jobCard ? (
               <View style={styles.fieldSpacing}>
                 <Text style={styles.sectionTitle}>Technician (optional)</Text>
-                <Pressable style={styles.pickerField} onPress={() => setTechnicianPickerVisible(true)}>
+                <PickerField style={styles.pickerField} onPress={() => setTechnicianPickerVisible(true)}>
                   <Text style={technician ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                     {technician?.full_name ?? "Unassigned"}
                   </Text>
-                </Pressable>
+                </PickerField>
               </View>
             ) : null}
 
             <Text style={styles.sectionTitle}>Linked Task (optional)</Text>
-            <Pressable style={styles.pickerField} onPress={() => setTaskPickerVisible(true)}>
+            <PickerField style={styles.pickerField} onPress={() => setTaskPickerVisible(true)}>
               <Text style={task ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>{task?.title ?? "None"}</Text>
-            </Pressable>
+            </PickerField>
 
             {formError ? <Text style={styles.error}>{formError}</Text> : null}
 

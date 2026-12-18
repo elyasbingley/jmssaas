@@ -170,7 +170,7 @@ export function ThemedPhotoAttachments({ photos, uploading, onUpload, onLongPres
           ))}
         </View>
       ) : null}
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         horizontal
         data={shown}
         keyExtractor={(item) => item.id}

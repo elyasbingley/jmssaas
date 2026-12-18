@@ -1,3 +1,4 @@
+import { BackButton } from "../../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Image, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -127,9 +128,7 @@ export default function KnowledgeArticleScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>Article</Text>
     </View>
   );
@@ -161,7 +160,7 @@ export default function KnowledgeArticleScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <Text style={styles.title}>{article.title}</Text>
 
           {article.content_blocks.map((block) => {

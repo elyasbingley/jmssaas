@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -159,9 +160,7 @@ export default function NewQuoteScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>New Quote</Text>
         </View>
 
@@ -170,7 +169,7 @@ export default function NewQuoteScreen() {
         ) : (
           <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <Text style={styles.sectionTitle}>Client</Text>
-            <Pressable
+            <PickerField
               style={styles.pickerField}
               // Only actually locked once the pre-fill has resolved - if
               // this screen arrived with jobCardId but the client never
@@ -184,10 +183,10 @@ export default function NewQuoteScreen() {
               <Text style={client ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                 {client?.name ?? "Select a client"}
               </Text>
-            </Pressable>
+            </PickerField>
 
             <Text style={styles.sectionTitle}>Linked Job{lockedFromJob ? "" : " (optional)"}</Text>
-            <Pressable
+            <PickerField
               style={styles.pickerField}
               onPress={() => client && (!lockedFromJob || !jobCard) && setJobPickerVisible(true)}
               disabled={!client || (lockedFromJob && !!jobCard)}
@@ -195,18 +194,18 @@ export default function NewQuoteScreen() {
               <Text style={jobCard ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                 {jobCard?.title ?? (client ? "Select a job" : "Pick a client first")}
               </Text>
-            </Pressable>
+            </PickerField>
 
             <View style={styles.fieldSpacing}>
               <ThemedDateField label="Expiry date (optional)" value={expiryDate} onChange={setExpiryDate} mode="date" placeholder="No expiry date" />
             </View>
 
             <Text style={styles.sectionTitle}>Referral Source (optional)</Text>
-            <Pressable style={styles.pickerField} onPress={() => setReferralPartnerPickerVisible(true)}>
+            <PickerField style={styles.pickerField} onPress={() => setReferralPartnerPickerVisible(true)}>
               <Text style={referralPartner ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                 {referralPartner ? partnerDisplayName(referralPartner) : "None"}
               </Text>
-            </Pressable>
+            </PickerField>
 
             {templates && templates.length > 0 ? (
               <Pressable style={styles.templateButton} onPress={() => setTemplatePickerVisible(true)}>

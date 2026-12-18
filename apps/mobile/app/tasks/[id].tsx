@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -268,9 +269,7 @@ export default function TaskDetailScreen() {
         <StatusBar style="light" />
         <View style={styles.section}>
           <View style={styles.titleRow}>
-            <Pressable onPress={() => router.back()} hitSlop={8}>
-              <Text style={styles.link}>‹ Back</Text>
-            </Pressable>
+            <BackButton onPress={() => router.back()} />
           </View>
           <Text style={styles.empty}>{taskLoading ? "Loading..." : "This task couldn't be found - it may have been deleted."}</Text>
         </View>
@@ -282,12 +281,10 @@ export default function TaskDetailScreen() {
     <>
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
         <View style={styles.section}>
           <View style={styles.titleRow}>
-            <Pressable onPress={() => router.back()} hitSlop={8}>
-              <Text style={styles.link}>‹ Back</Text>
-            </Pressable>
+            <BackButton onPress={() => router.back()} />
             <Text style={styles.number}>{task.number ?? "Pending sync"}</Text>
             <Pressable onPress={openEditModal}>
               <Text style={styles.link}>Edit</Text>
@@ -331,10 +328,10 @@ export default function TaskDetailScreen() {
         </View>
 
         <View style={styles.section}>
-          <Pressable style={styles.assigneeRow} onPress={() => setAssigneePickerVisible(true)}>
+          <PickerField style={styles.assigneeRow} onPress={() => setAssigneePickerVisible(true)}>
             <Text style={styles.sectionTitle}>Assignee</Text>
             <Text style={styles.link}>{assignedProfile?.full_name ?? "Unassigned"}</Text>
-          </Pressable>
+          </PickerField>
         </View>
 
         <View style={styles.section}>

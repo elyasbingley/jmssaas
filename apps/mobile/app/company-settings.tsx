@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, Image, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -365,9 +366,7 @@ export default function CompanySettingsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Company Details</Text>
         </View>
 
@@ -376,7 +375,7 @@ export default function CompanySettingsScreen() {
         ) : !isAdmin ? (
           <Text style={styles.empty}>Only admins can view company settings.</Text>
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <Text style={styles.subtitle}>Used on exported quote/invoice PDFs.</Text>
 
             <Text style={styles.sectionTitle}>Logo</Text>

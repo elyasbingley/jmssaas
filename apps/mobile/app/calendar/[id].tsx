@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -166,9 +167,7 @@ export default function CalendarEventDetailScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.canGoBack()?router.back():router.navigate("/")} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.canGoBack()?router.back():router.navigate("/")} />
       <Text style={styles.headerTitle}>Event</Text>
     </View>
   );
@@ -211,7 +210,7 @@ export default function CalendarEventDetailScreen() {
         <StatusBar style="light" />
         <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
           {header}
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <Text style={styles.personalTitle}>{event.title}</Text>
             <Text style={styles.personalMeta}>
               {new Date(event.start_at).toLocaleString("en-AU")} - {new Date(event.end_at).toLocaleString("en-AU")}
@@ -233,7 +232,7 @@ export default function CalendarEventDetailScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <ThemedFormField label="Title" value={title} onChangeText={setTitle} editable={!!canEdit} />
 
           <View style={styles.fieldSpacing}>
@@ -276,11 +275,11 @@ export default function CalendarEventDetailScreen() {
           {event.job_cards && isAdmin ? (
             <View style={styles.fieldSpacing}>
               <Text style={styles.techLabel}>Technician</Text>
-              <Pressable style={styles.pickerField} onPress={() => setTechnicianPickerVisible(true)}>
+              <PickerField style={styles.pickerField} onPress={() => setTechnicianPickerVisible(true)}>
                 <Text style={technician ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                   {technician?.full_name ?? "Unassigned"}
                 </Text>
-              </Pressable>
+              </PickerField>
             </View>
           ) : null}
 

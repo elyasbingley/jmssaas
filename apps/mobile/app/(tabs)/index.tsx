@@ -127,7 +127,7 @@ export default function HomeScreen() {
     <>
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top"]}>
-        <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
           <View style={styles.header}>
             <View style={{flex:1,paddingRight:8}}>
               <Text style={styles.eyebrow}>{isAdmin?"OWNER":"TECHNICIAN"} · BETA · {isOnline?"LIVE":"OFFLINE"}</Text>

@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import {DirectorySearch,matchesDirectory} from "../../components/DirectorySearch";
 import {useState as useDirectoryState} from "react";
 import { useMemo, useState } from "react";
@@ -163,9 +164,7 @@ export default function B2BReferralsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>B2B & Referrals</Text>
         </View>
 
@@ -515,7 +514,7 @@ function DirectoryTab({
   };
 
   return (
-    <ScrollView style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
       {view==="partner"&&<DirectorySearch label="Search partners, trade or tier" value={term} set={setTerm} count={results.length}/>}
       <View style={styles.viewToggleRow}>
         <Pressable style={[styles.viewToggle, view === "partner" && styles.viewToggleActive]} onPress={() => setView("partner")}>
@@ -587,10 +586,10 @@ function DirectoryTab({
       <ThemedModal visible={groupModalVisible} onClose={() => setGroupModalVisible(false)}>
         <Text style={styles.modalTitle}>New BNI Group / Networking Group</Text>
         <ThemedFormField label="Name" value={groupName} onChangeText={setGroupName} placeholder="e.g. BNI Synergy Chapter" />
-        <Pressable style={styles.pickerField} onPress={() => setGroupTypePickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setGroupTypePickerVisible(true)}>
           <Text style={styles.pickerFieldLabel}>Type</Text>
           <Text style={styles.pickerFieldValue}>{GROUP_TYPE_OPTIONS.find((o) => o.value === groupType)?.label}</Text>
-        </Pressable>
+        </PickerField>
         <ThemedFormField label="Meeting day (optional)" value={meetingDay} onChangeText={setMeetingDay} placeholder="e.g. Tuesday" />
         <ThemedFormField label="Notes (optional)" value={groupNotes} onChangeText={setGroupNotes} multiline style={styles.multiline} />
         {groupError ? <Text style={styles.error}>{groupError}</Text> : null}
@@ -604,27 +603,27 @@ function DirectoryTab({
 
       <ThemedModal visible={partnerModalVisible} onClose={() => setPartnerModalVisible(false)}>
         <Text style={styles.modalTitle}>New Referral Partner</Text>
-        <Pressable style={styles.pickerField} onPress={() => setPGroupPickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setPGroupPickerVisible(true)}>
           <Text style={styles.pickerFieldLabel}>Group (optional)</Text>
           <Text style={styles.pickerFieldValue}>{groups.find((g) => g.id === pGroupId)?.name ?? "No group"}</Text>
-        </Pressable>
+        </PickerField>
         <ThemedFormField label="Company name (optional)" value={pCompanyName} onChangeText={setPCompanyName} />
         <ThemedFormField label="First name" value={pFirstName} onChangeText={setPFirstName} />
         <ThemedFormField label="Last name" value={pLastName} onChangeText={setPLastName} />
         <ThemedFormField label="Email" value={pEmail} onChangeText={setPEmail} keyboardType="email-address" autoCapitalize="none" />
         <ThemedFormField label="Mobile" value={pMobile} onChangeText={setPMobile} keyboardType="phone-pad" />
-        <Pressable style={styles.pickerField} onPress={() => setPPartnerTypePickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setPPartnerTypePickerVisible(true)}>
           <Text style={styles.pickerFieldLabel}>Partner type</Text>
           <Text style={styles.pickerFieldValue}>{PARTNER_TYPE_OPTIONS.find((o) => o.value === pPartnerType)?.label}</Text>
-        </Pressable>
-        <Pressable style={styles.pickerField} onPress={() => setPTierPickerVisible(true)}>
+        </PickerField>
+        <PickerField style={styles.pickerField} onPress={() => setPTierPickerVisible(true)}>
           <Text style={styles.pickerFieldLabel}>Tier</Text>
           <Text style={styles.pickerFieldValue}>{TIER_OPTIONS.find((o) => o.value === pTier)?.label}</Text>
-        </Pressable>
-        <Pressable style={styles.pickerField} onPress={() => setPRewardTypePickerVisible(true)}>
+        </PickerField>
+        <PickerField style={styles.pickerField} onPress={() => setPRewardTypePickerVisible(true)}>
           <Text style={styles.pickerFieldLabel}>Reward type</Text>
           <Text style={styles.pickerFieldValue}>{REWARD_TYPE_OPTIONS.find((o) => o.value === pRewardType)?.label}</Text>
-        </Pressable>
+        </PickerField>
         {pRewardType === "commission_percent" ? (
           <ThemedFormField label="Commission (%)" value={pRewardPercent} onChangeText={setPRewardPercent} keyboardType="decimal-pad" placeholder="e.g. 5" />
         ) : null}
@@ -648,12 +647,12 @@ function DirectoryTab({
 
       <ThemedModal visible={logModalVisible} onClose={() => setLogModalVisible(false)}>
         <Text style={styles.modalTitle}>Log Referral Passed Out</Text>
-        <Pressable style={styles.pickerField} onPress={() => setLogPartnerPickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setLogPartnerPickerVisible(true)}>
           <Text style={styles.pickerFieldLabel}>Partner</Text>
           <Text style={styles.pickerFieldValue}>
             {partners.find((p) => p.id === logPartnerId) ? partnerDisplayName(partners.find((p) => p.id === logPartnerId)!) : "Select partner"}
           </Text>
-        </Pressable>
+        </PickerField>
         <ThemedFormField label="Client / lead name" value={logClientName} onChangeText={setLogClientName} placeholder="Who was referred to them" />
         <ThemedFormField
           label="Description (optional)"
@@ -782,7 +781,7 @@ function ReciprocityLedgerTab({
     .sort((a, b) => b.inbound + b.outbound - (a.inbound + a.outbound));
 
   return (
-    <ScrollView style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
       {rows.length === 0 ? (
         <Text style={styles.empty}>No inbound or outbound referral activity recorded yet.</Text>
       ) : (

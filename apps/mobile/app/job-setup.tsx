@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -216,16 +217,14 @@ export default function JobSetupScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Job Card Setup</Text>
         </View>
 
         {!isAdmin ? (
           <Text style={styles.empty}>Only admins can manage job setup.</Text>
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <Text style={styles.sectionTitle}>Service Categories</Text>
             <Text style={styles.subtitle}>Tags shown on jobs, e.g. "Roof Restoration" or "Gutter Cleaning".</Text>
 

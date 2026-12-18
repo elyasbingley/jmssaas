@@ -16,6 +16,8 @@ export function ThemedButton({ label, onPress, variant = "primary", disabled }: 
   const textStyle = variant === "primary" ? styles.primaryText : styles.secondaryText;
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{disabled: !!disabled}}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [styles.base, variantStyle, disabled && styles.disabled, pressed && styles.pressed]}
@@ -28,6 +30,8 @@ export function ThemedButton({ label, onPress, variant = "primary", disabled }: 
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     base: {
+      minHeight: 48,
+      justifyContent: "center" as const,
       borderRadius: 15,
       paddingVertical: 10,
       paddingHorizontal: 16,

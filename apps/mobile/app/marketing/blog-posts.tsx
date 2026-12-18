@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -60,9 +61,7 @@ export default function BlogPostsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Blog Posts</Text>
         </View>
         {!isAdmin ? (
@@ -150,7 +149,7 @@ function DraftCard({ post, onDone }: { post: BlogPost; onDone: () => void }) {
     <View style={styles.card}>
       {post.photos[0] ? <Image source={{ uri: post.photos[0].url }} style={styles.photo} resizeMode="cover" /> : null}
       {post.photos.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {post.photos.slice(1).map((p, i) => (
             <Image key={i} source={{ uri: p.url }} style={styles.thumb} />
           ))}

@@ -1,3 +1,4 @@
+import { PickerField } from "./theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -222,11 +223,11 @@ export function EmailComposeModal({
           {templates && templates.length > 0 ? (
             <View style={styles.fieldSpacing}>
               <Text style={styles.fieldLabel}>Template</Text>
-              <Pressable style={styles.pickerField} onPress={() => setTemplatePickerVisible(true)}>
+              <PickerField style={styles.pickerField} onPress={() => setTemplatePickerVisible(true)}>
                 <Text style={templateId ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                   {templates.find((t) => t.id === templateId)?.name ?? "Write from scratch"}
                 </Text>
-              </Pressable>
+              </PickerField>
             </View>
           ) : null}
 

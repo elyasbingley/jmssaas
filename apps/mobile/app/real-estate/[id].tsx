@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -198,9 +199,7 @@ export default function PropertyDetailScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>Property</Text>
     </View>
   );
@@ -234,7 +233,7 @@ export default function PropertyDetailScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>{property.address_line1}</Text>
@@ -325,18 +324,18 @@ export default function PropertyDetailScreen() {
       <ThemedModal visible={detailsModalVisible} onClose={() => setDetailsModalVisible(false)}>
         <Text style={styles.modalTitle}>Edit Property Details</Text>
         <Text style={styles.fieldLabel}>Agency</Text>
-        <Pressable style={styles.pickerField} onPress={() => setDetailsAgencyPickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setDetailsAgencyPickerVisible(true)}>
           <Text style={styles.pickerFieldText}>{(allAgencies ?? []).find((a) => a.id === detailsAgencyId)?.name ?? "Select agency"}</Text>
-        </Pressable>
+        </PickerField>
         <Text style={styles.fieldLabel}>Property manager</Text>
-        <Pressable style={styles.pickerField} onPress={() => setDetailsPmPickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setDetailsPmPickerVisible(true)}>
           <Text style={detailsPmId ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
             {(() => {
               const pm = (allPropertyManagers ?? []).find((p) => p.id === detailsPmId);
               return pm ? `${pm.first_name} ${pm.last_name}` : "Unassigned";
             })()}
           </Text>
-        </Pressable>
+        </PickerField>
         <ThemedFormField label="Address line 1" value={detailsAddress} onChangeText={setDetailsAddress} />
         <ThemedFormField label="Suburb" value={detailsSuburb} onChangeText={setDetailsSuburb} />
         <View style={styles.addressRow}>
@@ -348,9 +347,9 @@ export default function PropertyDetailScreen() {
           </View>
         </View>
         <Text style={styles.fieldLabel}>Property type</Text>
-        <Pressable style={styles.pickerField} onPress={() => setDetailsTypePickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setDetailsTypePickerVisible(true)}>
           <Text style={styles.pickerFieldText}>{PROPERTY_TYPE_OPTIONS.find((o) => o.value === detailsPropertyType)?.label}</Text>
-        </Pressable>
+        </PickerField>
         {detailsError ? <Text style={styles.error}>{detailsError}</Text> : null}
         <View style={styles.modalActions}>
           <Pressable onPress={() => setDetailsModalVisible(false)}>

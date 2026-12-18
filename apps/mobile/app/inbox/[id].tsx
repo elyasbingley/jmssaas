@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -154,9 +155,7 @@ export default function InboxMessageScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>Message</Text>
     </View>
   );
@@ -190,7 +189,7 @@ export default function InboxMessageScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <Text style={styles.title}>{message.subject || "(no subject)"}</Text>
           <Text style={styles.meta}>
             {message.from_name ? `${message.from_name} · ` : ""}
@@ -253,11 +252,11 @@ export default function InboxMessageScreen() {
                   </Pressable>
                 ) : (
                   <>
-                    <Pressable style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
+                    <PickerField style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
                       <Text style={existingClient ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                         {existingClient ? existingClient.name : "Use an existing client (optional)"}
                       </Text>
-                    </Pressable>
+                    </PickerField>
                     {!existingClient ? (
                       <>
                         <ThemedFormField label="Client name" value={clientName} onChangeText={setClientName} />

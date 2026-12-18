@@ -196,7 +196,7 @@ export default function NoteEditorScreen() {
             </Pressable>
           </View>
           {tags.length > 0 ? (
-            <ScrollView horizontal contentContainerStyle={styles.tagRow} showsHorizontalScrollIndicator={false}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal contentContainerStyle={styles.tagRow} showsHorizontalScrollIndicator={false}>
               {tags.map((tag) => (
                 <Pressable accessibilityRole="button" key={tag} style={styles.tagChip} onPress={() => router.push({ pathname: "/notes/tags", params: { name: tag } })}>
                   <Text style={styles.tagChipText}>#{tag}</Text>

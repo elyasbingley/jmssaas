@@ -1,3 +1,4 @@
+import { PickerField } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -141,10 +142,10 @@ export default function ComplianceEditScreen() {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <Text style={styles.label}>What it is</Text>
-            <Pressable onPress={() => setPickerOpen(true)} style={styles.picker}>
+            <PickerField onPress={() => setPickerOpen(true)} style={styles.picker}>
               <Text style={styles.pickerText}>{typeLabel}</Text>
-              <Text style={styles.muted}>▾</Text>
-            </Pressable>
+              <Text style={styles.muted}></Text>
+            </PickerField>
             <ThemedFormField label="Name" value={title} onChangeText={setTitle} placeholder={docType === "other" ? "e.g. Roof plumbing endorsement" : typeLabel.replace(/ \(.*\)$/, "")} />
             <ThemedFormField label="Number" value={reference} onChangeText={setReference} placeholder="Licence or card number" />
             <ThemedFormField label="Issued by" value={issuer} onChangeText={setIssuer} placeholder="e.g. NSW Fair Trading, SafeWork NSW" />

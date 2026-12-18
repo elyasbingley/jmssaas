@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -161,9 +162,7 @@ export default function ChannelMessageTemplatesScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <View style={styles.headerRow}>
         <Text style={styles.headerTitle}>SMS Templates</Text>
         {isAdmin ? (
@@ -192,7 +191,7 @@ export default function ChannelMessageTemplatesScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {loading ? <Text style={styles.empty}>Loading...</Text> : null}
           {!loading && (templates ?? []).length === 0 ? (
@@ -218,7 +217,7 @@ export default function ChannelMessageTemplatesScreen() {
         <ThemedFormField label="Name" placeholder="e.g. Quote follow-up" value={name} onChangeText={setName} />
 
         <Text style={styles.fieldLabel}>Insert tag</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tokenScroll}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.tokenScroll}>
           {GENERIC_MESSAGE_PLACEHOLDER_TOKENS.map((token) => (
             <Pressable key={token} style={styles.tokenChip} onPress={() => insertToken(token)}>
               <Text style={styles.tokenChipText}>{`{${token}}`}</Text>

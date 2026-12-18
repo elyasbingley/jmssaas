@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -106,9 +107,7 @@ export default function ReportsScreen() {
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.title}>Forms & Certificates</Text>
       </View>
 
@@ -206,7 +205,7 @@ function NewReportTab({
   };
 
   return (
-    <ScrollView style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
       <ThemedFormField label="Search templates" value={search} onChangeText={setSearch} placeholder="Search by title..." />
       {startError ? <Text style={styles.error}>{startError}</Text> : null}
 
@@ -309,7 +308,7 @@ function ReportHistoryTab({
   };
 
   return (
-    <ScrollView style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
       <ThemedFormField label="Find reports" value={query} onChangeText={setQuery} placeholder="Template, job or client" />
       <View style={{flexDirection:"row",flexWrap:"wrap",gap:6,marginVertical:12}}>
         {(["all","draft","completed","archived"] as const).map(status =>
@@ -481,7 +480,7 @@ function TemplateStudioTab({
   };
 
   return (
-    <ScrollView style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
       {isAdmin ? (
         <View style={styles.studioActions}>
           <Pressable style={styles.secondaryButton} onPress={() => openNewSubcategory()}>
@@ -568,12 +567,12 @@ function TemplateStudioTab({
 
       <ThemedModal visible={subcategoryModalVisible} onClose={() => setSubcategoryModalVisible(false)}>
         <Text style={styles.modalTitle}>New subcategory</Text>
-        <Pressable style={styles.pickerField} onPress={() => setCategoryPickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setCategoryPickerVisible(true)}>
           <Text style={styles.pickerFieldLabel}>Category</Text>
           <Text style={styles.pickerFieldValue}>
             {categories.find((c) => c.id === subCategoryId)?.name ?? "Select category"}
           </Text>
-        </Pressable>
+        </PickerField>
         <ThemedFormField label="Name" value={subName} onChangeText={setSubName} placeholder="e.g. Safety Forms" />
         {subError ? <Text style={styles.error}>{subError}</Text> : null}
         <View style={styles.modalActions}>

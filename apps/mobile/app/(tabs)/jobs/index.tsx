@@ -1,3 +1,4 @@
+import { PickerField } from "../../../components/theme/TouchControls";
 import {useNewForm} from "../../../components/QuickActions";
 import {Directory,Row} from "../../../components/FieldUI";
 import {bookings,numberDesc} from "../../../lib/fieldModel";
@@ -254,12 +255,12 @@ export default function JobsScreen() {
       <ThemedModal visible={modalVisible} onClose={closeModal}>
         <Text style={styles.modalTitle}>New Job</Text>
 
-        <Pressable style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
           <Text style={styles.pickerFieldLabel}>Client</Text>
           <Text style={client ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
             {client?.name ?? "Select a client"}
           </Text>
-        </Pressable>
+        </PickerField>
 
         {client ? (
           <View style={styles.clientSummary}>
@@ -282,16 +283,16 @@ export default function JobsScreen() {
         />
 
         <View style={styles.pickerRow}>
-          <Pressable style={[styles.pickerField, styles.pickerFieldHalf]} onPress={() => setCategoryPickerVisible(true)}>
+          <PickerField style={[styles.pickerField, styles.pickerFieldHalf]} onPress={() => setCategoryPickerVisible(true)}>
             <Text style={styles.pickerFieldLabel}>Category (optional)</Text>
             <Text style={category ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
               {category?.name ?? "None"}
             </Text>
-          </Pressable>
-          <Pressable style={[styles.pickerField, styles.pickerFieldHalf]} onPress={() => setStagePickerVisible(true)}>
+          </PickerField>
+          <PickerField style={[styles.pickerField, styles.pickerFieldHalf]} onPress={() => setStagePickerVisible(true)}>
             <Text style={styles.pickerFieldLabel}>Stage (optional)</Text>
             <Text style={stage ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>{stage?.name ?? "None"}</Text>
-          </Pressable>
+          </PickerField>
         </View>
 
         <LeadSourceFields value={source} onChange={setSource} />
@@ -308,6 +309,7 @@ export default function JobsScreen() {
       <ThemedPickerModal
         visible={clientPickerVisible}
         title="Select client"
+        selectedKey={client?.id}
         items={clients}
         getKey={(c) => c.id}
         getLabel={(c) => c.name}
@@ -318,6 +320,8 @@ export default function JobsScreen() {
       <ThemedPickerModal
         visible={categoryPickerVisible}
         title="Select category"
+        selectedKey={category?.id}
+        getColor={item => item.color}
         items={categories}
         getKey={(c) => c.id}
         getLabel={(c) => c.name}
@@ -328,6 +332,8 @@ export default function JobsScreen() {
       <ThemedPickerModal
         visible={stagePickerVisible}
         title="Select stage"
+        selectedKey={stage?.id}
+        getColor={item => item.color}
         items={stages}
         getKey={(s) => s.id}
         getLabel={(s) => s.name}

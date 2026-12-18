@@ -1,3 +1,4 @@
+import { BackButton } from "../../../components/theme/TouchControls";
 import { DirectorySearch, matchesDirectory } from "../../../components/DirectorySearch";
 import {useNewForm} from "../../../components/QuickActions";
 import { useState } from "react";
@@ -111,9 +112,7 @@ export default function ClientsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Clients</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Add client" style={styles.addButton} onPress={() => setModalVisible(true)} hitSlop={8}>
             <Text style={styles.addButtonText}>+</Text>

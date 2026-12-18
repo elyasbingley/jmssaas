@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -123,9 +124,7 @@ export default function WhatsappTemplatesScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <View style={styles.headerRow}>
         <Text style={styles.headerTitle}>WhatsApp Templates</Text>
         {isAdmin ? (
@@ -154,7 +153,7 @@ export default function WhatsappTemplatesScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           <Text style={styles.hint}>
             Meta-approved templates for messaging someone first, or broadcasting to many clients. Build and submit the
             template itself in the Twilio Console - register its Content SID here once approved.
@@ -180,7 +179,7 @@ export default function WhatsappTemplatesScreen() {
       </SafeAreaView>
 
       <ThemedModal visible={editorVisible} onClose={() => setEditorVisible(false)}>
-        <ScrollView>
+        <ScrollView keyboardShouldPersistTaps="handled">
           <Text style={styles.modalTitle}>{editingId ? "Edit template" : "Register template"}</Text>
           <ThemedFormField label="Template name" placeholder="e.g. Winter checkup reminder" value={name} onChangeText={setName} />
           <ThemedFormField label="Content SID" placeholder="HXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" value={contentSid} onChangeText={setContentSid} />

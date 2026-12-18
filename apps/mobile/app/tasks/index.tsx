@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import {useNewForm} from "../../components/QuickActions";
 import { useMemo, useState } from "react";
 import { TextInput, FlatList, Pressable, Switch, Text, View } from "react-native";
@@ -161,9 +162,7 @@ export default function TasksScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.backRow}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
         </View>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Tasks</Text>
@@ -313,10 +312,10 @@ export default function TasksScreen() {
           ))}
         </View>
 
-        <Pressable style={styles.assigneeRow} onPress={() => setAssigneePickerVisible(true)}>
+        <PickerField style={styles.assigneeRow} onPress={() => setAssigneePickerVisible(true)}>
           <Text style={styles.fieldLabel}>Assignee</Text>
           <Text style={styles.link}>{assignee?.full_name ?? "Unassigned"}</Text>
-        </Pressable>
+        </PickerField>
 
         <View style={styles.switchRow}>
           <Text style={styles.fieldLabel}>Milestone</Text>

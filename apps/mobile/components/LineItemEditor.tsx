@@ -1,3 +1,4 @@
+import { PickerField } from "./theme/TouchControls";
 import { useEffect, useState, useRef } from "react";
 import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -15,7 +16,7 @@ import {
   type LineItemMaterialInput,
 } from "@jmssaas/shared";
 import { AddLineItemBar } from "./AddLineItemBar";
-import { CenteredModal } from "./CenteredModal";
+import { ThemedPickerModal } from "./theme/ThemedPickerModal";
 import { UnitPicker } from "./UnitPicker";
 import { supabase } from "../lib/supabase";
 import { useThemedStyles, type StyleTheme } from "../lib/use-themed-styles";
@@ -111,33 +112,13 @@ function RosterPicker({
 
   return (
     <View>
-      <Pressable style={styles.input} onPress={() => setOpen(true)}>
+      <PickerField style={styles.input} onPress={() => setOpen(true)}>
         <Text style={styles.pickerValueText}>{selected ? selected.name ?? selected.role_type : "Ad-hoc worker"}</Text>
-      </Pressable>
-      <CenteredModal visible={open} onClose={() => setOpen(false)}>
-        <Text style={styles.modalTitle}>Select from Cost of Ops roster</Text>
-        <Pressable
-          style={styles.variationRow}
-          onPress={() => {
-            onSelect(null);
-            setOpen(false);
-          }}
-        >
-          <Text style={styles.variationRowText}>Ad-hoc worker (no link)</Text>
-        </Pressable>
-        {entries.map((entry) => (
-          <Pressable
-            key={entry.id}
-            style={styles.variationRow}
-            onPress={() => {
-              onSelect(entry);
-              setOpen(false);
-            }}
-          >
-            <Text style={styles.variationRowText}>{entry.name ?? entry.role_type}</Text>
-          </Pressable>
-        ))}
-      </CenteredModal>
+      </PickerField>
+      <ThemedPickerModal visible={open} title="Select from Cost of Ops roster"
+        items={[null, ...entries]} getKey={entry => entry?.id ?? "none"} selectedKey={value ?? "none"}
+        getLabel={entry => entry ? entry.name ?? entry.role_type : "Ad-hoc worker (no link)"}
+        onSelect={onSelect} onClose={() => setOpen(false)} />
     </View>
   );
 }
@@ -972,8 +953,6 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     subPanelTitle: { fontSize: 12, fontWeight: "700" as const, color: tokens.textMuted, textTransform: "uppercase" as const, letterSpacing: 0.5, ...mono },
     subRow: { gap: 6, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border },
     modalTitle: { fontSize: 18, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 1.5, textTransform: "uppercase" as const, ...mono },
-    variationRow: { minHeight: 50, justifyContent: "center" as const, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border },
-    variationRowText: { fontSize: 15, color: tokens.textPrimary, ...mono },
     modalCancel: { padding: 14, minHeight: 48, marginTop: 8, alignSelf: "flex-end" as const },
     modalCancelText: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     readoutBox: { borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 14, gap: 12, backgroundColor: tokens.background },

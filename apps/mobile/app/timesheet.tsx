@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../components/theme/TouchControls";
 import {WeekStats} from "../components/Daybook";
 import { useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
@@ -209,9 +210,7 @@ export default function TimesheetScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>My Timesheet</Text>
         </View>
 
@@ -227,7 +226,7 @@ export default function TimesheetScreen() {
           </Pressable>
         </View>
 
-        <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 32 }}>
           <View style={{paddingHorizontal:16}}>
             <WeekStats current={isCurrentWeek} paid={paidMinutes} jobs={jobMinutes} breaks={breakMinutes} format={formatMinutes}
              days={Array.from({length:7},(_,i)=>summaries.filter(r=>r.day===addDays(weekStart,i)).reduce((total,r)=>total+r.paidMinutes,0))}/>
@@ -312,10 +311,10 @@ export default function TimesheetScreen() {
               ))}
             </View>
             {activityType === "job" ? (
-              <Pressable style={styles.jobField} onPress={() => setJobPickerOpen(true)}>
+              <PickerField style={styles.jobField} onPress={() => setJobPickerOpen(true)}>
                 <Text style={styles.jobFieldLabel}>Job</Text>
                 <Text style={styles.jobFieldValue}>{jobId ? jobLabel(jobById.get(jobId)) : "Choose a job..."}</Text>
-              </Pressable>
+              </PickerField>
             ) : null}
           </>
         ) : null}

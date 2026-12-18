@@ -8,11 +8,11 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("connected beta identity and isolation of legacy practice fixtures", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,25);
+  assert.equal(app.android.versionCode,26);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
-  assert.equal(app.version,"1.21.1");
+  assert.equal(app.version,"1.22.0");
   assert.equal(app.scheme,"jmssaas-beta");
   assert.equal(app.android.allowBackup,false);
   assert.equal(app.android.blockedPermissions.includes("android.permission.INTERNET"),false);
@@ -878,4 +878,28 @@ test("editing a stage name or colour without touching the completion switch pres
       }
     }
   } finally { db.close(); }
+});
+
+test("one status control in Job Details and keyboard-safe picker and navigation taps", () => {
+  const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+  const job = read("app/(tabs)/jobs/[id].tsx");
+  assert.equal(job.split("setStagePickerVisible(true)").length - 1, 1);
+  assert.ok(job.indexOf(">Job Details<") >= 0 && job.indexOf(">Job Details<") < job.indexOf("setStagePickerVisible(true)"));
+  assert.match(job, /selectedKey=\{stage\?\.id\}/);
+  assert.match(job, /<BackButton onPress=\{backToJobList\}/);
+  const sheet = read("components/theme/ThemedPickerModal.tsx");
+  assert.match(sheet, /keyboardShouldPersistTaps="always"/);
+  assert.match(sheet, /onRequestClose=\{onClose\}/);
+  for (const name of ["UnitPicker","LineItemEditor","PriceBookItemizedFields","AddLineItemBar","LeakCheckTool","FieldUI"]) {
+    assert.ok(read("components/"+name+".tsx").includes("<ThemedPickerModal"), name);
+  }
+  for (const dir of ["app", "components"]) {
+    const root = path.join(__dirname, "..", dir);
+    for (const file of fs.readdirSync(root, {recursive:true}).filter(f => f.endsWith(".tsx"))) {
+      const src = read(path.join(dir,file));
+      for (const [tag] of src.matchAll(/<(?:ScrollView|FlatList|SectionList)\b(?:<[^>]+>)?(?:=>|[^>])*?>/g)) {
+        assert.match(tag, /keyboardShouldPersistTaps="(?:always|handled)"|scrollEnabled=\{false\}/, file);
+      }
+    }
+  }
 });

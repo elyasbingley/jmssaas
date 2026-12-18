@@ -1,5 +1,6 @@
+import { ThemedPickerModal } from "./theme/ThemedPickerModal";
 import React,{useState} from "react";
-import {Text,View,Pressable,Modal,ScrollView,TextInput,StyleSheet} from "react-native";
+import {Text,View,Pressable,StyleSheet} from "react-native";
 import Svg,{Path} from "react-native-svg";
 import {replaceSlot} from "../lib/fieldModel";
 import {useThemedStyles,type StyleTheme} from "../lib/use-themed-styles";
@@ -21,31 +22,14 @@ export function Row({label,value,press,active=false,dot}:{label:string,value?:st
 export function ActionPicker({list,allowed,save}:{list:string[],allowed:string[],save:(x:string[])=>void}){
  const s=useThemedStyles(createStyles);
  const [slot,setSlot]=useState<number|null>(null);
- const [query,setQuery]=useState("");
- const close=()=>{setSlot(null);setQuery("")};
- const options=allowed.filter(x=>x.toLowerCase().includes(query.trim().toLowerCase()));
  return <View style={{gap:8}}>
   <Text style={s.tag}>QUICK ACTIONS</Text>
   <Text style={s.help}>Tap a shortcut to change it. Choosing one already in use swaps their positions.</Text>
   {list.map((x,i)=><Row key={i} label={(i+1)+"    "+x} press={()=>setSlot(i)} active={slot===i}/>)}
-  <Modal transparent visible={slot!==null} animationType="fade" onRequestClose={close}>
-   <View style={s.overlay}>
-    <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Dismiss" accessibilityRole="button"/>
-    <View style={s.panel}>
-     <View style={{flexDirection:"row",alignItems:"center"}}>
-      <Text accessibilityRole="header" style={s.name}>Shortcut {(slot??0)+1}</Text>
-      <Pressable accessibilityRole="button" style={{padding:12}} onPress={close}><Text style={s.tag}>Cancel</Text></Pressable>
-     </View>
-     <TextInput style={s.input} placeholderTextColor={s.help.color} placeholder="Search shortcuts" accessibilityLabel="Search shortcuts" value={query} onChangeText={setQuery}/>
-     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:6}}>
-      {!options.length&&<Text style={s.help}>No matching shortcuts</Text>}
-      {slot!==null&&options.map(x=><Row key={x} label={x} active={x===list[slot]}
-        value={list.includes(x)?"#"+(list.indexOf(x)+1):undefined}
-        press={()=>{save(replaceSlot(list,slot,x));close()}}/>)}
-     </ScrollView>
-    </View>
-   </View>
-  </Modal>
+  <ThemedPickerModal visible={slot!==null} title={"Shortcut "+((slot??0)+1)}
+    items={allowed} getKey={x=>x} selectedKey={slot===null?undefined:list[slot]}
+    getLabel={x=>list.includes(x)?x+" · #"+(list.indexOf(x)+1):x}
+    onSelect={x=>{if(slot!==null)save(replaceSlot(list,slot,x))}} onClose={()=>setSlot(null)}/>
  </View>
 }
 export function Directory({today,mine,stages,total,select}:{today:number|string,mine:number|string,stages:{id:string,name:string,color?:string|null,count:number}[],total:number,select:(key:string)=>void}){
@@ -64,10 +48,7 @@ function createStyles({tokens,font,fontFamily}:StyleTheme){
  const mint=tokens.accent,ink=tokens.background;
  const face={fontFamily:fontFamily.mobileFontFamily};
  return StyleSheet.create({
- overlay:{flex:1,backgroundColor:"#0009",justifyContent:"center",padding:20},
- panel:{maxHeight:"85%",backgroundColor:ink,borderRadius:22,padding:16,gap:10},
  help:{...face,fontSize:font.body,color:tokens.textMuted},
- input:{...face,fontSize:font.body,color:tokens.textPrimary,borderRadius:14,borderWidth:1,borderColor:tokens.border,backgroundColor:tokens.surface,padding:12},
  bell:{backgroundColor:tokens.accentGlow,borderRadius:16,width:48,height:48,justifyContent:"center",alignItems:"center"},
  badge:{position:"absolute",right:-3,top:-3,color:ink,backgroundColor:mint,fontSize:12,fontWeight:"800",paddingHorizontal:5,borderRadius:12},
  row:{minHeight:54,paddingHorizontal:15,paddingVertical:10,flexDirection:"row",alignItems:"center",gap:10,borderRadius:16,borderWidth:1,borderColor:tokens.border,backgroundColor:tokens.surface},

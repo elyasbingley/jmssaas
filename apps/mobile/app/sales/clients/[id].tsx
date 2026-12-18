@@ -1,3 +1,4 @@
+import { BackButton } from "../../../components/theme/TouchControls";
 import { DirectorySearch, matchesDirectory } from "../../../components/DirectorySearch";
 import { useState } from "react";
 import { FlatList, Pressable, Switch, Text, View } from "react-native";
@@ -432,9 +433,7 @@ export default function ClientDetailScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>Client</Text>
       <Pressable accessibilityRole="button" style={styles.addButton} onPress={() => setModalVisible(true)} hitSlop={8}>
         <Text style={styles.addButtonText}>+</Text>

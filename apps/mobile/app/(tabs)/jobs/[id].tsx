@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../../components/theme/TouchControls";
 import {CostBreakdown} from "../../../components/CostBreakdown";
 import { CaseStudyApproval } from "../../../components/CaseStudyApproval";
 import { useState } from "react";
@@ -1268,9 +1269,7 @@ export default function JobDetailScreen() {
         <StatusBar style="light" />
         <View style={styles.section}>
           <View style={styles.titleRow}>
-            <Pressable onPress={backToJobList} hitSlop={8}>
-              <Text style={styles.link}>‹ Back</Text>
-            </Pressable>
+            <BackButton onPress={backToJobList} />
           </View>
           <Text style={styles.empty}>{jobLoading ? "Loading..." : "This job couldn't be found - it may have been deleted."}</Text>
         </View>
@@ -1286,19 +1285,13 @@ export default function JobDetailScreen() {
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
       <View style={styles.section}>
         <View style={styles.titleRow}>
-          <Pressable onPress={backToJobList} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={backToJobList} />
           <Text style={styles.number}>{job.number ?? "Pending sync"}</Text>
           <Pressable onPress={openEditModal}>
             <Text style={styles.link}>Edit</Text>
           </Pressable>
         </View>
         <Text accessibilityRole="header" style={styles.title}>{job.title}</Text>
-        <Pressable accessibilityRole="button" accessibilityHint="Select a job stage" style={styles.stageChip} onPress={() => setStagePickerVisible(true)}>
-          {stage?.color ? <View style={[styles.swatch, { backgroundColor: stage.color }]} /> : null}
-          <Text style={[styles.link, { flexShrink: 1 }]}>{stage?.name ?? "Select stage"} ▾</Text>
-        </Pressable>
 
         {client ? (
           <Pressable accessibilityRole="button" style={styles.clientCard} onPress={() => router.push(`/sales/clients/${client.id}`)}>
@@ -1522,52 +1515,49 @@ export default function JobDetailScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Job Details</Text>
         <Text style={styles.workdriveLabel}>Category</Text>
-        <Pressable accessibilityRole="button" style={styles.pickerField} onPress={() => setCategoryPickerVisible(true)}>
+        <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setCategoryPickerVisible(true)}>
           <View style={styles.pickerFieldRow}>
             {category?.color ? <View style={[styles.swatch, { backgroundColor: category.color }]} /> : null}
             <Text style={category ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
               {category?.name ?? "No category"}
             </Text>
           </View>
-        </Pressable>
+        </PickerField>
         {category ? (
-          <Pressable onPress={() => handleCategoryChange(null)}>
+          <Pressable accessibilityRole="button" hitSlop={6} style={{minHeight: 44, justifyContent: "center", alignSelf: "flex-start"}} onPress={() => handleCategoryChange(null)}>
             <Text style={styles.clearLink}>Clear</Text>
           </Pressable>
         ) : null}
 
         <Text style={[styles.workdriveLabel, { marginTop: 12 }]}>Status</Text>
-        <Pressable accessibilityRole="button" style={styles.pickerField} onPress={() => setStagePickerVisible(true)}>
+        <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setStagePickerVisible(true)}>
           <View style={styles.pickerFieldRow}>
             {stage?.color ? <View style={[styles.swatch, { backgroundColor: stage.color }]} /> : null}
             <Text style={stage ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
               {stage?.name ?? "No stage"}
             </Text>
           </View>
-        </Pressable>
+        </PickerField>
         {stage ? (
-          <Pressable onPress={() => handleStageChange(null)}>
+          <Pressable accessibilityRole="button" hitSlop={6} style={{minHeight: 44, justifyContent: "center", alignSelf: "flex-start"}} onPress={() => handleStageChange(null)}>
             <Text style={styles.clearLink}>Clear</Text>
           </Pressable>
         ) : null}
 
-        <View style={styles.workdriveRow}>
-          <Text style={styles.workdriveLabel}>Lead source</Text>
-          <Pressable onPress={openLeadSourcePicker} hitSlop={8}>
-            <Text style={styles.link}>{job.lead_source_id ? "Edit" : "+ Add"}</Text>
-          </Pressable>
-        </View>
-        <Text style={styles.clientCardMeta}>
-          {currentLeadSource ? (
-            <Text style={styles.leadSourceName}>{currentLeadSource.name}</Text>
-          ) : job.lead_source_id ? (
-            isOnline ? "Loading..." : "Recorded - go online to see it"
-          ) : (
-            "None"
-          )}
-          {currentReferralPartner ? ` · referred by ${partnerDisplayName(currentReferralPartner)}` : null}
-          {currentLeadSource?.is_referral_source && !job.referral_partner_id ? <Text style={styles.leadSourceWarning}> · no referral partner linked</Text> : null}
-        </Text>
+        <Text style={[styles.workdriveLabel, { marginTop: 12 }]}>Lead source</Text>
+        <PickerField style={styles.pickerField} onPress={openLeadSourcePicker}>
+          <Text style={styles.pickerFieldText}>
+            {currentLeadSource ? (
+              <Text style={styles.leadSourceName}>{currentLeadSource.name}</Text>
+            ) : job.lead_source_id ? (
+              isOnline ? "Loading..." : "Recorded - go online to see it"
+            ) : (
+              "None"
+            )}
+            {currentReferralPartner ? ` · referred by ${partnerDisplayName(currentReferralPartner)}` : null}
+            {currentLeadSource?.is_referral_source && !job.referral_partner_id ? <Text style={styles.leadSourceWarning}> · no referral partner linked</Text> : null}
+          </Text>
+        </PickerField>
         {currentLeadSource?.is_referral_source ? (
           <Pressable onPress={() => setReferralPickerVisible(true)} hitSlop={8}>
             <Text style={[styles.link, { fontSize: styles.clientCardMeta.fontSize, marginTop: 4 }]}>
@@ -1934,6 +1924,8 @@ export default function JobDetailScreen() {
     <ThemedPickerModal
       visible={categoryPickerVisible}
       title="Select category"
+      selectedKey={category?.id}
+      getColor={item => item.color}
       items={categories}
       getKey={(c) => c.id}
       getLabel={(c) => c.name}
@@ -1943,7 +1935,9 @@ export default function JobDetailScreen() {
 
     <ThemedPickerModal
       visible={stagePickerVisible}
-      title="Select stage"
+      title="Select status"
+      selectedKey={stage?.id}
+      getColor={item => item.color}
       items={stages}
       getKey={(s) => s.id}
       getLabel={(s) => s.name}
@@ -1954,6 +1948,7 @@ export default function JobDetailScreen() {
     <ThemedPickerModal
       visible={leadSourcePickerVisible}
       title="Where did this job come from?"
+      selectedKey={job.lead_source_id ?? "none"}
       items={[null, ...(leadSources ?? [])]}
       getKey={(s) => s?.id ?? "none"}
       getLabel={(s) => (s ? s.name : "None")}
@@ -1964,6 +1959,7 @@ export default function JobDetailScreen() {
     <ThemedPickerModal
       visible={referralPickerVisible}
       title="Who referred this job?"
+      selectedKey={job.referral_partner_id ?? "none"}
       items={[null, ...(referralPartners ?? [])]}
       getKey={(p) => p?.id ?? "none"}
       getLabel={(p) => (p ? partnerDisplayName(p) : "None")}
@@ -2004,29 +2000,29 @@ export default function JobDetailScreen() {
       {raIsRealEstate ? (
         <>
           <Text style={styles.sectionTitle}>Agency</Text>
-          <Pressable accessibilityRole="button" style={styles.pickerField} onPress={() => setAgencyPickerVisible(true)}>
+          <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setAgencyPickerVisible(true)}>
             <Text style={raAgencyId ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
               {(allAgencies ?? []).find((a) => a.id === raAgencyId)?.name ?? "Select agency"}
             </Text>
-          </Pressable>
+          </PickerField>
           <Text style={styles.sectionTitle}>Property manager</Text>
-          <Pressable accessibilityRole="button" style={styles.pickerField} onPress={() => setPmPickerVisible(true)}>
+          <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setPmPickerVisible(true)}>
             <Text style={raPropertyManagerId ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
               {(() => {
                 const pm = (allPropertyManagers ?? []).find((p) => p.id === raPropertyManagerId);
                 return pm ? `${pm.first_name} ${pm.last_name}` : "Select property manager";
               })()}
             </Text>
-          </Pressable>
+          </PickerField>
           <Text style={styles.sectionTitle}>Property</Text>
-          <Pressable accessibilityRole="button" style={styles.pickerField} onPress={() => setPropertyPickerVisible(true)}>
+          <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setPropertyPickerVisible(true)}>
             <Text style={raPropertyId ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
               {(() => {
                 const p = (allProperties ?? []).find((prop) => prop.id === raPropertyId);
                 return p ? `${p.address_line1}, ${p.suburb}` : "Select property";
               })()}
             </Text>
-          </Pressable>
+          </PickerField>
           <ThemedFormField label="Work order number" placeholder="e.g. WO-4821" value={raWorkOrderNumber} onChangeText={setRaWorkOrderNumber} />
           <ThemedFormField
             label="NTE limit ($)"
@@ -2239,7 +2235,6 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     tabButtonActive: { backgroundColor: tokens.accent },
     tabButtonText: { textAlign: "center" as const, color: tokens.textMuted, fontWeight: "700" as const, fontSize: font.body - 1, ...mono },
     tabButtonTextActive: { color: tokens.background },
-    stageChip: { alignSelf: "flex-start" as const, flexDirection: "row" as const, gap: 8, alignItems: "center" as const, minHeight: 44, marginTop: 6, paddingHorizontal: 14, borderRadius: 22, backgroundColor: tokens.accentGlow },
     shortcutRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8, marginTop: 10 },
     bigLinkRow: {
       flexGrow: 1,

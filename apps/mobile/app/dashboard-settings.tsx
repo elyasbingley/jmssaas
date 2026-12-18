@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import { Pressable, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -51,9 +52,7 @@ export default function DashboardSettingsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Dashboard</Text>
         </View>
 

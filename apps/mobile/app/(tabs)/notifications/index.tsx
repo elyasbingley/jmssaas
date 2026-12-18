@@ -37,7 +37,7 @@ export default function NotificationsScreen() {
   return <SafeAreaView style={styles.screen} edges={["top"]}>
     <StatusBar style="light"/>
     <Pressable accessibilityRole="button" onPress={()=>router.navigate("/")} style={{padding:16}}><Text style={styles.home}>‹ Home</Text></Pressable>
-    <ScrollView contentContainerStyle={{paddingHorizontal:16,paddingBottom:32}}
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:16,paddingBottom:32}}
       refreshControl={<RefreshControl refreshing={loading} tintColor={styles.home.color} colors={[styles.home.color]} onRefresh={refetch}/>}>
       {error&&<View style={{gap:4}}>
         <Text accessibilityRole="alert" style={styles.error}>{error}</Text>

@@ -18,7 +18,7 @@ import {
 } from "@jmssaas/shared";
 import { supabase } from "../lib/supabase";
 import { emptyLineItem, normalizeLineItem } from "../lib/line-items";
-import { CenteredModal } from "./CenteredModal";
+import { ThemedPickerModal } from "./theme/ThemedPickerModal";
 import { useTheme } from "../lib/theme-context";
 import { useThemedStyles, type StyleTheme } from "../lib/use-themed-styles";
 
@@ -346,46 +346,18 @@ export function AddLineItemBar({ itemCount, onAdd, onAddMany }: AddLineItemBarPr
         ) : null}
       </View>
 
-      <CenteredModal visible={bundlePickerOpen} onClose={() => setBundlePickerOpen(false)}>
-        <Text style={styles.modalTitle}>Add from bundle</Text>
-        {bundleError ? <Text style={styles.bundleError}>{bundleError}</Text> : null}
-        {bundles.map((bundle) => (
-          <Pressable
-            key={bundle.id}
-            style={styles.variationRow}
-            disabled={applyingBundleId === bundle.id}
-            onPress={() => applyBundle(bundle)}
-          >
-            <Text style={styles.variationRowText}>{applyingBundleId === bundle.id ? "Adding..." : bundle.name}</Text>
-          </Pressable>
-        ))}
-        <Pressable onPress={() => setBundlePickerOpen(false)} style={styles.modalCancel}>
-          <Text style={styles.modalCancelText}>Cancel</Text>
-        </Pressable>
-      </CenteredModal>
+      <ThemedPickerModal visible={bundlePickerOpen} title="Add from bundle"
+        items={bundles} getKey={b => b.id} getLabel={b => applyingBundleId === b.id ? "Adding..." : b.name}
+        header={bundleError ? <Text style={styles.bundleError}>{bundleError}</Text> : null}
+        busy={applyingBundleId !== null} closeOnSelect={false}
+        onSelect={applyBundle} onClose={() => setBundlePickerOpen(false)}/>
 
-      <CenteredModal visible={!!variationTarget} onClose={() => setVariationTarget(null)}>
-        <Text style={styles.modalTitle}>Select a variation</Text>
-        <Text style={styles.modalSubtitle}>{variationTarget?.description}</Text>
-        <Pressable
-          style={styles.variationRow}
-          onPress={() => variationTarget && addFromPriceBookItem(variationTarget)}
-        >
-          <Text style={styles.variationRowText}>Base pricing (no variation)</Text>
-        </Pressable>
-        {variations.map((variation) => (
-          <Pressable
-            key={variation.id}
-            style={styles.variationRow}
-            onPress={() => variationTarget && addFromPriceBookItem(variationTarget, variation)}
-          >
-            <Text style={styles.variationRowText}>{variation.name}</Text>
-          </Pressable>
-        ))}
-        <Pressable onPress={() => setVariationTarget(null)} style={styles.modalCancel}>
-          <Text style={styles.modalCancelText}>Cancel</Text>
-        </Pressable>
-      </CenteredModal>
+      <ThemedPickerModal visible={!!variationTarget} title="Select a variation"
+        header={<Text style={styles.modalSubtitle}>{variationTarget?.description}</Text>}
+        items={[null, ...variations]} getKey={v => v?.id ?? "base"}
+        getLabel={v => v?.name ?? "Base pricing (no variation)"}
+        onSelect={v => {if (variationTarget) void addFromPriceBookItem(variationTarget, v ?? undefined)}}
+        onClose={() => setVariationTarget(null)}/>
     </View>
   );
 }
@@ -423,8 +395,6 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
       ...mono,
     },
     modalSubtitle: { color: tokens.textMuted, marginBottom: 4, ...mono },
-    variationRow: { minHeight: 50, justifyContent: "center" as const, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border },
-    variationRowText: { fontSize: 15, color: tokens.textPrimary, ...mono },
     modalCancel: { padding: 14, minHeight: 48, marginTop: 8, alignSelf: "flex-end" as const },
     modalCancelText: { color: tokens.accent, fontWeight: "600" as const, ...mono },
   };

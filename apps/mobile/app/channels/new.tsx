@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -63,9 +64,7 @@ export default function NewChannelMessageScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>New Message</Text>
     </View>
   );
@@ -135,7 +134,7 @@ export default function NewChannelMessageScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           {availableChannels.length > 1 ? (
             <>
               <Text style={styles.sectionTitle}>Channel</Text>
@@ -180,11 +179,11 @@ export default function NewChannelMessageScreen() {
           {mode === "client" ? (
             <View style={styles.fieldSpacing}>
               <Text style={styles.fieldLabel}>Client</Text>
-              <Pressable style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
+              <PickerField style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
                 <Text style={selectedClient ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                   {selectedClient?.name ?? "Select a client"}
                 </Text>
-              </Pressable>
+              </PickerField>
               {selectedClient ? (
                 <Text style={styles.clientPhoneHint}>{selectedClient.phone ?? "No phone number on file"}</Text>
               ) : null}

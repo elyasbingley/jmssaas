@@ -1,3 +1,4 @@
+import { PickerField } from "./theme/TouchControls";
 import { useState } from "react";
 import { Pressable, Text } from "react-native";
 import type { LeadSource, ReferralPartner } from "@jmssaas/shared";
@@ -54,22 +55,23 @@ export function LeadSourceFields({ value, onChange }: { value: LeadSourceValue; 
   const { leadSource, referralPartner } = value;
   return (
     <>
-      <Pressable style={styles.field} onPress={() => isOnline && setSourcePicker(true)} accessibilityRole="button" accessibilityLabel="Lead source">
+      <PickerField style={styles.field} disabled={!isOnline} onPress={() => setSourcePicker(true)} accessibilityRole="button" accessibilityLabel="Lead source">
         <Text style={styles.label}>Lead source (optional)</Text>
         <Text style={leadSource ? styles.text : styles.placeholder}>
           {leadSource?.name ?? (isOnline ? "Where did this job come from?" : "Offline - add it on the job later")}
         </Text>
-      </Pressable>
+      </PickerField>
 
       {leadSource?.is_referral_source ? (
-        <Pressable style={styles.field} onPress={() => setPartnerPicker(true)} accessibilityRole="button" accessibilityLabel="Referral partner">
+        <PickerField style={styles.field} onPress={() => setPartnerPicker(true)} accessibilityRole="button" accessibilityLabel="Referral partner">
           <Text style={styles.label}>Referral partner</Text>
           <Text style={referralPartner ? styles.text : styles.placeholder}>{referralPartner ? partnerDisplayName(referralPartner) : "Who referred it?"}</Text>
-        </Pressable>
+        </PickerField>
       ) : null}
 
       <ThemedPickerModal
         visible={sourcePicker}
+        selectedKey={leadSource?.id ?? "none"}
         title="Where did this job come from?"
         items={[null, ...(leadSources ?? [])]}
         getKey={(s) => s?.id ?? "none"}
@@ -84,6 +86,7 @@ export function LeadSourceFields({ value, onChange }: { value: LeadSourceValue; 
       />
       <ThemedPickerModal
         visible={partnerPicker}
+        selectedKey={referralPartner?.id ?? "none"}
         title="Who referred this job?"
         items={[null, ...(partners ?? [])]}
         getKey={(p) => p?.id ?? "none"}

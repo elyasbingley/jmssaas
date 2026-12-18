@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -173,23 +174,21 @@ export default function ReportTemplateEditorScreen() {
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.title}>{isNew ? "New Template" : "Edit Template"}</Text>
       </View>
 
       {!isOnline ? (
         <ThemedRequiresConnectionNotice label="Report templates" />
       ) : (
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <View style={styles.fieldSpacing}>
-            <Pressable style={styles.pickerField} onPress={() => setSubcategoryPickerVisible(true)}>
+            <PickerField style={styles.pickerField} onPress={() => setSubcategoryPickerVisible(true)}>
               <Text style={styles.pickerFieldLabel}>Subcategory</Text>
               <Text style={styles.pickerFieldValue}>
                 {(subcategories ?? []).find((s) => s.id === subcategoryId)?.name ?? "Select subcategory"}
               </Text>
-            </Pressable>
+            </PickerField>
           </View>
           <View style={styles.fieldSpacing}>
             <ThemedFormField label="Title" value={title} onChangeText={setTitle} placeholder="e.g. Roof Inspection Report" />

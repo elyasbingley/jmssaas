@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import {DirectorySearch,matchesDirectory} from "../../components/DirectorySearch";
 import {useState as useDirectoryState} from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -49,12 +50,10 @@ export default function ComplianceScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Compliance</Text>
         </View>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           <Text style={styles.subtitle}>Your tickets and licences, and the company's certificates. Tap one to show it on site. Works without signal.</Text>
           {mineNeedsAttention.length ? (
             <View style={styles.banner}>

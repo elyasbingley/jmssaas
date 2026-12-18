@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -17,14 +18,12 @@ export default function UISettingsScreen() {
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Text style={styles.backLink}>‹ BACK</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.headerTitle}>UI Settings</Text>
         <View style={{ width: 60 }} />
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
         <Panel title="Appearance"><SegmentButton label="JMS Beta" selected={modern} onPress={()=>setModern(true)}/><SegmentButton label="Custom colours and font" selected={!modern} onPress={()=>setModern(false)}/></Panel>
         <Panel title="Accent Colour" status={modern?"Mint":ACCENT_OPTIONS.find((a) => a.id === prefs.accent)?.label}>
           <View style={styles.swatchRow}>

@@ -384,7 +384,7 @@ export function MeasureRoofTool({ jobCardId }: { jobCardId: string }) {
         <Text style={styles.hint}>Points: {facets.find((f) => f.id === activeFacetId)?.coordinates.length ?? 0} · Tap the map to add at least 3 points, then choose Finish Facet.</Text>
       ) : null}
 
-      <ScrollView style={styles.drawer} contentContainerStyle={styles.drawerContent}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.drawer} contentContainerStyle={styles.drawerContent}>
         {facets.map((facet, index) => {
           const areas = facetAreas.get(facet.id) ?? { flat: 0, true: 0 };
           const isActive = facet.id === activeFacetId;

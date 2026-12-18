@@ -336,7 +336,7 @@ export function LinearMeasurerTool({ jobCardId }: { jobCardId: string }) {
         <Text style={styles.hint}>Points: {segments.find((s) => s.id === activeSegmentId)?.coordinates.length ?? 0} · Tap the map to add at least 2 points, then choose Finish run.</Text>
       ) : null}
 
-      <ScrollView style={styles.drawer} contentContainerStyle={styles.drawerContent}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.drawer} contentContainerStyle={styles.drawerContent}>
         {segments.map((segment, index) => {
           const isActive = segment.id === activeSegmentId;
           return (

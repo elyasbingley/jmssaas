@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -432,7 +433,7 @@ function EmailConversationDetail({ email }: { email: string }) {
   const [attachTarget, setAttachTarget] = useState<AttachTarget | null>(null);
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 24 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 24 }}>
       <Text style={styles.title}>✉️ {latest?.from_name || email}</Text>
       <Text style={styles.meta}>Email · {email}</Text>
 
@@ -483,9 +484,7 @@ export default function ChannelConversationScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>Conversation</Text>
     </View>
   );

@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -113,9 +114,7 @@ export default function SubcontractorsScreen() {
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.title}>Subcontractors</Text>
       </View>
 
@@ -255,9 +254,9 @@ function DirectoryTab({
   };
 
   return (
-    <ScrollView style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
       <ThemedFormField label="Search" value={search} onChangeText={setSearch} placeholder="Search company or contact" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:6,paddingVertical:8}}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:6,paddingVertical:8}}>
         {(Object.keys(TRADE_LABELS) as SubcontractorTrade[]).map(trade=>
           <Pressable key={trade} accessibilityRole="button" accessibilityState={{selected:tradeFilter===trade}}
             style={[styles.tradeChip,tradeFilter===trade&&styles.tradeChipActive]} onPress={()=>setTradeFilter(trade===tradeFilter?null:trade)}>
@@ -385,7 +384,7 @@ function ComplianceTab({ subcontractors, docs }: { subcontractors: Subcontractor
   const visibleSubs = holdOnly ? subcontractors.filter((s) => s.status === "compliance_hold") : subcontractors;
 
   return (
-    <ScrollView style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
       <Pressable style={[styles.holdFilterChip, holdOnly && styles.holdFilterChipActive]} onPress={() => setHoldOnly((v) => !v)}>
         <Text style={[styles.holdFilterChipText, holdOnly && styles.holdFilterChipTextActive]}>Compliance Hold only · {subcontractors.filter(s=>s.status==="compliance_hold").length}</Text>
       </Pressable>

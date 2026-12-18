@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -307,9 +308,7 @@ export default function PurchaseOrderDetailScreen() {
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.title} numberOfLines={1}>{po?.po_number ?? "Purchase Order"}</Text>
       </View>
 
@@ -320,7 +319,7 @@ export default function PurchaseOrderDetailScreen() {
           <Text style={styles.empty}>Loading...</Text>
         </View>
       ) : (
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <Pressable onPress={() => router.push(`/subcontractors/${po.subcontractor_id}`)}>
             <Text style={styles.backLink}>&larr; Back to {subcontractor?.company_name ?? "subcontractor"}</Text>
           </Pressable>
@@ -369,12 +368,12 @@ export default function PurchaseOrderDetailScreen() {
           {sendError ? <Text style={styles.error}>{sendError}</Text> : null}
           {sendResult ? <Text style={styles.saved}>{sendResult}</Text> : null}
 
-          <Pressable style={[styles.pickerField, styles.fieldSpacing]} onPress={() => !isLocked && setContactPickerVisible(true)}>
+          <PickerField style={[styles.pickerField, styles.fieldSpacing]} onPress={() => !isLocked && setContactPickerVisible(true)}>
             <Text style={styles.pickerFieldLabel}>Contact</Text>
             <Text style={styles.pickerFieldValue}>
               {recipientContact ? `${recipientContact.first_name} ${recipientContact.last_name ?? ""} - ${recipientContact.email}` : "Use primary contact"}
             </Text>
-          </Pressable>
+          </PickerField>
 
           <Text style={styles.sectionHeading}>{po.is_quote_request ? "Scope of work" : "Line items"}</Text>
           <PoLineItemEditor items={lineItems} onChange={setLineItems} readOnly={isLocked} />

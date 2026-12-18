@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import {DirectorySearch,matchesDirectory} from "../components/DirectorySearch";
 import {useState as useDirectoryState} from "react";
 import { useState } from "react";
@@ -140,9 +141,7 @@ export default function TeamScreen() {
   const results=(teamMembers??[]).filter(m=>matchesDirectory(term,m.full_name,m.email,m.job_title,ROLE_LABELS[m.role]));
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.title}>Team / Staff</Text>
     </View>
   );
@@ -176,7 +175,7 @@ export default function TeamScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <DirectorySearch label="Search staff, roles or email" value={term} set={setTerm} count={results.length}/>
 
           {results.map((member) => (

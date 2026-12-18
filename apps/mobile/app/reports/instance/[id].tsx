@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -354,9 +355,7 @@ export default function ReportInstanceScreen() {
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.title} numberOfLines={1}>{template?.title ?? "Report"}</Text>
       </View>
 
@@ -367,7 +366,7 @@ export default function ReportInstanceScreen() {
           <ActivityIndicator color={tokens.accent} />
         </View>
       ) : (
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <View style={styles.headerRow}>
             <View style={styles.flex1}>
               <Text style={styles.heading}>{template.title}</Text>
@@ -383,7 +382,7 @@ export default function ReportInstanceScreen() {
           {!instance.job_card_id ? (
             <View style={styles.unlinkedBanner}>
               <Text style={styles.unlinkedTitle}>Unlinked standalone report</Text>
-              <Pressable
+              <PickerField
                 style={styles.pickerField}
                 onPress={() => setJobPickerVisible(true)}
               >
@@ -391,12 +390,12 @@ export default function ReportInstanceScreen() {
                 <Text style={styles.pickerFieldValue}>
                   {jobCardId ? `${jobById.get(jobCardId)?.number ?? "Pending"} - ${jobById.get(jobCardId)?.title ?? ""}` : "Select job"}
                 </Text>
-              </Pressable>
+              </PickerField>
               {!jobCardId ? (
-                <Pressable style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
+                <PickerField style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
                   <Text style={styles.pickerFieldLabel}>Client (optional)</Text>
                   <Text style={styles.pickerFieldValue}>{clientById.get(clientId)?.name ?? "Select client"}</Text>
-                </Pressable>
+                </PickerField>
               ) : null}
               {isDraft && (jobCardId !== (instance.job_card_id ?? "") || clientId !== (instance.client_id ?? "")) ? (
                 <Pressable onPress={saveLink}>
@@ -564,9 +563,9 @@ export default function ReportInstanceScreen() {
                     placeholderTextColor={styles.placeholder.color}
                     style={styles.textInput}
                   />
-                  <Pressable style={[styles.pickerField, { marginTop: 8 }]} onPress={() => setSignerRolePickerVisible(true)}>
+                  <PickerField style={[styles.pickerField, { marginTop: 8 }]} onPress={() => setSignerRolePickerVisible(true)}>
                     <Text style={styles.pickerFieldValue}>{SIGNER_ROLE_LABELS[signerRole]}</Text>
-                  </Pressable>
+                  </PickerField>
                   <View style={{ marginTop: 8 }}>
                     <SignaturePad value={signerSvg} onChange={setSignerSvg} />
                   </View>
@@ -835,14 +834,14 @@ function RiskMatrixField({
               style={[styles.textInput, styles.multiline, { marginBottom: 8 }]}
             />
             <View style={styles.hazardGrid}>
-              <Pressable style={[styles.pickerField, styles.flex1]} onPress={() => !disabled && setLikelihoodPickerFor(row.id)}>
+              <PickerField style={[styles.pickerField, styles.flex1]} onPress={() => !disabled && setLikelihoodPickerFor(row.id)}>
                 <Text style={styles.pickerFieldLabel}>Likelihood</Text>
                 <Text style={styles.pickerFieldValue}>{RISK_LIKELIHOOD_LABELS[row.likelihood]}</Text>
-              </Pressable>
-              <Pressable style={[styles.pickerField, styles.flex1]} onPress={() => !disabled && setConsequencePickerFor(row.id)}>
+              </PickerField>
+              <PickerField style={[styles.pickerField, styles.flex1]} onPress={() => !disabled && setConsequencePickerFor(row.id)}>
                 <Text style={styles.pickerFieldLabel}>Consequence</Text>
                 <Text style={styles.pickerFieldValue}>{RISK_CONSEQUENCE_LABELS[row.consequence]}</Text>
-              </Pressable>
+              </PickerField>
             </View>
             <View style={[styles.ratingBadge, { borderColor: ratingColor }]}>
               <Text style={[styles.ratingBadgeText, { color: ratingColor }]}>{RISK_RATING_LABELS[row.rating]} risk</Text>

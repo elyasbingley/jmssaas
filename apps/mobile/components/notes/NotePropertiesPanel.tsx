@@ -1,3 +1,4 @@
+import { PickerField } from "../theme/TouchControls";
 import { useState } from "react";
 import { Alert, Pressable, Switch, Text, View } from "react-native";
 import type { NotePropertyValueType } from "@jmssaas/shared";
@@ -138,10 +139,10 @@ export function NotePropertiesPanel({ noteId }: { noteId: string }) {
       <ThemedModal visible={editorVisible} onClose={() => setEditorVisible(false)}>
         <Text style={styles.modalTitle}>{editor.id ? "Edit Property" : "New Property"}</Text>
         <ThemedFormField label="Name" value={editor.key} onChangeText={(key) => setEditor((e) => ({ ...e, key }))} placeholder="e.g. Status" />
-        <Pressable accessibilityRole="button" style={styles.typeField} onPress={() => setTypePickerVisible(true)}>
+        <PickerField accessibilityRole="button" style={styles.typeField} onPress={() => setTypePickerVisible(true)}>
           <Text style={styles.typeLabel}>Type</Text>
           <Text style={styles.typeValue}>{editor.valueType}</Text>
-        </Pressable>
+        </PickerField>
 
         {editor.valueType === "text" ? (
           <ThemedFormField label="Value" value={editor.text} onChangeText={(text) => setEditor((e) => ({ ...e, text }))} placeholder="Value" />

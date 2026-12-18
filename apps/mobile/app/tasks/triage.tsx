@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -54,9 +55,7 @@ export default function TriageScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.backRow}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back to Matrix</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} label="Back to Matrix" />
         </View>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Quick Triage</Text>

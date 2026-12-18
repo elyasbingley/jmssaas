@@ -52,7 +52,7 @@ export function QuickActions({close}:{close?:()=>void}){
  return <Modal transparent animationType="slide" onRequestClose={close}>
   <View style={{flex:1,backgroundColor:"#0009",justifyContent:"flex-end"}}>
     <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Dismiss quick actions"/>
-    <ScrollView style={{flexGrow:0,maxHeight:"85%",backgroundColor:tokens.background,borderTopLeftRadius:26,borderTopRightRadius:26}} contentContainerStyle={{padding:22,gap:10,paddingBottom:Math.max(insets.bottom+16,32)}}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={{flexGrow:0,maxHeight:"85%",backgroundColor:tokens.background,borderTopLeftRadius:26,borderTopRightRadius:26}} contentContainerStyle={{padding:22,gap:10,paddingBottom:Math.max(insets.bottom+16,32)}}>
       <View style={{flexDirection:"row",alignItems:"center",gap:8}}>
         <Text accessibilityRole="header" style={{flex:1,color:tokens.textPrimary,fontSize:font.title,fontFamily:fontFamily.mobileFontFamily,fontWeight:"700"}}>Quick actions</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Edit shortcuts in settings" style={{padding:12}} onPress={()=>{close();router.push("/settings")}}>

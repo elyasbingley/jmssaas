@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import {DirectorySearch,matchesDirectory} from "../../components/DirectorySearch";
 import {useState as useDirectoryState} from "react";
 import { useState } from "react";
@@ -247,16 +248,14 @@ export default function RealEstateDirectoryScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Real Estate & Strata</Text>
         </View>
 
         {!isOnline ? (
           <ThemedRequiresConnectionNotice label="Real Estate & Strata" />
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <DirectorySearch label="Agency, manager, address or suburb" value={term} set={setTerm} count={results.length}/>
             <View style={styles.actionsRow}>
               <Pressable style={styles.actionButton} onPress={openNewAgency}>
@@ -332,9 +331,9 @@ export default function RealEstateDirectoryScreen() {
         <Text style={styles.modalTitle}>New Agency</Text>
         <ThemedFormField label="Name" placeholder="e.g. McGrath Estate Agents" value={agencyName} onChangeText={setAgencyName} />
         <Text style={styles.fieldLabel}>Type</Text>
-        <Pressable style={styles.pickerField} onPress={() => setAgencyTypePickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setAgencyTypePickerVisible(true)}>
           <Text style={styles.pickerFieldText}>{AGENCY_TYPE_OPTIONS.find((o) => o.value === agencyType)?.label}</Text>
-        </Pressable>
+        </PickerField>
         <View style={styles.switchRow}>
           <Text style={styles.switchLabel}>Require a work order number on every invoice</Text>
           <Pressable
@@ -365,11 +364,11 @@ export default function RealEstateDirectoryScreen() {
       <ThemedModal visible={pmModalVisible} onClose={() => setPmModalVisible(false)}>
         <Text style={styles.modalTitle}>New Property Manager</Text>
         <Text style={styles.fieldLabel}>Agency</Text>
-        <Pressable style={styles.pickerField} onPress={() => setPmAgencyPickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setPmAgencyPickerVisible(true)}>
           <Text style={pmAgencyId ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
             {(agencies ?? []).find((a) => a.id === pmAgencyId)?.name ?? "Select agency"}
           </Text>
-        </Pressable>
+        </PickerField>
         <ThemedFormField label="First name" value={pmFirstName} onChangeText={setPmFirstName} />
         <ThemedFormField label="Last name" value={pmLastName} onChangeText={setPmLastName} />
         <ThemedFormField label="Email" value={pmEmail} onChangeText={setPmEmail} keyboardType="email-address" autoCapitalize="none" />
@@ -395,23 +394,23 @@ export default function RealEstateDirectoryScreen() {
       <ThemedModal visible={propertyModalVisible} onClose={() => setPropertyModalVisible(false)}>
         <Text style={styles.modalTitle}>New Managed Property</Text>
         <Text style={styles.fieldLabel}>Agency</Text>
-        <Pressable
+        <PickerField
           style={styles.pickerField}
           onPress={() => setPropAgencyPickerVisible(true)}
         >
           <Text style={propAgencyId ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
             {(agencies ?? []).find((a) => a.id === propAgencyId)?.name ?? "Select agency"}
           </Text>
-        </Pressable>
+        </PickerField>
         <Text style={styles.fieldLabel}>Property manager</Text>
-        <Pressable style={styles.pickerField} onPress={() => propAgencyId && setPropPmPickerVisible(true)} disabled={!propAgencyId}>
+        <PickerField style={styles.pickerField} onPress={() => propAgencyId && setPropPmPickerVisible(true)} disabled={!propAgencyId}>
           <Text style={propPmId ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
             {(() => {
               const pm = (propertyManagers ?? []).find((p) => p.id === propPmId);
               return pm ? `${pm.first_name} ${pm.last_name}` : propAgencyId ? "Select property manager" : "Pick an agency first";
             })()}
           </Text>
-        </Pressable>
+        </PickerField>
         <ThemedFormField label="Address line 1" value={propAddress} onChangeText={setPropAddress} />
         <ThemedFormField label="Suburb" value={propSuburb} onChangeText={setPropSuburb} />
         <View style={styles.addressRow}>
@@ -423,9 +422,9 @@ export default function RealEstateDirectoryScreen() {
           </View>
         </View>
         <Text style={styles.fieldLabel}>Property type</Text>
-        <Pressable style={styles.pickerField} onPress={() => setPropTypePickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setPropTypePickerVisible(true)}>
           <Text style={styles.pickerFieldText}>{PROPERTY_TYPE_OPTIONS.find((o) => o.value === propType)?.label}</Text>
-        </Pressable>
+        </PickerField>
         {propError ? <Text style={styles.error}>{propError}</Text> : null}
         <View style={styles.modalActions}>
           <Pressable onPress={() => setPropertyModalVisible(false)}>

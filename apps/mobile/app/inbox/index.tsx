@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useMemo, useState } from "react";
 import { FlatList, TextInput, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -58,9 +59,7 @@ export default function InboxScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Inbox</Text>
         </View>
 
@@ -85,7 +84,7 @@ export default function InboxScreen() {
               ))}
             </View>
 
-            <FlatList
+            <FlatList keyboardShouldPersistTaps="handled"
               data={filtered}
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => (

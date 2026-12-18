@@ -1,3 +1,4 @@
+import { BackButton } from "../../../components/theme/TouchControls";
 import { SalesRegister } from "../../../components/SalesRegister";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -42,9 +43,7 @@ export default function InvoicesScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Invoices</Text>
           {profile?.role === "admin" ? (
             <Pressable accessibilityRole="button" accessibilityLabel="New invoice" style={styles.addButton} onPress={() => router.push("/sales/invoices/new")} hitSlop={8}>

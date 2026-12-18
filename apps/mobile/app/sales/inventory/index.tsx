@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../../components/theme/TouchControls";
 import { TextInput as SearchInput } from "react-native";
 import { useEffect, useState } from "react";
 import { Alert, FlatList, Image, ImageBackground, Pressable, ScrollView, Text, View } from "react-native";
@@ -373,9 +374,7 @@ export default function InventoryScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.headerRow}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Inventory</Text>
           {activeTab === "stock" && locations.length > 0 ? (
             <View style={styles.headerLocationRow}>
@@ -435,7 +434,7 @@ export default function InventoryScreen() {
                 style={styles.searchBox} value={search} onChangeText={setSearch} autoCorrect={false} clearButtonMode="while-editing"/>
               <Text style={styles.hint}>{visibleItems.length} stock items{term ? " matching “" + search.trim() + "”" : ""}</Text>
               <View style={styles.categoryRow}>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={styles.categoryScroll}>
+                  <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={styles.categoryScroll}>
                     <Pressable
                       style={[styles.chip, selectedCategoryId === null && styles.chipActive]}
                       onPress={() => setSelectedCategoryId(null)}
@@ -470,7 +469,7 @@ export default function InventoryScreen() {
                 ) : null}
 
                 {subcategoriesForSelectedCategory.length > 0 ? (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.subcategoryScroll} contentContainerStyle={styles.chipRow}>
+                  <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.subcategoryScroll} contentContainerStyle={styles.chipRow}>
                     <Pressable
                       style={[styles.subChip, selectedSubcategoryId === null && styles.chipActive]}
                       onPress={() => setSelectedSubcategoryId(null)}
@@ -493,7 +492,7 @@ export default function InventoryScreen() {
                   </ScrollView>
                 ) : null}
 
-                <FlatList
+                <FlatList keyboardShouldPersistTaps="handled"
                   data={visibleItems}
                   keyExtractor={(item) => item.id}
                   numColumns={2}
@@ -568,7 +567,7 @@ export default function InventoryScreen() {
         ) : (
           <>
             {suppliers.length > 0 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+              <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
                 <Pressable
                   style={[styles.chip, lowStockSupplierId === null && styles.chipActive]}
                   onPress={() => setLowStockSupplierId(null)}
@@ -591,7 +590,7 @@ export default function InventoryScreen() {
               </ScrollView>
             ) : null}
 
-            <FlatList
+            <FlatList keyboardShouldPersistTaps="handled"
               data={lowStockItems}
               keyExtractor={(item) => item.inventory_level_id}
               contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
@@ -706,32 +705,32 @@ export default function InventoryScreen() {
           </View>
 
           <View style={styles.fieldSpacing}>
-            <Pressable style={styles.pickerField} onPress={() => setItemCategoryPickerVisible(true)}>
+            <PickerField style={styles.pickerField} onPress={() => setItemCategoryPickerVisible(true)}>
               <Text style={styles.pickerFieldLabel}>Category</Text>
               <Text style={newItemCategory ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                 {newItemCategory?.name ?? "Select a category"}
               </Text>
-            </Pressable>
+            </PickerField>
           </View>
 
           {newItemSubcategoryOptions.length > 0 ? (
             <View style={styles.fieldSpacing}>
-              <Pressable style={styles.pickerField} onPress={() => setItemSubcategoryPickerVisible(true)}>
+              <PickerField style={styles.pickerField} onPress={() => setItemSubcategoryPickerVisible(true)}>
                 <Text style={styles.pickerFieldLabel}>Subcategory (optional)</Text>
                 <Text style={newItemSubcategory ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                   {newItemSubcategory?.name ?? "None"}
                 </Text>
-              </Pressable>
+              </PickerField>
             </View>
           ) : null}
 
           <View style={styles.fieldSpacing}>
-            <Pressable style={styles.pickerField} onPress={() => setItemSupplierPickerVisible(true)}>
+            <PickerField style={styles.pickerField} onPress={() => setItemSupplierPickerVisible(true)}>
               <Text style={styles.pickerFieldLabel}>Supplier (optional)</Text>
               <Text style={newItemSupplier ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                 {newItemSupplier?.name ?? "None"}
               </Text>
-            </Pressable>
+            </PickerField>
           </View>
 
           <View style={styles.targetFieldRow}>

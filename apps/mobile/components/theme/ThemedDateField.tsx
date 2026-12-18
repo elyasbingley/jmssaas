@@ -1,3 +1,4 @@
+import { PickerField } from "./TouchControls";
 import { useState } from "react";
 import { Modal, Platform, Pressable, Text, View } from "react-native";
 import DateTimePicker, { type DateTimePickerChangeEvent } from "@react-native-community/datetimepicker";
@@ -62,9 +63,9 @@ export function ThemedDateField({ label, value, onChange, mode = "date", placeho
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
-      <Pressable accessibilityRole="button" style={styles.field} onPress={open}>
+      <PickerField accessibilityRole="button" style={styles.field} onPress={open}>
         <Text style={value ? styles.valueText : styles.placeholderText}>{displayText}</Text>
-      </Pressable>
+      </PickerField>
 
       {visible && Platform.OS === "android" ? (
         <DateTimePicker

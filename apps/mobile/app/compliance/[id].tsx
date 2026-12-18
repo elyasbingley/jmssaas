@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -48,9 +49,7 @@ export default function ComplianceDocumentScreen() {
     return (
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
         </View>
         <Text style={[styles.muted, { padding: 16 }]}>This document isn't on this phone.</Text>
       </SafeAreaView>
@@ -109,13 +108,11 @@ export default function ComplianceDocumentScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>{doc.title}</Text>
           <Text style={[styles.status, { color: colour }]}>{complianceStatusText(doc.expiry_date, today)}</Text>
         </View>
-        <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 48 }}>
           <Panel title="Certificate">
             <ThemedPhotoAttachments photos={files} uploading={uploading} onUpload={upload} readOnly={!canEdit} />
             {!files.length && !canEdit ? <Text style={styles.muted}>No copy on file yet.</Text> : null}

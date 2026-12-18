@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import {TRIGGER_GROUPS,TRIGGER_LABELS} from "../lib/triggerCatalog";
 import { useEffect, useState } from "react";
 import { ScrollView, Switch, Text, TextInput, View, Pressable } from "react-native";
@@ -271,9 +272,7 @@ export default function AutomationSettingsScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.title}>Automation & Messaging</Text>
     </View>
   );
@@ -295,7 +294,7 @@ export default function AutomationSettingsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <Text style={styles.subtitle}>
             {rules.filter(r=>r.is_enabled).length} of {rules.length} rules enabled
           </Text>
@@ -446,7 +445,7 @@ export default function AutomationSettingsScreen() {
         ) : null}
 
         <Text style={styles.fieldLabel}>Insert tag</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tokenScroll}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={styles.tokenScroll}>
           {ALL_PLACEHOLDER_TOKENS.map((token) => (
             <Pressable key={token} style={styles.tokenChip} onPress={() => insertToken(token)}>
               <Text style={styles.tokenChipText}>{`{${token}}`}</Text>

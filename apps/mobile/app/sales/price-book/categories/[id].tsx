@@ -1,3 +1,4 @@
+import { BackButton } from "../../../../components/theme/TouchControls";
 import { TextInput as SearchInput } from "react-native";
 import { useState } from "react";
 import { ImageBackground, Pressable, ScrollView, Text, View } from "react-native";
@@ -102,9 +103,7 @@ export default function PriceBookCategoryScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title} numberOfLines={1}>
             {category?.name ?? ""}
           </Text>
@@ -123,7 +122,7 @@ export default function PriceBookCategoryScreen() {
         {!isOnline ? (
           <ThemedRequiresConnectionNotice label="Price book" />
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 12, paddingBottom: 40 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 12, paddingBottom: 40 }}>
             <SearchInput accessibilityLabel="Search items" placeholder="Search items" placeholderTextColor={styles.hint.color}
                 style={styles.searchBox} value={search} onChangeText={setSearch} autoCorrect={false} clearButtonMode="while-editing"/>
               <Text style={styles.hint}>{matches.length} items{term ? " matching “" + search.trim() + "”" : ""}</Text>

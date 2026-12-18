@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import {DirectorySearch,matchesDirectory} from "../../components/DirectorySearch";
 import {useState as useDirectoryState} from "react";
 import { ScrollView, Pressable, Text, View } from "react-native";
@@ -52,9 +53,7 @@ export default function KnowledgeScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Knowledge Base</Text>
         </View>
 

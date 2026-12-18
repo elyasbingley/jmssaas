@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -102,9 +103,7 @@ export default function SubcontractorDetailScreen() {
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.title} numberOfLines={1}>{sub?.company_name ?? "Subcontractor"}</Text>
       </View>
 
@@ -115,7 +114,7 @@ export default function SubcontractorDetailScreen() {
           <Text style={styles.empty}>Loading...</Text>
         </View>
       ) : (
-        <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
           <View style={styles.section}>
             {sub.abn ? <Text style={styles.subheading}>ABN {sub.abn}</Text> : null}
             {sub.trades.length > 0 ? (
@@ -128,9 +127,9 @@ export default function SubcontractorDetailScreen() {
               </View>
             ) : null}
             <View style={styles.headerRow}>
-              <Pressable style={styles.tierPickerField} onPress={() => isAdmin && setTierPickerVisible(true)}>
+              <PickerField style={styles.tierPickerField} onPress={() => isAdmin && setTierPickerVisible(true)}>
                 <Text style={styles.tierPickerFieldText}>{TIER_LABELS[sub.preference_tier]}</Text>
-              </Pressable>
+              </PickerField>
               {badge ? (
                 <View style={[styles.statusBadge, { backgroundColor: badge.bg, borderColor: badge.border }]}>
                   <Text style={[styles.statusBadgeText, { color: badge.text }]}>{badge.label}</Text>
@@ -489,10 +488,10 @@ function ComplianceRecordsTab({
       {isAdmin ? (
         <View style={styles.uploadCard}>
           <Text style={styles.uploadCardTitle}>Upload compliance document</Text>
-          <Pressable style={styles.pickerField} onPress={() => setDocTypePickerVisible(true)}>
+          <PickerField style={styles.pickerField} onPress={() => setDocTypePickerVisible(true)}>
             <Text style={styles.pickerFieldLabel}>Document type</Text>
             <Text style={styles.pickerFieldValue}>{DOC_TYPE_OPTIONS.find((o) => o.value === docType)?.label}</Text>
-          </Pressable>
+          </PickerField>
           <ThemedFormField label="Doc / policy number (optional)" value={docNumber} onChangeText={setDocNumber} />
           <ThemedFormField label="Expiry date (YYYY-MM-DD)" value={expiryDate} onChangeText={setExpiryDate} placeholder="2026-12-31" />
           <Pressable style={styles.secondaryButton} onPress={pickFile}>

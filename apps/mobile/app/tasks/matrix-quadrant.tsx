@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -71,15 +72,13 @@ export default function MatrixQuadrantScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.backRow}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back to Matrix</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} label="Back to Matrix" />
         </View>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{quadrant ? quadrantLabel(quadrant) : ""}</Text>
         </View>
 
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           style={styles.list}
           data={list}
           keyExtractor={(item) => item.id}

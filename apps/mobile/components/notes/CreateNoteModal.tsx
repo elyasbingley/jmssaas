@@ -1,3 +1,4 @@
+import { PickerField } from "../theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { buildDailyNoteTemplateTokens, renderNoteTemplate, type NoteNotebook, type NoteTemplate } from "@jmssaas/shared";
@@ -87,15 +88,15 @@ export function CreateNoteModal({ visible, onClose, onCreated, defaultNotebookId
         <Text style={styles.title}>New Note</Text>
         <ThemedFormField label="Title" value={title} onChangeText={setTitle} placeholder="Untitled" autoFocus />
 
-        <Pressable accessibilityRole="button" style={styles.pickerField} onPress={() => setNotebookPickerVisible(true)}>
+        <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setNotebookPickerVisible(true)}>
           <Text style={styles.pickerLabel}>Notebook</Text>
           <Text style={styles.pickerValue}>{selectedNotebook.name}</Text>
-        </Pressable>
+        </PickerField>
 
-        <Pressable accessibilityRole="button" style={styles.pickerField} onPress={() => setTemplatePickerVisible(true)}>
+        <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setTemplatePickerVisible(true)}>
           <Text style={styles.pickerLabel}>Template</Text>
           <Text style={styles.pickerValue}>{template.name}</Text>
-        </Pressable>
+        </PickerField>
 
         <View style={styles.actions}>
           <ThemedButton label="Cancel" variant="secondary" onPress={onClose} />

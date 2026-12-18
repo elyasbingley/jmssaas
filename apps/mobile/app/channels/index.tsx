@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -126,9 +127,7 @@ export default function ChannelsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <View style={styles.headerRow}>
             <Text style={styles.title}>Channels</Text>
             <View style={styles.headerButtons}>
@@ -167,7 +166,7 @@ export default function ChannelsScreen() {
               onChangeText={setSearch}
             />
 
-            <FlatList
+            <FlatList keyboardShouldPersistTaps="handled"
               style={{ flex: 1 }}
               data={rows}
               keyExtractor={(item) => item.id}

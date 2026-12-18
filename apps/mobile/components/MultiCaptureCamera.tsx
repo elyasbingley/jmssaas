@@ -129,7 +129,7 @@ export function MultiCaptureCamera({ visible, onClose, onDone }: MultiCaptureCam
             </Pressable>
           </View>
           {photos.length > 0 ? (
-            <FlatList
+            <FlatList keyboardShouldPersistTaps="handled"
               horizontal
               data={photos}
               keyExtractor={(_, i) => String(i)}
