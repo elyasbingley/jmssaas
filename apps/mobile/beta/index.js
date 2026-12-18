@@ -267,7 +267,7 @@ function App() {
   return <SafeAreaView style={s.page}>
     <StatusBar barStyle="light-content"/>
     <View style={s.header}>
-      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / PRACTICE</Text></Text><Text style={s.meta}>BETA 1.17.0</Text>{tab==='Home'&&<Bell count={alerts.filter(a=>!local['seen'+role]?.includes(a.id)).length} open={()=>show('Notifications')}/>}</View>
+      <View style={s.between}><Text style={s.logo}>JMS <Text style={{color:mint}}> / PRACTICE</Text></Text><Text style={s.meta}>BETA 1.18.0</Text>{tab==='Home'&&<Bell count={alerts.filter(a=>!local['seen'+role]?.includes(a.id)).length} open={()=>show('Notifications')}/>}</View>
       {detail&&<View style={s.between}>
         <Pressable accessibilityRole="button" accessibilityLabel={origin==="Calendar"?"Back to calendar":"Back to jobs"} disabled={busy} onPress={()=>go("back")} style={{minHeight:48,justifyContent:"center"}}><Text style={s.phone}>‹  Back to {origin==="Calendar"?"calendar":"jobs"}</Text></Pressable>
         <Text style={s.meta}>{id}</Text>
@@ -304,6 +304,7 @@ function App() {
               <Row label="Forms & Certificates" value={String((local.site17?.reports||[]).filter(r=>r.job===id).length)} press={()=>show("Forms & Certificates",id)}/>
               <Row label="Subcontractors" value={String((local.site17?.orders||[]).filter(r=>r.job===id).length)+" orders"} press={()=>show("Subcontractors",id)}/>
             </>}
+            <Row label="Channels" value="Messages" press={()=>show("Channels",id)}/>
             <Row label="Job details" value={job.worker} press={()=>show("Job details",id)}/>
             {!!local["job:"+id]?.category&&<Text style={s.body}>{local["job:"+id].category}</Text>}
             {local["job:"+id]?.agencyJob&&<Text style={s.phone}>{local["job:"+id].agency} · {local["job:"+id].order} · {local["job:"+id].keys||"Not collected"}</Text>}

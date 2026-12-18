@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, TextInput, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -41,6 +41,7 @@ export default function InboxScreen() {
   const isOnline = useIsOnline();
   const [tab, setTab] = useState<Tab>("queue");
   const styles = useThemedStyles(createStyles);
+  const [filterText,setFilterText] = useState("");
 
   const { data: messages, loading, refetch } = useSupabaseFetch<(InboxMessage & { inbox_attachments: InboxAttachment[] })[]>(async () => {
     if (!isOnline) return [];
@@ -48,7 +49,8 @@ export default function InboxScreen() {
   }, [isOnline]);
   useRefetchOnFocus(refetch);
 
-  const filtered = useMemo(() => (messages ?? []).filter((m) => TAB_STATUSES[tab].includes(m.status)), [messages, tab]);
+  const filtered = useMemo(() => (messages ?? []).filter((m) => TAB_STATUSES[tab].includes(m.status) &&
+    [m.subject,m.from_name,m.from_email].join(" ").toLowerCase().includes(filterText.trim().toLowerCase())), [messages, tab, filterText]);
   const queueCount = useMemo(() => (messages ?? []).filter((m) => TAB_STATUSES.queue.includes(m.status)).length, [messages]);
 
   return (
@@ -71,6 +73,8 @@ export default function InboxScreen() {
               instructions.
             </Text>
 
+            <TextInput accessibilityLabel="Search sender or subject" placeholder="Search sender or subject" autoCorrect={false} placeholderTextColor={styles.findText.color}
+              style={styles.findBox} value={filterText} onChangeText={setFilterText}/>
             <View style={styles.tabBar}>
               {(["queue", "attached", "dismissed"] as Tab[]).map((t) => (
                 <Pressable key={t} style={[styles.tab, tab === t && styles.tabActive]} onPress={() => setTab(t)}>
@@ -116,17 +120,20 @@ export default function InboxScreen() {
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
+    findText: {color: tokens.textMuted},
+    findBox: {backgroundColor: tokens.surface, color: tokens.textPrimary, borderWidth: 1, borderColor: tokens.border, minHeight: 48, paddingHorizontal: 14, borderRadius: 15, marginBottom: 12, marginHorizontal: 16, fontSize: font.body},
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 3, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0, ...mono },
     subtitle: { color: tokens.textMuted, padding: 16, paddingBottom: 8, fontSize: font.label, ...mono },
-    tabBar: { flexDirection: "row" as const, gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
-    tab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
+    tabBar: { flexWrap: "wrap" as const, flexDirection: "row" as const, gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
+    tab: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
     tabActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     tabText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     tabTextActive: { color: tokens.accent },
     row: {
+      backgroundColor: tokens.surface, marginHorizontal: 14, marginBottom: 9, borderRadius: 17, borderColor: tokens.border, borderWidth: 1,
       flexDirection: "row" as const,
       alignItems: "center" as const,
       gap: 8,
@@ -138,7 +145,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     rowTitle: { fontSize: font.body - 1, fontWeight: "600" as const, color: tokens.textPrimary, ...mono },
     rowSubtitle: { fontSize: font.label, color: tokens.textMuted, marginTop: 2, ...mono },
     attachmentBadge: { fontSize: font.label, color: tokens.textMuted, flexShrink: 0, ...mono },
-    statusBadge: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3, flexShrink: 0 },
+    statusBadge: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3, flexShrink: 0 },
     statusBadgeText: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, ...mono },
     emptyContainer: { flex: 1, justifyContent: "center" as const, padding: 24 },

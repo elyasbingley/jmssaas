@@ -1,3 +1,4 @@
+import {TRIGGER_GROUPS,TRIGGER_LABELS} from "../lib/triggerCatalog";
 import { useEffect, useState } from "react";
 import { ScrollView, Switch, Text, TextInput, View, Pressable } from "react-native";
 import { useRouter } from "expo-router";
@@ -43,57 +44,6 @@ import { ThemedButton } from "../components/theme/ThemedButton";
 interface TenantReviewLink {
   google_review_link: string | null;
 }
-
-const TRIGGER_GROUPS: { title: string; keys: string[] }[] = [
-  {
-    title: "Quote Follow-ups",
-    keys: ["quote_sent", "quote_stage_1", "quote_stage_2", "quote_expiring_soon", "quote_expired"],
-  },
-  {
-    title: "Invoice Reminders",
-    keys: [
-      "invoice_sent",
-      "invoice_pre_due",
-      "invoice_due_today",
-      "invoice_overdue_1",
-      "invoice_overdue_14",
-      "invoice_payment_received",
-    ],
-  },
-  {
-    title: "Field Alerts",
-    keys: ["job_on_the_way", "job_prep_checklist", "job_completion_summary", "job_review_request"],
-  },
-  {
-    title: "Retention",
-    keys: ["maintenance_reminder", "dormant_client_reengagement"],
-  },
-  {
-    title: "Real Estate & Strata",
-    keys: ["job_nte_variation_request"],
-  },
-];
-
-const TRIGGER_LABELS: Record<string, string> = {
-  quote_sent: "Quote delivery",
-  quote_stage_1: "First follow-up",
-  quote_stage_2: "Second follow-up",
-  quote_expiring_soon: "Expiring soon",
-  quote_expired: "Expired",
-  invoice_sent: "Invoice delivery",
-  invoice_pre_due: "Reminder before due",
-  invoice_due_today: "Due today",
-  invoice_overdue_1: "Overdue reminder",
-  invoice_overdue_14: "Seriously overdue",
-  invoice_payment_received: "Payment receipt",
-  job_on_the_way: "On The Way",
-  job_prep_checklist: "Prep your site",
-  job_completion_summary: "Job complete",
-  job_review_request: "Review request",
-  maintenance_reminder: "Maintenance reminder",
-  dormant_client_reengagement: "Dormant client re-engagement",
-  job_nte_variation_request: "NTE variation request",
-};
 
 // What the delay is measured relative to - used to build a plain-English
 // timing summary, e.g. "3 days after the quote is sent". quote_sent/
@@ -164,6 +114,7 @@ export default function AutomationSettingsScreen() {
   const isOnline = useIsOnline();
   const isAdmin = profile?.role === "admin";
   const styles = useThemedStyles(createStyles);
+  const [filterText,setFilterText] = useState("");
 
   const { data: rules } = useQuery<CommunicationRule>("SELECT * FROM communication_rules ORDER BY trigger_key");
   const { data: templates } = useQuery<CommunicationTemplate>(
@@ -346,10 +297,14 @@ export default function AutomationSettingsScreen() {
         {header}
         <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <Text style={styles.subtitle}>
-            Control when automated emails go out, and edit their wording.
+            {rules.filter(r=>r.is_enabled).length} of {rules.length} rules enabled
           </Text>
 
-          {TRIGGER_GROUPS.map((group) => (
+          <TextInput accessibilityLabel="Search rules and messages" placeholder="Search rules and messages" autoCorrect={false} placeholderTextColor={styles.findText.color}
+              style={styles.findBox} value={filterText} onChangeText={setFilterText}/>
+          {TRIGGER_GROUPS.map(group=>({...group,keys:group.keys.filter(key=>
+            [group.title,TRIGGER_LABELS[key],...templates.filter(t=>t.trigger_key===key).map(t=>t.name+" "+t.body)]
+              .join(" ").toLowerCase().includes(filterText.trim().toLowerCase()))})).filter(group=>group.keys.length).map((group) => (
             <View key={group.title}>
               <Text style={styles.sectionTitle}>{group.title}</Text>
               {group.keys.map((key) => {
@@ -374,7 +329,7 @@ export default function AutomationSettingsScreen() {
                       <View key={template.id} style={styles.templateRow}>
                         <View style={styles.templateRowText}>
                           <Text style={styles.templateName}>
-                            {template.name} ({template.type})
+                            {template.name} ({template.type}) · {template.is_active ? "Active" : "Off"}
                           </Text>
                           <Text style={styles.templatePreview} numberOfLines={2}>
                             {template.body}
@@ -533,11 +488,13 @@ export default function AutomationSettingsScreen() {
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
+    findText: {color: tokens.textMuted},
+    findBox: {backgroundColor: tokens.surface, color: tokens.textPrimary, borderWidth: 1, borderColor: tokens.border, minHeight: 48, paddingHorizontal: 14, borderRadius: 15, marginBottom: 12, marginHorizontal: 0, fontSize: font.body},
     screen: { flex: 1, backgroundColor: tokens.background },
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 3, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0, ...mono },
     subtitle: { color: tokens.textMuted, marginTop: 2, marginBottom: 12, fontSize: font.body - 1, ...mono },
     sectionTitle: {
       fontSize: font.label,
@@ -553,13 +510,13 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 4,
-      padding: 14,
-      marginBottom: 10,
-      gap: 4,
+      borderRadius: 19,
+      padding: 16,
+      marginBottom: 14,
+      gap: 9,
     },
     cardHeader: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const },
-    cardTitle: { fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    cardTitle: { flexShrink: 1, fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     cardSummary: { fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
     cardMeta: { fontSize: font.label, color: tokens.textMuted, marginBottom: 4, ...mono },
     templateRow: {
@@ -599,7 +556,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     fieldSpacing: { marginTop: 4 },
     chipRow: { flexDirection: "row" as const, gap: 8, flexWrap: "wrap" as const },
-    chip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 3, paddingHorizontal: 14, paddingVertical: 8 },
+    chip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 },
     chipSelected: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     chipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     chipTextSelected: { color: tokens.accent },
@@ -610,7 +567,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       borderWidth: 1,
       borderColor: tokens.border,
       backgroundColor: tokens.background,
-      borderRadius: 3,
+      borderRadius: 14,
       paddingHorizontal: 10,
       paddingVertical: 6,
       marginRight: 6,
@@ -619,7 +576,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     bodyInput: {
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 14,
       padding: 12,
       fontSize: font.body - 1,
       color: tokens.textPrimary,

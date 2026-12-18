@@ -8,7 +8,7 @@ async function initField(db){
 async function rows(db){
  return db.getAll("SELECT j.*,f.phone,f.title,COALESCE(f.worker,CASE WHEN j.id='B03' THEN 'Owner' ELSE 'Technician' END) AS worker FROM beta_jobs j LEFT JOIN beta_fields f ON f.job=j.id ORDER BY j.id");
 }
-async function createJob(db,{client,suburb,stage,title,phone,worker,summary}){
+async function createJob(db,{client,suburb,stage,title,phone,worker,summary},onCreated){
  if(!client.trim()||!title.trim()||!suburb.trim()||!stages.includes(stage)||!["Technician","Owner"].includes(worker))throw Error("Missing job details");
  await db.execute("BEGIN IMMEDIATE");
  try{
@@ -16,6 +16,7 @@ async function createJob(db,{client,suburb,stage,title,phone,worker,summary}){
    const id="B"+String((r.last||0)+1).padStart(2,"0");
    await db.execute("INSERT INTO beta_jobs VALUES(?,?,?,?,?)",[id,client.trim(),suburb.trim(),stage,summary.trim()||title.trim()]);
    await db.execute("INSERT INTO beta_fields VALUES(?,?,?,?)",[id,phone.trim(),worker,title.trim()]);
+   if(onCreated)await onCreated(id);
    await db.execute("COMMIT");return id;
  }catch(e){await db.execute("ROLLBACK");throw e}
 }

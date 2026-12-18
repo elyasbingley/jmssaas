@@ -8,7 +8,7 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("beta identity and offline boundaries", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,20);
+  assert.equal(app.android.versionCode,21);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
@@ -22,9 +22,9 @@ test("beta identity and offline boundaries", () => {
   assert.equal(require("../package.json").main,"beta/index.js");
   assert.deepEqual(Object.keys(require("../eas.json").build),["pixel-beta"]);
   assert.equal(filename,"pixel-trial-v1.sqlite");
-  for (const file of ["SiteDesk.js","SiteFields.js","site.js","TradeDesk.js","commerce.js","TimeScreen.js","workweek.js","../components/Daybook.tsx","records.js","RecordBook.js","../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
+  for (const file of ["CommsDesk.js","MessageEditors.js","communications.js","../lib/triggerCatalog.ts","SiteDesk.js","SiteFields.js","site.js","TradeDesk.js","commerce.js","TimeScreen.js","workweek.js","../components/Daybook.tsx","records.js","RecordBook.js","../components/FieldUI.tsx","../components/FieldBar.tsx","../lib/fieldModel.ts","Desk.js","field.js","index.js","store.js","Capture.js","photos.js","db.js","Gallery.js","Markup.js","drawing.js","Diary.js","versions.js","completion.js","CompletionPanel.js","Navigation.js","routes.js","homeLayout.js","Dashboard.js","JobList.js","jobListModel.js","schedule.js","Calendar.js","Settings.js","preferences.js","billing.js","JobDocuments.js"]) {
     const code=fs.readFileSync(path.join(__dirname,file),"utf8");
-    assert.doesNotMatch(code.replaceAll('"../../../packages/shared/src/reports.ts"','""').replaceAll('"../components/PoLineItemEditor"','""').replaceAll('"../components/CostBreakdown"','""').replaceAll('"../components/UnitPicker"','""').replaceAll('"../components/PriceBookItemizedFields"','""').replaceAll('"../../../packages/shared/src/timesheets"','""').replaceAll('"../components/Daybook"','""').replaceAll('"../components/FieldUI"','""').replaceAll('"../components/FieldBar"','""').replaceAll('"../lib/fieldModel"','""'),/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
+    assert.doesNotMatch(code.replaceAll('"../lib/triggerCatalog.ts"','""').replaceAll('"../../../packages/shared/src/reports.ts"','""').replaceAll('"../components/PoLineItemEditor"','""').replaceAll('"../components/CostBreakdown"','""').replaceAll('"../components/UnitPicker"','""').replaceAll('"../components/PriceBookItemizedFields"','""').replaceAll('"../../../packages/shared/src/timesheets"','""').replaceAll('"../components/Daybook"','""').replaceAll('"../components/FieldUI"','""').replaceAll('"../components/FieldBar"','""').replaceAll('"../lib/fieldModel"','""'),/supabase|https?:|\.connect\(|\.\.\/|process\.env|fetch\(|expo-router/i);
   }
 });
 test("isolated SQLite, relaunch, upgrade seed and job boundaries", async t => {
@@ -769,4 +769,60 @@ test("Practice order totals, document dates and holds",()=>{
  assert.match(validate("orders",r,data),/hold/);
  c.docs=[];c.hold=true;
  assert.match(validate("orders",r,data),/hold/);
+});
+
+test("1.18 role access, channels, read state and job scoping",()=>{
+ const {seed,canOpen,threads,markRead,linked}=require("./communications");
+ const d=seed();
+ for(const page of ["Automation & Messaging","Inbox","Google Posts","Blog Posts"]){
+  assert.ok(canOpen("Owner",page));assert.ok(!canOpen("Technician",page));
+ }
+ assert.ok(canOpen("Technician","Channels"));
+ assert.equal(threads(d.messages,{filter:"Email"}).length,2);
+ const t=threads(d.messages,{query:"side gate"})[0];
+ assert.equal(t.channel,"SMS");
+ assert.equal(threads(markRead(d,t).messages,{unread:true}).length,d.messages.length-1);
+ const updated=linked(d,t.items[0],"B03");
+ assert.equal(threads(updated.messages,{job:"B03"}).length,1);
+ assert.equal(threads(updated.messages,{job:"B01"}).length,0);
+});
+test("1.18 inbox conversion commits both changes or rolls back together",async t=>{
+ const {seed,convert,save}=require("./communications");
+ const {rows,snapshot}=require("./field");
+ const conn=new DatabaseSync(":memory:");t.after(()=>conn.close());
+ const db={execute:(q,p=[])=>conn.prepare(q).run(...p),getAll:(q,p=[])=>conn.prepare(q).all(...p)};
+ await initialise(db);
+ const data=seed(),m=data.messages[0],form={client:m.name,title:m.subject,summary:m.body,suburb:m.suburb,phone:""};
+ await save(db,data);
+ const count=(await rows(db)).length;
+ conn.exec("CREATE TRIGGER fail_link BEFORE INSERT ON beta_local BEGIN SELECT RAISE(ABORT,'test failure'); END");
+ await assert.rejects(convert(db,data,m,form,"Owner"),/test failure/);
+ assert.equal((await rows(db)).length,count);
+ conn.exec("DROP TRIGGER fail_link");
+ const job=await convert(db,data,m,form,"Owner");
+ const reopened=(await snapshot(db)).local.comms18;
+ assert.equal(reopened.messages[0].job,job);
+ assert.equal(reopened.messages[0].status,"Attached");
+ await assert.rejects(convert(db,data,m,form,"Owner"),/already linked/);
+ await assert.rejects(convert(db,reopened,m,form,"Owner"),/already linked/);
+ assert.equal((await rows(db)).length,count+1);
+});
+test("1.18 trigger catalogue, timing validation and broadcast personalisation",()=>{
+ const {seed,validateRule,broadcast,fill}=require("./communications");
+ const rules=seed().rules;
+ assert.equal(new Set(rules.map(r=>r.id)).size,18);
+ assert.ok(rules.every(r=>validateRule(r)===""));
+ assert.ok(validateRule({...rules[0],end:"24:01"}));
+ assert.ok(validateRule({...rules[0],delay:"-1"}));
+ assert.equal(fill("{suburb} {unknown}",{suburb:"Kellyville"}),"Kellyville {unknown}");
+ assert.deepEqual(broadcast(["Alex","Alex","Sam"],"Hi {client_name} · {detail}","Friday").map(r=>r.body),["Hi Alex · Friday","Hi Sam · Friday"]);
+});
+test("1.18 Google and blog drafts respect live input limits",()=>{
+ const {seed,validatePost}=require("./communications");
+ const [google,blog]=seed().posts;
+ assert.equal(validatePost({...google,body:"x".repeat(1500)}),"");
+ assert.ok(validatePost({...google,body:"x".repeat(1501)}));
+ assert.equal(validatePost(blog),"");
+ assert.ok(validatePost({...blog,title:"x".repeat(141)}));
+ assert.ok(validatePost({...blog,description:"x".repeat(321)}));
 });
