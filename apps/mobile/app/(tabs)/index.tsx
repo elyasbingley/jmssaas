@@ -130,7 +130,7 @@ export default function HomeScreen() {
         <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
           <View style={styles.header}>
             <View style={{flex:1}}>
-              <Text style={styles.subtitle}>{isAdmin?"OWNER":"TECHNICIAN"}</Text>
+              <Text style={styles.subtitle}>{isAdmin?"OWNER":"TECHNICIAN"} · BETA · {isOnline?"LIVE":"OFFLINE"}</Text>
               {tenant ? (
                 isAdmin ? (
                   <Pressable onPress={() => router.push("/company-settings")}>

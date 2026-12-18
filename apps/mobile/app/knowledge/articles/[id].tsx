@@ -217,17 +217,17 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 1, marginBottom: 16, ...mono },
+    title: { fontSize: font.title, fontWeight: "800" as const, color: tokens.accent, letterSpacing: 0.2, marginBottom: 16, ...mono },
     body: { fontSize: font.body, lineHeight: 22, color: tokens.textPrimary, marginBottom: 12, ...mono },
     block: { marginBottom: 16 },
-    image: { width: "100%" as const, height: 220, borderRadius: 4, backgroundColor: tokens.surface },
+    image: { width: "100%" as const, height: 220, borderRadius: 14, backgroundColor: tokens.surface },
     caption: { fontSize: font.label, color: tokens.textMuted, marginTop: 4, ...mono },
     videoLink: { fontSize: font.body, fontWeight: "700" as const, color: tokens.accent, ...mono },
     error: { color: tokens.danger, marginBottom: 12, ...mono },
     actions: { flexDirection: "row" as const, gap: 12, marginTop: 8 },
-    actionButton: { flex: 1, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 3, paddingVertical: 12, alignItems: "center" as const },
+    actionButton: { minHeight: 44, justifyContent: "center" as const, flex: 1, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingVertical: 12, alignItems: "center" as const },
     actionButtonText: { fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.accent, ...mono },
   };
 }

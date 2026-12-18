@@ -31,6 +31,7 @@ Notifications.setNotificationHandler({
 });
 
 async function registerPushToken(tenantId: string, profileId: string): Promise<void> {
+  if (Constants.expoConfig?.extra?.betaPush === false) return;
   if (!Device.isDevice) return;
 
   const { status: existingStatus } = await Notifications.getPermissionsAsync();

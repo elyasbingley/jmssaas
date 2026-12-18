@@ -1,3 +1,5 @@
+import {DirectorySearch,matchesDirectory} from "../../components/DirectorySearch";
+import {useState as useDirectoryState} from "react";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -239,6 +241,8 @@ function DirectoryTab({
   const { profile } = useAuth();
   const styles = useThemedStyles(createStyles);
   const [view, setView] = useState<"partner" | "group">("partner");
+  const [term,setTerm]=useDirectoryState("");
+  const results=partners.filter(p=>matchesDirectory(term,partnerDisplayName(p),p.email,p.mobile,p.tier,p.partner_type));
   const [expandedGroupIds, setExpandedGroupIds] = useState<Set<string>>(new Set());
   const toggleGroup = (id: string) => {
     setExpandedGroupIds((prev) => {
@@ -512,6 +516,7 @@ function DirectoryTab({
 
   return (
     <ScrollView style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
+      {view==="partner"&&<DirectorySearch label="Search partners, trade or tier" value={term} set={setTerm} count={results.length}/>}
       <View style={styles.viewToggleRow}>
         <Pressable style={[styles.viewToggle, view === "partner" && styles.viewToggleActive]} onPress={() => setView("partner")}>
           <Text style={[styles.viewToggleText, view === "partner" && styles.viewToggleTextActive]}>By Partner</Text>
@@ -539,7 +544,7 @@ function DirectoryTab({
         partners.length === 0 ? (
           <Text style={styles.empty}>No referral partners yet.</Text>
         ) : (
-          partners.map(renderPartnerCard)
+          results.map(renderPartnerCard)
         )
       ) : groups.length === 0 && ungroupedPartners.length === 0 ? (
         <Text style={styles.empty}>No groups or partners yet.</Text>
@@ -843,7 +848,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     flex1: { flex: 1 },
     tabRow: { flexDirection: "row" as const, borderBottomWidth: 1, borderBottomColor: tokens.border, marginTop: 8 },
     tab: { flex: 1, paddingVertical: 12, alignItems: "center" as const, borderBottomWidth: 2, borderBottomColor: "transparent" },
@@ -856,37 +861,37 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     smallLink: { color: tokens.accent, fontWeight: "600" as const, fontSize: font.label - 1, marginTop: 8, ...mono },
     multiline: { minHeight: 60, textAlignVertical: "top" as const },
 
-    viewToggleRow: { flexDirection: "row" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 4, marginBottom: 12, alignSelf: "flex-start" as const },
-    viewToggle: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 3 },
+    viewToggleRow: { flexDirection: "row" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 4, marginBottom: 12, alignSelf: "flex-start" as const },
+    viewToggle: { minHeight: 44, justifyContent: "center" as const, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 3 },
     viewToggleActive: { backgroundColor: tokens.accentGlow },
     viewToggleText: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted, ...mono },
     viewToggleTextActive: { color: tokens.accent },
 
     directoryActions: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8, marginBottom: 12 },
-    primaryButton: { borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 3, paddingHorizontal: 14, paddingVertical: 10, alignItems: "center" as const },
+    primaryButton: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, alignItems: "center" as const },
     primaryButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, ...mono },
-    secondaryButton: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 3, paddingHorizontal: 14, paddingVertical: 10, alignItems: "center" as const },
+    secondaryButton: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, alignItems: "center" as const },
     secondaryButtonText: { color: tokens.textPrimary, fontWeight: "700" as const, fontSize: font.label, ...mono },
 
-    partnerCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 14, marginBottom: 10, backgroundColor: tokens.surface },
+    partnerCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 18, padding: 14, marginBottom: 10, backgroundColor: tokens.surface },
     partnerCardHeader: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "flex-start" as const, gap: 8 },
     partnerCardName: { fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.textPrimary, flex: 1, ...mono },
     partnerCardMeta: { fontSize: font.label, color: tokens.textMuted, marginTop: 2, ...mono },
-    tierBadge: { borderRadius: 3, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },
+    tierBadge: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },
     tierBadgeText: { fontSize: font.label - 1, fontWeight: "700" as const, ...mono },
     chipRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, marginTop: 8, marginBottom: 4 },
-    groupChip: { borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3 },
+    groupChip: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3 },
     groupChipText: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.accent, ...mono },
-    typeChip: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3 },
+    typeChip: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3 },
     typeChipText: { fontSize: font.label - 1, fontWeight: "600" as const, color: tokens.textMuted, ...mono },
-    inactiveChip: { borderWidth: 1, borderColor: tokens.danger, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3 },
+    inactiveChip: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.danger, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3 },
     inactiveChipText: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.danger, ...mono },
     statsRow: { flexDirection: "row" as const, gap: 12, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: tokens.border },
-    statLabel: { fontSize: font.label - 2, color: tokens.textMuted, textTransform: "uppercase" as const, ...mono },
+    statLabel: { fontSize: font.label - 2, color: tokens.textMuted,  ...mono },
     statValue: { fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.textPrimary, marginTop: 2, ...mono },
     reciprocityText: { fontSize: font.label, color: tokens.textMuted, marginTop: 8, ...mono },
 
-    treeCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 4, marginBottom: 10, backgroundColor: tokens.surface },
+    treeCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 18, marginBottom: 10, backgroundColor: tokens.surface },
     treeCardHeader: { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, padding: 14 },
     treeChevron: { color: tokens.accent, fontSize: font.label },
     treeCardTitle: { flex: 1, fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
@@ -898,25 +903,25 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontSize: font.title,
       fontWeight: "700" as const,
       color: tokens.accent,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.4,
+
       ...mono,
     },
     modalActions: { flexDirection: "row" as const, justifyContent: "flex-end" as const, alignItems: "center" as const, gap: 16, marginTop: 4 },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.background },
     pickerFieldLabel: {
       fontSize: font.label - 1,
       color: tokens.textMuted,
       marginBottom: 2,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
+
       ...mono,
     },
     pickerFieldValue: { fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
 
-    ledgerCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 14, marginBottom: 10, backgroundColor: tokens.surface },
+    ledgerCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 18, padding: 14, marginBottom: 10, backgroundColor: tokens.surface },
     ledgerCardHeader: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, marginBottom: 10 },
-    statusBadge: { borderRadius: 3, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },
+    statusBadge: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },
     statusBadgeText: { fontSize: font.label - 1, fontWeight: "700" as const, ...mono },
     statusAccent: { color: tokens.accent },
     statusWarning: { color: tokens.warning },
@@ -925,16 +930,16 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     barLabelRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, marginBottom: 4 },
     barLabel: { fontSize: font.label - 1, color: tokens.textMuted, ...mono },
     barValue: { fontSize: font.label, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
-    barTrack: { height: 6, borderRadius: 3, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
-    barFillInbound: { height: 6, borderRadius: 3, backgroundColor: tokens.accent },
-    barFillOutbound: { height: 6, borderRadius: 3, backgroundColor: tokens.warning },
+    barTrack: { height: 6, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
+    barFillInbound: { height: 6, borderRadius: 14, backgroundColor: tokens.accent },
+    barFillOutbound: { height: 6, borderRadius: 14, backgroundColor: tokens.warning },
 
     sectionHeading: {
       fontSize: font.label,
       fontWeight: "700" as const,
       color: tokens.accent,
-      textTransform: "uppercase" as const,
-      letterSpacing: 1.5,
+
+      letterSpacing: 0.4,
       marginTop: 20,
       marginBottom: 10,
       ...mono,

@@ -38,11 +38,10 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       borderWidth: 1,
       borderColor: tokens.border,
       backgroundColor: tokens.surface,
-      borderRadius: 4,
+      borderRadius: 15,
       marginHorizontal: 12,
       marginTop: 12,
       overflow: "hidden" as const,
-      boxShadow: `0 0 12px ${tokens.accentGlow}`,
     },
     header: {
       flexDirection: "row" as const,
@@ -62,23 +61,22 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     statusDot: {
       width: 6,
       height: 6,
-      borderRadius: 3,
+      borderRadius: 15,
       backgroundColor: tokens.accent,
-      boxShadow: `0 0 6px ${tokens.accentGlow}`,
     },
     headerTitle: {
       color: tokens.accent,
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.label,
       letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+
     },
     headerStatus: {
       color: tokens.textMuted,
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.label - 1,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
+
     },
     body: {
       padding: 12,

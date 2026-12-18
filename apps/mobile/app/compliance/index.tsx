@@ -1,3 +1,5 @@
+import {DirectorySearch,matchesDirectory} from "../../components/DirectorySearch";
+import {useState as useDirectoryState} from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -24,13 +26,15 @@ export default function ComplianceScreen() {
   const { data: docs } = useQuery<ComplianceDocument>("SELECT * FROM compliance_documents WHERE archived_at IS NULL");
   const { data: people } = useQuery<{ id: string; full_name: string }>("SELECT id, full_name FROM profiles ORDER BY full_name");
   const names = new Map(people.map((p) => [p.id, p.full_name]));
+  const [term,setTerm]=useDirectoryState("");
+  const filtered=docs.filter(d=>matchesDirectory(term,d.title,d.subject,names.get(d.profile_id??""),d.expiry_date));
 
-  const mine = docs.filter((d) => d.category === "staff" && d.profile_id === profile?.id).sort(compareCompliance);
-  const team = docs.filter((d) => d.category === "staff" && d.profile_id !== profile?.id).sort((a, b) => (names.get(a.profile_id ?? "") ?? "").localeCompare(names.get(b.profile_id ?? "") ?? "") || compareCompliance(a, b));
-  const company = docs.filter((d) => d.category === "company").sort(compareCompliance);
-  const vehicles = docs.filter((d) => d.category === "vehicle").sort((a, b) => (a.subject ?? "").localeCompare(b.subject ?? "") || compareCompliance(a, b));
-  const equipment = docs.filter((d) => d.category === "equipment").sort((a, b) => (a.subject ?? "").localeCompare(b.subject ?? "") || compareCompliance(a, b));
-  const mineNeedsAttention = mine.filter((d) => ["expired", "due_soon", "due"].includes(complianceStatus(d.expiry_date, today).status));
+  const mine = filtered.filter((d) => d.category === "staff" && d.profile_id === profile?.id).sort(compareCompliance);
+  const team = filtered.filter((d) => d.category === "staff" && d.profile_id !== profile?.id).sort((a, b) => (names.get(a.profile_id ?? "") ?? "").localeCompare(names.get(b.profile_id ?? "") ?? "") || compareCompliance(a, b));
+  const company = filtered.filter((d) => d.category === "company").sort(compareCompliance);
+  const vehicles = filtered.filter((d) => d.category === "vehicle").sort((a, b) => (a.subject ?? "").localeCompare(b.subject ?? "") || compareCompliance(a, b));
+  const equipment = filtered.filter((d) => d.category === "equipment").sort((a, b) => (a.subject ?? "").localeCompare(b.subject ?? "") || compareCompliance(a, b));
+  const mineNeedsAttention = docs.filter(d=>d.category==="staff"&&d.profile_id===profile?.id).filter((d) => ["expired", "due_soon", "due"].includes(complianceStatus(d.expiry_date, today).status));
 
   const section = (title: string, list: ComplianceDocument[], owner: (d: ComplianceDocument) => string | null, empty?: string) =>
     list.length || empty ? (
@@ -59,7 +63,8 @@ export default function ComplianceScreen() {
               </Text>
             </View>
           ) : null}
-          {section("My tickets", mine, () => null, "Nothing yet. Add your licence, White Card and other tickets so you can show them on site.")}
+          <DirectorySearch label="Search licences, staff or equipment" value={term} set={setTerm}/>
+          {section("My tickets", mine, () => null, term ? "No matching tickets." : "Nothing yet. Add your licence, White Card and other tickets so you can show them on site.")}
           <View style={{ marginTop: -8, marginBottom: 20 }}>
             <ThemedButton label="+ Add my ticket or licence" onPress={() => router.push("/compliance/edit")} />
           </View>
@@ -67,7 +72,7 @@ export default function ComplianceScreen() {
           {section("Company", company, () => null)}
           {section("Vehicles", vehicles, (d) => d.subject)}
           {section("Equipment", equipment, (d) => d.subject)}
-          {!company.length && !vehicles.length && !equipment.length ? (
+          {!term && !company.length && !vehicles.length && !equipment.length ? (
             <Text style={styles.muted}>{isAdmin ? "Add company insurances and licences, vehicles and equipment on the desktop (More > Compliance)." : "No company documents yet."}</Text>
           ) : null}
         </ScrollView>
@@ -102,16 +107,16 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     subtitle: { color: tokens.textMuted, paddingBottom: 12, fontSize: font.label, ...mono },
     content: { padding: 16, paddingBottom: 48 },
-    section: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, letterSpacing: 1.5, textTransform: "uppercase" as const, marginBottom: 6, ...mono },
+    section: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, letterSpacing: 0.4,  marginBottom: 6, ...mono },
     muted: { color: tokens.textMuted, fontSize: font.label, ...mono },
     body: { color: tokens.textPrimary, fontSize: font.body, fontWeight: "600" as const, ...mono },
     row: { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: tokens.border },
     dot: { width: 10, height: 10, borderRadius: 5 },
     chevron: { color: tokens.textMuted, fontSize: font.title, ...mono },
-    banner: { borderWidth: 1, borderColor: tokens.warning, borderRadius: 3, padding: 10, marginBottom: 16 },
+    banner: { borderWidth: 1, borderColor: tokens.warning, borderRadius: 14, padding: 10, marginBottom: 16 },
     bannerText: { color: tokens.warning, fontSize: font.body, ...mono },
   };
 }

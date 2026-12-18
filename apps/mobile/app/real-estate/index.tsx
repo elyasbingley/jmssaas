@@ -1,3 +1,5 @@
+import {DirectorySearch,matchesDirectory} from "../../components/DirectorySearch";
+import {useState as useDirectoryState} from "react";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -76,6 +78,8 @@ export default function RealEstateDirectoryScreen() {
   });
 
   const [expandedAgencyIds, setExpandedAgencyIds] = useState<Set<string>>(new Set());
+  const [term,setTerm]=useDirectoryState("");
+
   const toggleAgency = (id: string) => {
     setExpandedAgencyIds((prev) => {
       const next = new Set(prev);
@@ -235,6 +239,9 @@ export default function RealEstateDirectoryScreen() {
     refetchProperties();
   };
 
+  const results=(agencies??[]).filter(a=>matchesDirectory(term,a.name,a.type)||
+    pmsForAgency(a.id).some(pm=>matchesDirectory(term,pm.first_name,pm.last_name)||
+      propertiesForPm(pm.id).some(p=>matchesDirectory(term,p.address_line1,p.suburb))));
   return (
     <>
       <StatusBar style="light" />
@@ -250,6 +257,7 @@ export default function RealEstateDirectoryScreen() {
           <ThemedRequiresConnectionNotice label="Real Estate & Strata" />
         ) : (
           <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+            <DirectorySearch label="Agency, manager, address or suburb" value={term} set={setTerm} count={results.length}/>
             <View style={styles.actionsRow}>
               <Pressable style={styles.actionButton} onPress={openNewAgency}>
                 <Text style={styles.actionButtonText}>+ Agency</Text>
@@ -265,8 +273,8 @@ export default function RealEstateDirectoryScreen() {
             {(agencies ?? []).length === 0 ? (
               <Text style={styles.empty}>No agencies yet.</Text>
             ) : (
-              (agencies ?? []).map((agency) => {
-                const expanded = expandedAgencyIds.has(agency.id);
+              results.map((agency) => {
+                const expanded = !!term.trim() || expandedAgencyIds.has(agency.id);
                 const pms = pmsForAgency(agency.id);
                 return (
                   <View key={agency.id} style={styles.agencyCard}>
@@ -467,19 +475,19 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, fontSize: font.label, marginTop: 4, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     actionsRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8, marginBottom: 16 },
-    actionButton: { borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 3, paddingHorizontal: 14, paddingVertical: 10 },
+    actionButton: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
     actionButtonSecondary: { backgroundColor: tokens.surface, borderColor: tokens.border },
     actionButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, ...mono },
     actionButtonSecondaryText: { color: tokens.textPrimary },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 24, ...mono },
     emptySmall: { color: tokens.textMuted, fontSize: font.label, paddingVertical: 4, ...mono },
-    agencyCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, marginBottom: 10, overflow: "hidden" as const },
+    agencyCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 18, marginBottom: 10, overflow: "hidden" as const },
     agencyHeader: { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, padding: 14 },
     agencyChevron: { color: tokens.accent },
     agencyName: { flex: 1, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
-    agencyTypeBadge: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted, borderWidth: 1, borderColor: tokens.border, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3, ...mono },
+    agencyTypeBadge: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3, ...mono },
     agencyBody: { borderTopWidth: 1, borderTopColor: tokens.border, padding: 14, gap: 6 },
     pmBlock: { marginBottom: 10, gap: 2 },
     pmName: { fontSize: font.label + 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
@@ -495,8 +503,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontWeight: "700" as const,
       color: tokens.accent,
       marginBottom: 4,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.4,
+
       ...mono,
     },
     fieldLabel: {
@@ -504,18 +512,18 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontWeight: "700" as const,
       color: tokens.textMuted,
       marginBottom: 4,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
+
       ...mono,
     },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, marginBottom: 12, backgroundColor: tokens.background },
+    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, marginBottom: 12, backgroundColor: tokens.background },
     pickerFieldText: { fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
     pickerFieldPlaceholder: { fontSize: font.body - 1, color: tokens.textMuted, ...mono },
     addressRow: { flexDirection: "row" as const, gap: 8 },
     addressRowItemSmall: { flex: 1 },
     switchRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, marginTop: 4, marginBottom: 8, gap: 12 },
     switchLabel: { fontSize: font.body - 1, fontWeight: "600" as const, color: tokens.textPrimary, flex: 1, ...mono },
-    checkbox: { width: 24, height: 24, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, alignItems: "center" as const, justifyContent: "center" as const },
+    checkbox: { width: 24, height: 24, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, alignItems: "center" as const, justifyContent: "center" as const },
     checkboxChecked: { backgroundColor: tokens.accent, borderColor: tokens.accent },
     checkboxTick: { color: tokens.background, fontWeight: "700" as const },
     modalActions: { flexDirection: "row" as const, justifyContent: "flex-end" as const, alignItems: "center" as const, gap: 20, marginTop: 8 },

@@ -1,3 +1,8 @@
+import {filterAccess} from "../../lib/mobileDirectory";
+import {useStatus} from "@powersync/react";
+import Constants from "expo-constants";
+import {useState} from "react";
+import {DirectorySearch,matchesDirectory} from "../../components/DirectorySearch";
 import {QuickActions} from "../../components/QuickActions";
 import { ScrollView, Pressable, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
@@ -34,7 +39,10 @@ export default function SettingsScreen() {
   const isAdmin = profile?.role === "admin";
   const styles = useThemedStyles(createStyles);
 
-  const visibleItems = ITEMS.filter((item) => !item.adminOnly || isAdmin);
+  const [term,setTerm]=useState("");
+  const {connected,hasSynced}=useStatus();
+  const extra=Constants.expoConfig?.extra;
+  const visibleItems = filterAccess([...ITEMS,{href:"/ui-settings" as Href,label:"Appearance",emoji:"🎨",adminOnly:false}],isAdmin,term);
 
   return (
     <>
@@ -47,11 +55,22 @@ export default function SettingsScreen() {
           <Text style={styles.title}>Settings</Text>
         </View>
 
-        <ScrollView><QuickActions/><View style={styles.grid}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:15,paddingBottom:44,gap:14}}>
+          <View style={styles.summary}>
+            <Text style={styles.eyebrow}>JMS BETA  ·  1.20.0</Text>
+            <Text style={styles.name}>{profile?.full_name}</Text>
+            <Text style={styles.hint}>{isAdmin?"Owner":"Technician"} · {connected?"Sync connected":hasSynced?"Offline · Changes sync on reconnect":"Waiting for first sync"}</Text>
+            <Text style={styles.hint}>Live account · Changes affect your business</Text>
+            {(!extra?.betaPush||!extra?.betaMaps)&&<Text style={styles.hint}>Awaiting beta setup · {[!extra?.betaPush&&"Push notifications",!extra?.betaMaps&&"Map tiles"].filter(Boolean).join(" and ")}</Text>}
+          </View>
+          <DirectorySearch label="Find a setting" value={term} set={setTerm}/>
+          {matchesDirectory(term,"Quick actions shortcuts")&&<QuickActions/>}
+          {!visibleItems.length&&!matchesDirectory(term,"Quick actions shortcuts")&&<Text style={styles.hint}>No matching settings</Text>}
+          <View style={{gap:9}}>
           {visibleItems.map((item) => (
             <Pressable key={item.label} style={styles.tile} onPress={() => router.push(item.href)}>
               <Text style={styles.tileEmoji}>{item.emoji}</Text>
-              <Text style={styles.tileLabel}>{item.label}</Text>
+              <Text style={styles.tileLabel}>{item.label}</Text><Text style={styles.link}>›</Text>
             </Pressable>
           ))}
         </View>
@@ -66,29 +85,13 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
-    grid: { flexDirection: "row" as const, flexWrap: "wrap" as const, padding: 12, gap: 12 },
-    tile: {
-      width: "46%" as const,
-      aspectRatio: 1.3,
-      backgroundColor: tokens.surface,
-      borderWidth: 1,
-      borderColor: tokens.border,
-      borderRadius: 4,
-      alignItems: "center" as const,
-      justifyContent: "center" as const,
-      gap: 8,
-      boxShadow: `0 0 10px ${tokens.accentGlow}`,
-    },
-    tileEmoji: { fontSize: 32 },
-    tileLabel: {
-      fontSize: font.body,
-      fontWeight: "700" as const,
-      color: tokens.textPrimary,
-      textAlign: "center" as const,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
-      ...mono,
-    },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
+    summary: {gap:7,padding:17,borderRadius:20,borderWidth:1,borderColor:tokens.border,backgroundColor:tokens.surface},
+    eyebrow: {fontWeight:"800" as const,fontSize:13,color:tokens.accent,letterSpacing:1},
+    name: {fontSize:22,fontWeight:"800" as const,color:tokens.textPrimary},
+    hint: {fontSize:font.label+1,color:tokens.textMuted,lineHeight:21},
+    tile:{minHeight:62,flexDirection:"row" as const,alignItems:"center" as const,gap:13,padding:15,borderRadius:17,backgroundColor:tokens.surface,borderWidth:1,borderColor:tokens.border},
+    tileEmoji:{fontSize:20},
+    tileLabel:{flex:1,fontSize:font.body,fontWeight:"700" as const,color:tokens.textPrimary,...mono},
   };
 }

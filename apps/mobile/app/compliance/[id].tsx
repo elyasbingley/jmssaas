@@ -149,11 +149,11 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 2, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    title: { fontSize: font.title + 2, fontWeight: "800" as const, color: tokens.textPrimary, ...mono },
     status: { fontSize: font.body, fontWeight: "700" as const, ...mono },
     muted: { color: tokens.textMuted, fontSize: font.label, ...mono },
     detailRow: { flexDirection: "row" as const, paddingVertical: 6, gap: 12, borderBottomWidth: 1, borderBottomColor: tokens.border },
-    detailLabel: { width: 90, color: tokens.textMuted, fontSize: font.label, textTransform: "uppercase" as const, ...mono },
+    detailLabel: { width: 90, color: tokens.textMuted, fontSize: font.label,  ...mono },
     detailValue: { flex: 1, color: tokens.textPrimary, fontSize: font.body, ...mono },
   };
 }

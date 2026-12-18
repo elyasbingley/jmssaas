@@ -1,3 +1,6 @@
+import {filterAccess} from "../../../lib/mobileDirectory";
+import {DirectorySearch} from "../../../components/DirectorySearch";
+import {useState} from "react";
 import {MODULES,OTHER,type MenuItem} from "../../../lib/menu";
 import {Row} from "../../../components/FieldUI";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
@@ -17,8 +20,9 @@ export default function MoreScreen() {
   const isAdmin = profile?.role === "admin";
   const styles = useThemedStyles(createStyles);
 
-  const visibleModules = MODULES.filter((item) => !item.adminOnly || isAdmin);
-  const visibleOther = OTHER.filter((item) => !item.adminOnly || isAdmin);
+  const [term,setTerm]=useState("");
+  const visibleModules = filterAccess(MODULES,isAdmin,term);
+  const visibleOther = filterAccess(OTHER,isAdmin,term);
 
   const confirmSignOut = () => {
     Alert.alert("Sign out", "Are you sure you want to sign out?", [
@@ -34,19 +38,21 @@ export default function MoreScreen() {
         <View style={styles.header}>
           <Text style={styles.headerTitle}>More</Text>
         </View>
-        <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 32 }}>
+          <View style={{paddingHorizontal:16}}><DirectorySearch label="Find a module" value={term} set={setTerm}/></View>
+          {!visibleModules.length&&!visibleOther.length&&<Text style={styles.headerTitle}>No matching modules</Text>}
           <Panel title="Settings">
             <MenuRow item={{ href: "/settings", label: "Settings" }} styles={styles} onPress={() => router.push("/settings")} />
           </Panel>
 
-          <Panel title="Modules">
+          {!!visibleModules.length&&<Panel title="Modules">
             {visibleModules.map((item, i) => (
               <View key={item.label}>
                 <MenuRow item={item} styles={styles} onPress={() => router.push(item.href)} />
                 {i < visibleModules.length - 1 ? <View style={styles.divider} /> : null}
               </View>
             ))}
-          </Panel>
+          </Panel>}
 
           {visibleOther.length ? (
             <Panel title="Other">

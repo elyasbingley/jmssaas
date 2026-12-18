@@ -166,6 +166,10 @@ export default function ScheduleScreen() {
               <Text style={styles.empty}>Loading...</Text>
             ) : (
               <>
+                <View style={{flexDirection:"row",gap:10,marginVertical:14}}>
+                  {[["Unassigned",unassignedJobs.length],["Bookings",Array.from(eventsByTechnician.values()).reduce((n,list)=>n+list.length,0)],["Staff",data.technicians.length]].map(([label,count])=>
+                    <View key={label} style={styles.stat}><Text style={styles.quantity}>{count}</Text><Text style={styles.caption}>{label}</Text></View>)}
+                </View>
                 <Text style={styles.sectionTitle}>Unassigned Jobs</Text>
                 {unassignedJobs.length === 0 ? (
                   <Text style={styles.empty}>Nothing waiting to be scheduled.</Text>
@@ -225,18 +229,21 @@ export default function ScheduleScreen() {
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
+    stat:{flex:1,borderRadius:16,backgroundColor:tokens.surface,padding:12,gap:5,borderWidth:1,borderColor:tokens.border},
+    quantity:{fontSize:24,fontWeight:"800" as const,color:tokens.accent},
+    caption:{fontSize:13,color:tokens.textMuted},
     screen: { flex: 1, backgroundColor: tokens.background },
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     navRow: {
       flexDirection: "row" as const,
       alignItems: "center" as const,
       justifyContent: "space-between" as const,
       paddingBottom: 16,
     },
-    navButton: { padding: 8 },
+    navButton: { minHeight: 44, justifyContent: "center" as const, padding: 8 },
     navButtonText: { fontSize: 22, color: tokens.accent, fontWeight: "700" as const, ...mono },
     navHeading: { flex: 1, alignItems: "center" as const },
     navHeadingText: { fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
@@ -244,8 +251,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontSize: font.label,
       fontWeight: "700" as const,
       color: tokens.accent,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.4,
+
       marginTop: 20,
       marginBottom: 10,
       ...mono,

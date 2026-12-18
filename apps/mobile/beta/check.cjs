@@ -831,3 +831,28 @@ test("1.18 Google and blog drafts respect live input limits",()=>{
  assert.ok(validatePost({...blog,title:"x".repeat(141)}));
  assert.ok(validatePost({...blog,description:"x".repeat(321)}));
 });
+
+test("Connected menu keeps all modules and restricts administration by role",()=>{
+ const {MODULES,OTHER}=require("../lib/menu.ts");
+ const {filterAccess}=require("../lib/mobileDirectory.ts");
+ const all=[...MODULES,...OTHER];
+ assert.equal(new Set(all.map(m=>m.href)).size,21);
+ assert.equal(filterAccess(all,true).length,all.length);
+ const tech=filterAccess(all,false);
+ for(const href of ["/team","/schedule","/inbox","/automation-settings","/reports","/subcontractors","/real-estate","/b2b-referrals","/marketing/blog-posts","/marketing/google-posts"]){
+   assert.ok(all.some(x=>x.href===href));
+   assert.ok(!tech.some(x=>x.href===href));
+ }
+ assert.equal(filterAccess(all,false,"  KnOWledge ")[0].href,"/knowledge");
+ assert.equal(filterAccess(all,false,"team").length,0);
+ assert.equal(filterAccess(all,true,"STRATA")[0].href,"/real-estate");
+});
+test("Connected job card retains tenant pickers and account sync gating",()=>{
+ const read=file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8");
+ const job=read("app/(tabs)/jobs/[id].tsx");
+ for(const marker of ["service_categories","job_lifecycle_stages","lead_sources","onSelect={handleCategoryChange}","onSelect={handleStageChange}","onSelect={handleSelectLeadSource}"])assert.ok(job.includes(marker),marker);
+ assert.match(read("app/_layout.tsx"),/session && !profile/);
+ assert.match(read("lib/connector.ts"),/EXPO_PUBLIC_POWERSYNC_URL/);
+ assert.match(read("lib/supabase.ts"),/EXPO_PUBLIC_SUPABASE_URL/);
+ for(const file of ["app/_layout.tsx","lib/connector.ts","lib/supabase.ts","app/login.tsx"])assert.doesNotMatch(read(file),/pixel-trial-v1|beta\/catalogue|beta\/field/);
+});

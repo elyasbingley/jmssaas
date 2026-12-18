@@ -28,7 +28,7 @@ export function ThemedButton({ label, onPress, variant = "primary", disabled }: 
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     base: {
-      borderRadius: 3,
+      borderRadius: 15,
       paddingVertical: 10,
       paddingHorizontal: 16,
       alignItems: "center" as const,
@@ -37,7 +37,6 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     primary: {
       backgroundColor: tokens.accent,
       borderColor: tokens.accent,
-      boxShadow: `0 0 10px ${tokens.accentGlow}`,
     },
     secondary: {
       backgroundColor: "transparent",
@@ -58,15 +57,15 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.button,
       fontWeight: "700" as const,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
+
     },
     secondaryText: {
       color: tokens.accent,
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.button,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
+
     },
   };
 }

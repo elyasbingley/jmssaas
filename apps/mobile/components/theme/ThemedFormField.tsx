@@ -25,13 +25,14 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       color: tokens.textMuted,
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.label,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
+
     },
     input: {
+      minHeight: 48,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 15,
       padding: 12,
       fontSize: font.body,
       color: tokens.textPrimary,

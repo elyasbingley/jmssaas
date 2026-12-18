@@ -16,6 +16,8 @@ import {
 const STORAGE_KEY = "jms:ui-preferences";
 
 interface ThemeContextValue extends Theme {
+  modern:boolean;
+  setModern:(value:boolean)=>void;
   /** False until fonts have finished loading and the persisted preference has been read. */
   isReady: boolean;
   setAccent: (accent: AccentId) => void;
@@ -33,6 +35,7 @@ function isUIPreferences(value: unknown): value is UIPreferences {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [prefs, setPrefs] = useState<UIPreferences>(DEFAULT_UI_PREFERENCES);
+  const [modern,chooseModern] = useState(true);
   const [hydrated, setHydrated] = useState(false);
 
   // Preference is local-per-device (AsyncStorage), not synced through
@@ -47,15 +50,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         const parsed: unknown = JSON.parse(raw);
         if (isUIPreferences(parsed)) {
           setPrefs({ ...DEFAULT_UI_PREFERENCES, ...parsed });
+          chooseModern((parsed as UIPreferences & {modern?:boolean}).modern!==false);
         }
       })
       .catch(() => {})
       .finally(() => setHydrated(true));
   }, []);
 
-  const persist = (next: UIPreferences) => {
+  const persist = (next: UIPreferences, useModern=modern) => {
+    chooseModern(useModern);
     setPrefs(next);
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({...next,modern:useModern})).catch(() => {});
   };
 
   const [vt323Loaded] = useVT323Fonts({ VT323_400Regular });
@@ -63,14 +68,23 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [jetBrainsMonoLoaded] = useJetBrainsMonoFonts({ JetBrainsMono_400Regular });
   const fontsLoaded = vt323Loaded && shareTechMonoLoaded && jetBrainsMonoLoaded;
 
-  const theme = useMemo(() => buildTheme(prefs), [prefs]);
+  const theme = useMemo(() => {
+    const base=buildTheme(prefs);
+    if(!modern)return base;
+    return {...base,
+      tokens:{...base.tokens,background:"#071311",surface:"#112321",border:"#31544e",accent:"#59e8d3",accentGlow:"#18423b",textPrimary:"#eef8f6",textMuted:"#aac2bd"},
+      font:{...base.font,label:base.font.label+2,body:base.font.body+1,title:base.font.title+2},
+      fontFamily:{...base.fontFamily,mobileFontFamily:"sans-serif"}
+    };
+  },[prefs,modern]);
 
   const value: ThemeContextValue = {
     ...theme,
+    modern,setModern:(value)=>persist(prefs,value),
     isReady: hydrated && fontsLoaded,
-    setAccent: (accent) => persist({ ...prefs, accent }),
+    setAccent: (accent) => persist({ ...prefs, accent },false),
     setFontSize: (fontSize) => persist({ ...prefs, fontSize }),
-    setFontFamily: (fontFamily) => persist({ ...prefs, fontFamily }),
+    setFontFamily: (fontFamily) => persist({ ...prefs, fontFamily },false),
   };
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

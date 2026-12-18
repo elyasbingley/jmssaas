@@ -1,3 +1,5 @@
+import {DirectorySearch,matchesDirectory} from "../components/DirectorySearch";
+import {useState as useDirectoryState} from "react";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -27,6 +29,8 @@ export default function TeamScreen() {
   const isOnline = useIsOnline();
   const isAdmin = profile?.role === "admin";
   const styles = useThemedStyles(createStyles);
+  const [term,setTerm]=useDirectoryState("");
+
 
   const { data: teamMembers, refetch } = useSupabaseFetch<Profile[]>(async () => {
     const { data, error } = await supabase.from("profiles").select("*").order("full_name");
@@ -133,6 +137,7 @@ export default function TeamScreen() {
     }
   };
 
+  const results=(teamMembers??[]).filter(m=>matchesDirectory(term,m.full_name,m.email,m.job_title,ROLE_LABELS[m.role]));
   const header = (
     <View style={styles.header}>
       <Pressable onPress={() => router.back()} hitSlop={8}>
@@ -172,9 +177,9 @@ export default function TeamScreen() {
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         {header}
         <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
-          <Text style={styles.subtitle}>Everyone with sign-in access, and their role in the company.</Text>
+          <DirectorySearch label="Search staff, roles or email" value={term} set={setTerm} count={results.length}/>
 
-          {(teamMembers ?? []).map((member) => (
+          {results.map((member) => (
             <Pressable key={member.id} style={styles.techRow} onPress={() => openEditModal(member)}>
               <View style={styles.techRowTop}>
                 <Text style={styles.techName}>{member.full_name}</Text>
@@ -269,10 +274,10 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     subtitle: { color: tokens.textMuted, marginBottom: 16, fontSize: font.body - 1, ...mono },
     techRow: {
-      paddingVertical: 12,
+      backgroundColor:tokens.surface,borderRadius:18,padding:16,marginBottom:10,
       borderBottomWidth: 1,
       borderBottomColor: tokens.border,
     },
@@ -285,7 +290,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     techName: { fontSize: font.body, fontWeight: "600" as const, color: tokens.textPrimary, flex: 1, ...mono },
     techJobTitle: { fontSize: font.label, color: tokens.textPrimary, marginTop: 2, ...mono },
     techEmail: { fontSize: font.label, color: tokens.textMuted, marginTop: 2, ...mono },
-    roleBadge: { borderRadius: 3, borderWidth: 1, borderColor: tokens.border, paddingHorizontal: 8, paddingVertical: 2, flexShrink: 0 },
+    roleBadge: { borderRadius: 14, borderWidth: 1, borderColor: tokens.border, paddingHorizontal: 8, paddingVertical: 2, flexShrink: 0 },
     roleBadgeAdmin: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     roleBadgeText: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted, ...mono },
     roleBadgeTextAdmin: { color: tokens.accent },
@@ -294,12 +299,12 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       borderWidth: 1,
       borderColor: tokens.accent,
       backgroundColor: tokens.accentGlow,
-      borderRadius: 3,
+      borderRadius: 14,
       padding: 14,
       alignItems: "center" as const,
       marginTop: 20,
     },
-    addButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.body, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
+    addButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.body, letterSpacing: 0.2,  ...mono },
     fieldSpacing: { marginTop: 16 },
     error: { color: tokens.danger, marginTop: 12, ...mono },
     modalTitle: {
@@ -307,8 +312,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontWeight: "700" as const,
       color: tokens.accent,
       marginBottom: 4,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.4,
+
       ...mono,
     },
     modalActions: { flexDirection: "row" as const, justifyContent: "flex-end" as const, alignItems: "center" as const, gap: 20, marginTop: 16 },

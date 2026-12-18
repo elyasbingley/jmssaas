@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import {connectPowerSync} from "../lib/powersync";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -25,20 +26,20 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { session, isLoading, isWaitingForFirstSync } = useAuth();
+  const { session, profile, signOut, isLoading, isWaitingForFirstSync } = useAuth();
   const segments = useSegments() as string[];
   const router = useRouter();
   usePushNotifications();
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || (session && !profile)) return;
     const inAuthGroup = segments[0] === "login";
     if (!session && !inAuthGroup) {
       router.replace("/login");
     } else if (session && (inAuthGroup || segments.length === 0)) {
       router.replace("/");
     }
-  }, [session, isLoading, segments, router]);
+  }, [session, profile, isLoading, segments, router]);
 
   if (isLoading) {
     return (
@@ -51,15 +52,16 @@ function RootNavigator() {
   // Signed in, but this device hasn't finished its one-time initial sync
   // yet and has no local profile row - render a clear waiting state rather
   // than a Stack that looks ready but silently no-ops every write.
-  if (session && isWaitingForFirstSync) {
+  if (session && !profile) {
     return (
       <View style={styles.center}>
         <ActivityIndicator />
-        <Text style={styles.title}>Setting up your account</Text>
+        <Text style={styles.title}>{isWaitingForFirstSync?"Setting up your account":"Waiting for your JMS profile"}</Text>
         <Text style={styles.body}>
-          This device needs a connection the first time you sign in, to download your client and job data. Once
-          that finishes, everything works offline.
+          Keep the app online while it downloads your profile and jobs. If this takes longer than expected, retry or sign in again.
         </Text>
+        <Pressable style={styles.action} accessibilityRole="button" onPress={()=>connectPowerSync().catch(()=>Alert.alert("Couldn’t connect","Check your connection and retry."))}><Text style={styles.label}>Retry sync</Text></Pressable>
+        <Pressable style={styles.action} accessibilityRole="button" onPress={()=>void signOut()}><Text style={styles.label}>Sign out</Text></Pressable>
       </View>
     );
   }
@@ -101,7 +103,9 @@ function RootNavigator() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 10 },
-  title: { fontSize: 17, fontWeight: "700", marginTop: 4 },
-  body: { textAlign: "center", color: "#6b7280" },
+  label:{color:"#59e8d3",fontSize:16,fontWeight:"700"},
+  action:{minHeight:48,paddingHorizontal:20,backgroundColor:"#173632",borderRadius:14,justifyContent:"center"},
+  center: { backgroundColor:"#071311",flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 10 },
+  title: { color:"#eef8f6",fontSize: 20, fontWeight: "700", marginTop: 4 },
+  body: { textAlign: "center", color: "#aac2bd" },
 });
