@@ -64,14 +64,14 @@ test("isolated SQLite, relaunch, upgrade seed and job boundaries", async t => {
   conn.close();
 });
 
-test("beta pins the root compiler to the Kotlin version used for KSP without Stripe", () => {
+test("connected beta restores Tap to Pay and matches the Kotlin version used for KSP", () => {
   const plugins = require("../app.config.js").expo.plugins;
-  const [path, { kotlinVersion }] = plugins.find(([name]) => name.endsWith("withBetaKotlin.js"));
+  const [, { kotlinVersion }] = plugins.find(([name]) => name.endsWith("withTapToPay.js"));
   assert.equal(kotlinVersion, "2.2.0");
   assert.equal(plugins.find(([name]) => name === "expo-build-properties")[1].android.kotlinVersion, kotlinVersion);
-  assert.ok(!plugins.some(([name]) => /stripe|tapToPay/i.test(name)));
-  assert.ok(!require("../package.json").dependencies["@stripe/stripe-terminal-react-native"]);
-  const { pinCompiler } = require("../" + path);
+  assert.ok(!plugins.some(([name]) => name.endsWith("withBetaKotlin.js")));
+  assert.ok(require("../package.json").dependencies["@stripe/stripe-terminal-react-native"]);
+  const { pinCompiler } = require("../plugins/withBetaKotlin.js");
   const original = "    classpath('org.jetbrains.kotlin:kotlin-gradle-plugin')";
   const pinned = '    classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.0")';
   for (const line of [original, pinned, pinned.replace("2.2.0", "2.1.20")]) {
