@@ -126,7 +126,7 @@ export function QuoteOptionsEditor({
         <Text style={styles.hint}>Until the client chooses, the quote counts as the recommended option (or the first).</Text>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         {[{ id: SHARED, name: "In every option", is_recommended: false } as Pick<QuoteOptionInput, "id" | "name" | "is_recommended">, ...sorted].map((o) => (
           <Pressable key={o.id} onPress={() => setActive(o.id)} style={[styles.tab, active === o.id && styles.tabActive]}>
             <Text style={[styles.tabText, active === o.id && styles.tabTextActive]}>

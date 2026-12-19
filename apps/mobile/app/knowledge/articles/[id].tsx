@@ -1,3 +1,4 @@
+import { BackButton } from "../../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Image, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -127,9 +128,7 @@ export default function KnowledgeArticleScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>Article</Text>
     </View>
   );
@@ -161,13 +160,13 @@ export default function KnowledgeArticleScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <Text style={styles.title}>{article.title}</Text>
 
           {article.content_blocks.map((block) => {
             if (block.type === "text") {
               return (
-                <Text key={block.id} style={styles.body}>
+                <Text selectable key={block.id} style={styles.body}>
                   {block.body}
                 </Text>
               );
@@ -176,7 +175,7 @@ export default function KnowledgeArticleScreen() {
               return <ImageBlockView key={block.id} storagePath={block.storagePath} caption={block.caption} styles={styles} />;
             }
             return (
-              <Pressable key={block.id} style={styles.block} onPress={() => Linking.openURL(block.url)}>
+              <Pressable accessibilityRole="link" key={block.id} style={styles.videoCard} onPress={() => Linking.openURL(block.url)}>
                 <Text style={styles.videoLink}>▶ Watch video</Text>
                 {block.caption ? <Text style={styles.caption}>{block.caption}</Text> : null}
               </Pressable>
@@ -186,10 +185,10 @@ export default function KnowledgeArticleScreen() {
           {pdfError ? <Text style={styles.error}>{pdfError}</Text> : null}
 
           <View style={styles.actions}>
-            <Pressable style={styles.actionButton} onPress={downloadPdf} disabled={pdfBusy}>
+            <Pressable accessibilityRole="button" style={styles.actionButton} onPress={downloadPdf} disabled={pdfBusy}>
               <Text style={styles.actionButtonText}>{pdfBusy ? "Preparing..." : "Download PDF"}</Text>
             </Pressable>
-            <Pressable style={styles.actionButton} onPress={openEmailModal} disabled={pdfBusy}>
+            <Pressable accessibilityRole="button" style={styles.actionButton} onPress={openEmailModal} disabled={pdfBusy}>
               <Text style={styles.actionButtonText}>{pdfBusy ? "Preparing..." : "Email PDF"}</Text>
             </Pressable>
           </View>
@@ -217,17 +216,18 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 1, marginBottom: 16, ...mono },
-    body: { fontSize: font.body, lineHeight: 22, color: tokens.textPrimary, marginBottom: 12, ...mono },
+    title: { fontSize: font.title + 5, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, marginBottom: 16, ...mono },
+    body: { fontSize: font.body, lineHeight: font.body + 9, color: tokens.textPrimary, marginBottom: 12, ...mono },
     block: { marginBottom: 16 },
-    image: { width: "100%" as const, height: 220, borderRadius: 4, backgroundColor: tokens.surface },
+    image: { width: "100%" as const, height: 220, borderRadius: 14, backgroundColor: tokens.surface },
     caption: { fontSize: font.label, color: tokens.textMuted, marginTop: 4, ...mono },
+    videoCard: { padding: 16, marginBottom: 16, borderWidth: 1, borderColor: tokens.border, borderRadius: 16, backgroundColor: tokens.surface },
     videoLink: { fontSize: font.body, fontWeight: "700" as const, color: tokens.accent, ...mono },
     error: { color: tokens.danger, marginBottom: 12, ...mono },
     actions: { flexDirection: "row" as const, gap: 12, marginTop: 8 },
-    actionButton: { flex: 1, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 3, paddingVertical: 12, alignItems: "center" as const },
+    actionButton: { minHeight: 44, justifyContent: "center" as const, flex: 1, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingVertical: 12, alignItems: "center" as const },
     actionButtonText: { fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.accent, ...mono },
   };
 }

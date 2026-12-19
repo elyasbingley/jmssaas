@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -166,9 +167,7 @@ export default function CalendarEventDetailScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.canGoBack()?router.back():router.navigate("/")} />
       <Text style={styles.headerTitle}>Event</Text>
     </View>
   );
@@ -211,7 +210,7 @@ export default function CalendarEventDetailScreen() {
         <StatusBar style="light" />
         <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
           {header}
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <Text style={styles.personalTitle}>{event.title}</Text>
             <Text style={styles.personalMeta}>
               {new Date(event.start_at).toLocaleString("en-AU")} - {new Date(event.end_at).toLocaleString("en-AU")}
@@ -233,7 +232,7 @@ export default function CalendarEventDetailScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <ThemedFormField label="Title" value={title} onChangeText={setTitle} editable={!!canEdit} />
 
           <View style={styles.fieldSpacing}>
@@ -276,11 +275,11 @@ export default function CalendarEventDetailScreen() {
           {event.job_cards && isAdmin ? (
             <View style={styles.fieldSpacing}>
               <Text style={styles.techLabel}>Technician</Text>
-              <Pressable style={styles.pickerField} onPress={() => setTechnicianPickerVisible(true)}>
+              <PickerField style={styles.pickerField} onPress={() => setTechnicianPickerVisible(true)}>
                 <Text style={technician ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                   {technician?.full_name ?? "Unassigned"}
                 </Text>
-              </Pressable>
+              </PickerField>
             </View>
           ) : null}
 
@@ -328,8 +327,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
-    fieldSpacing: { marginTop: 16 },
+    headerTitle: { fontSize: font.title + 7, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    fieldSpacing: { marginTop: 14, backgroundColor:tokens.surface,borderRadius:18,padding:12 },
     multiline: { minHeight: 70, textAlignVertical: "top" as const },
     mapsLink: { color: tokens.accent, fontWeight: "600" as const, marginTop: 6, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, marginTop: 16, ...mono },
@@ -342,17 +341,17 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       textTransform: "uppercase" as const,
       ...mono,
     },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    pickerField: { minHeight:50, borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 14, backgroundColor: tokens.surface },
     pickerFieldText: { fontSize: font.body, color: tokens.textPrimary, ...mono },
     pickerFieldPlaceholder: { fontSize: font.body, color: tokens.textMuted, ...mono },
     googleSyncNotice: { color: tokens.textMuted, fontSize: font.label, marginTop: 16, ...mono },
-    personalTitle: { fontSize: font.title - 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    personalTitle: { fontSize: font.title + 3, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     personalMeta: { fontSize: font.body - 1, color: tokens.textPrimary, marginTop: 6, ...mono },
     personalDescription: { fontSize: font.body - 1, color: tokens.textPrimary, marginTop: 12, ...mono },
-    personalNotice: { fontSize: font.label, color: tokens.textMuted, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 12, marginTop: 20, ...mono },
+    personalNotice: { fontSize: font.label, color: tokens.textMuted, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 12, marginTop: 20, ...mono },
     error: { color: tokens.danger, marginTop: 12, ...mono },
     saveButtonWrap: { marginTop: 20 },
-    deleteButton: { borderRadius: 3, padding: 14, alignItems: "center" as const, marginTop: 12, borderWidth: 1, borderColor: tokens.danger },
+    deleteButton: { borderRadius: 14, padding: 14, alignItems: "center" as const, marginTop: 12, borderWidth: 1, borderColor: tokens.danger },
     deleteButtonText: { color: tokens.danger, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 24, ...mono },
   };

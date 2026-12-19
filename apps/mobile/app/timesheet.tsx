@@ -1,3 +1,5 @@
+import { BackButton, PickerField } from "../components/theme/TouchControls";
+import {WeekStats} from "../components/Daybook";
 import { useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -208,40 +210,27 @@ export default function TimesheetScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>My Timesheet</Text>
         </View>
 
         <View style={styles.weekBar}>
-          <Pressable onPress={() => setWeekStart(addDays(weekStart, -7))} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Previous week" style={styles.weekButton} onPress={() => setWeekStart(addDays(weekStart, -7))} hitSlop={10}>
             <Text style={styles.weekArrow}>‹</Text>
           </Pressable>
-          <Text style={styles.weekLabel}>
+          <Pressable accessibilityRole="button" style={{flex:1,alignItems:"center"}} accessibilityHint="Return to current week" onPress={()=>setWeekStart(weekStartOf(toDayKey(now)))}><Text style={styles.weekLabel}>
             {dayHeading(weekStart).replace(/^\w+ /, "")} - {dayHeading(weekEnd).replace(/^\w+ /, "")}
-          </Text>
-          <Pressable onPress={() => setWeekStart(addDays(weekStart, 7))} disabled={isCurrentWeek} hitSlop={10}>
+          </Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Next week" style={styles.weekButton} onPress={() => setWeekStart(addDays(weekStart, 7))} disabled={isCurrentWeek} hitSlop={10}>
             <Text style={[styles.weekArrow, isCurrentWeek && styles.dim]}>›</Text>
           </Pressable>
         </View>
 
-        <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-          <View style={styles.totals}>
-            <View style={styles.total}>
-              <Text style={styles.totalLabel}>Paid</Text>
-              <Text style={styles.totalValue}>{formatMinutes(paidMinutes)}</Text>
-            </View>
-            <View style={styles.total}>
-              <Text style={styles.totalLabel}>On jobs</Text>
-              <Text style={styles.totalValue}>{formatMinutes(jobMinutes)}</Text>
-            </View>
-            <View style={styles.total}>
-              <Text style={styles.totalLabel}>Breaks</Text>
-              <Text style={styles.totalValue}>{formatMinutes(breakMinutes)}</Text>
-            </View>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 32 }}>
+          <View style={{paddingHorizontal:16}}>
+            <WeekStats current={isCurrentWeek} paid={paidMinutes} jobs={jobMinutes} breaks={breakMinutes} format={formatMinutes}
+             days={Array.from({length:7},(_,i)=>summaries.filter(r=>r.day===addDays(weekStart,i)).reduce((total,r)=>total+r.paidMinutes,0))}/>
           </View>
-
           {locked ? (
             <Text style={styles.lockedNotice}>This week has been approved and is locked. Ask an admin to reopen it if something is wrong.</Text>
           ) : (
@@ -322,10 +311,10 @@ export default function TimesheetScreen() {
               ))}
             </View>
             {activityType === "job" ? (
-              <Pressable style={styles.jobField} onPress={() => setJobPickerOpen(true)}>
+              <PickerField style={styles.jobField} onPress={() => setJobPickerOpen(true)}>
                 <Text style={styles.jobFieldLabel}>Job</Text>
                 <Text style={styles.jobFieldValue}>{jobId ? jobLabel(jobById.get(jobId)) : "Choose a job..."}</Text>
-              </Pressable>
+              </PickerField>
             ) : null}
           </>
         ) : null}
@@ -362,38 +351,39 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 7, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
     weekBar: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, paddingHorizontal: 16, paddingVertical: 12 },
     weekArrow: { color: tokens.accent, fontSize: 28, fontWeight: "700" as const, paddingHorizontal: 8, ...mono },
-    weekLabel: { color: tokens.textPrimary, fontSize: font.body, fontWeight: "700" as const, ...mono },
+    weekButton: { alignItems:"center" as const, justifyContent:"center" as const, width:44, minHeight:44, borderRadius:16, backgroundColor:tokens.surface },
+    weekLabel: { textAlign:"center" as const, color: tokens.textPrimary, fontSize: font.body, fontWeight: "700" as const, ...mono },
     dim: { opacity: 0.3 },
     totals: { flexDirection: "row" as const, gap: 8, paddingHorizontal: 16 },
-    total: { flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, backgroundColor: tokens.surface, padding: 12, gap: 4 },
+    total: { flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 20, backgroundColor: tokens.surface, padding: 12, gap: 4 },
     totalLabel: { color: tokens.textMuted, fontSize: font.label, fontWeight: "700" as const, textTransform: "uppercase" as const, letterSpacing: 1, ...mono },
     totalValue: { color: tokens.textPrimary, fontSize: font.body + 3, fontWeight: "800" as const, ...mono },
     addRow: { flexDirection: "row" as const, gap: 8, paddingHorizontal: 16, paddingTop: 12 },
-    lockedNotice: { marginHorizontal: 16, marginTop: 12, padding: 12, borderWidth: 1, borderColor: tokens.accent, borderRadius: 4, color: tokens.textPrimary, fontSize: font.label, ...mono },
+    lockedNotice: { marginHorizontal: 16, marginTop: 12, padding: 12, borderWidth: 1, borderColor: tokens.accent, borderRadius: 20, color: tokens.textPrimary, fontSize: font.label, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 32, ...mono },
     day: { paddingHorizontal: 16, paddingTop: 20 },
     dayHeader: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "baseline" as const, marginBottom: 8 },
     dayTitle: { color: tokens.textPrimary, fontSize: font.body, fontWeight: "700" as const, ...mono },
     dayTotal: { color: tokens.textMuted, fontSize: font.label, ...mono },
-    shiftCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 4, backgroundColor: tokens.surface, padding: 12, marginBottom: 8, gap: 8 },
+    shiftCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 20, backgroundColor: tokens.surface, padding: 12, marginBottom: 8, gap: 8 },
     shiftTimes: { color: tokens.textPrimary, fontSize: font.body, fontWeight: "700" as const, ...mono },
     shiftMeta: { color: tokens.textMuted, fontSize: font.label, marginTop: 2, ...mono },
     flags: { color: tokens.warning, fontSize: font.label, marginTop: 2, ...mono },
-    activityRow: { borderTopWidth: 1, borderTopColor: tokens.border, paddingTop: 8 },
+    activityRow: { borderTopWidth: 1, borderTopColor: tokens.border, paddingTop: 12, minHeight: 50 },
     activityName: { color: tokens.textPrimary, fontSize: font.body - 1, ...mono },
     activityTime: { color: tokens.textMuted, fontSize: font.label, marginTop: 2, ...mono },
     looseNote: { color: tokens.textMuted, fontSize: font.label, marginBottom: 8, ...mono },
     looseDay: { color: tokens.textMuted, fontSize: font.label, fontWeight: "700" as const, ...mono },
     modalTitle: { fontSize: font.title, fontWeight: "700" as const, color: tokens.textPrimary, marginBottom: 12, ...mono },
     typeRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, marginBottom: 12 },
-    typeChip: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 3, borderWidth: 1, borderColor: tokens.border },
+    typeChip: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: tokens.border },
     typeChipActive: { borderColor: tokens.accent, backgroundColor: tokens.accentGlow },
     typeChipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     typeChipTextActive: { color: tokens.accent },
-    jobField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, marginBottom: 12, gap: 4 },
+    jobField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, marginBottom: 12, gap: 4 },
     jobFieldLabel: { color: tokens.textMuted, fontSize: font.label, fontWeight: "700" as const, ...mono },
     jobFieldValue: { color: tokens.textPrimary, fontSize: font.body - 1, ...mono },
     error: { color: tokens.danger, fontSize: font.label, marginBottom: 8, ...mono },

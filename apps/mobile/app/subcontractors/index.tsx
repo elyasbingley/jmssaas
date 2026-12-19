@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -113,9 +114,7 @@ export default function SubcontractorsScreen() {
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.title}>Subcontractors</Text>
       </View>
 
@@ -168,6 +167,7 @@ function DirectoryTab({
   const styles = useThemedStyles(createStyles);
   const statusBadge = getStatusBadge(tokens);
   const [search, setSearch] = useState("");
+  const [tradeFilter,setTradeFilter]=useState<SubcontractorTrade|null>(null);
   const [tierFilter, setTierFilter] = useState<number | null>(null);
 
   const primaryContactBySub = useMemo(() => {
@@ -179,6 +179,7 @@ function DirectoryTab({
   }, [contacts]);
 
   const filtered = subcontractors.filter((s) => {
+    if (tradeFilter && !s.trades.includes(tradeFilter)) return false;
     if (tierFilter && s.preference_tier !== tierFilter) return false;
     if (search.trim()) {
       const needle = search.trim().toLowerCase();
@@ -253,8 +254,15 @@ function DirectoryTab({
   };
 
   return (
-    <ScrollView style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
       <ThemedFormField label="Search" value={search} onChangeText={setSearch} placeholder="Search company or contact" />
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:6,paddingVertical:8}}>
+        {(Object.keys(TRADE_LABELS) as SubcontractorTrade[]).map(trade=>
+          <Pressable key={trade} accessibilityRole="button" accessibilityState={{selected:tradeFilter===trade}}
+            style={[styles.tradeChip,tradeFilter===trade&&styles.tradeChipActive]} onPress={()=>setTradeFilter(trade===tradeFilter?null:trade)}>
+            <Text style={[styles.tradeChipText,tradeFilter===trade&&styles.tradeChipTextActive]}>{TRADE_LABELS[trade]}</Text>
+          </Pressable>)}
+      </ScrollView>
       <View style={styles.tierFilterRow}>
         {[1, 2, 3, 4, 5].map((t) => (
           <Pressable
@@ -376,9 +384,9 @@ function ComplianceTab({ subcontractors, docs }: { subcontractors: Subcontractor
   const visibleSubs = holdOnly ? subcontractors.filter((s) => s.status === "compliance_hold") : subcontractors;
 
   return (
-    <ScrollView style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.tabBody} contentContainerStyle={{ paddingBottom: 40 }}>
       <Pressable style={[styles.holdFilterChip, holdOnly && styles.holdFilterChipActive]} onPress={() => setHoldOnly((v) => !v)}>
-        <Text style={[styles.holdFilterChipText, holdOnly && styles.holdFilterChipTextActive]}>Compliance Hold only</Text>
+        <Text style={[styles.holdFilterChipText, holdOnly && styles.holdFilterChipTextActive]}>Compliance Hold only · {subcontractors.filter(s=>s.status==="compliance_hold").length}</Text>
       </Pressable>
       <Text style={styles.legend}>Red = expired · Amber = expiring within 30 days · Green = current · Grey = no doc on file</Text>
 
@@ -429,12 +437,12 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     screen: { flex: 1, backgroundColor: tokens.background },
     header: { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-    title: { ...mono, fontSize: font.title, fontWeight: "700" as const, color: tokens.textPrimary },
+    title: { ...mono, fontSize: font.title + 2, fontWeight: "800" as const, color: tokens.textPrimary, flexShrink: 1 },
     container: { flex: 1, backgroundColor: tokens.background },
-    tabRow: { flexDirection: "row" as const, borderBottomWidth: 1, borderBottomColor: tokens.border },
-    tab: { flex: 1, paddingVertical: 12, alignItems: "center" as const, borderBottomWidth: 2, borderBottomColor: "transparent" },
-    tabActive: { borderBottomColor: tokens.accent },
-    tabText: { ...mono, fontSize: font.label, fontWeight: "600" as const, color: tokens.textMuted, textTransform: "uppercase" as const },
+    tabRow: { flexDirection: "row" as const, backgroundColor: tokens.surface, borderRadius: 17, padding: 4, marginHorizontal: 12, marginVertical: 8 },
+    tab: { flex: 1, minHeight: 46, padding: 6, justifyContent: "center" as const, alignItems: "center" as const, borderRadius: 13 },
+    tabActive: { backgroundColor: tokens.accentGlow },
+    tabText: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.textMuted, textAlign: "center" as const },
     tabTextActive: { color: tokens.accent },
     tabBody: { flex: 1, padding: 16 },
     error: { ...mono, color: tokens.danger, marginTop: 8, fontSize: font.body },
@@ -444,33 +452,33 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     multiline: { minHeight: 60, textAlignVertical: "top" as const },
 
     tierFilterRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, marginTop: 10, marginBottom: 4 },
-    tierChip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 5 },
+    tierChip: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
     tierChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     tierChipText: { ...mono, fontSize: font.label, fontWeight: "600" as const, color: tokens.textMuted },
     tierChipTextActive: { color: tokens.accent },
 
     tradeRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, marginBottom: 6 },
-    tradeChip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 5 },
+    tradeChip: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
     tradeChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     tradeChipText: { ...mono, fontSize: font.label, fontWeight: "600" as const, color: tokens.textMuted },
     tradeChipTextActive: { color: tokens.accent },
 
-    subCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 14, marginBottom: 10, backgroundColor: tokens.surface },
+    subCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 18, padding: 14, marginBottom: 10, backgroundColor: tokens.surface },
     subCardHeader: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "flex-start" as const, gap: 8 },
     subCardName: { ...mono, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, flex: 1 },
     subCardContact: { ...mono, fontSize: font.label, color: tokens.textMuted, marginTop: 2 },
-    tierBadge: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3 },
+    tierBadge: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3 },
     tierBadgeText: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.textMuted },
-    statusBadge: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3 },
+    statusBadge: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3 },
     statusBadgeText: { ...mono, fontSize: font.label, fontWeight: "700" as const },
 
-    holdFilterChip: { alignSelf: "flex-start" as const, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 8 },
+    holdFilterChip: { alignSelf: "flex-start" as const, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 8 },
     holdFilterChipActive: { borderColor: tokens.danger, backgroundColor: tokens.surface },
     holdFilterChipText: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.textMuted },
     holdFilterChipTextActive: { color: tokens.danger },
     legend: { ...mono, fontSize: font.label, color: tokens.textMuted, marginBottom: 12 },
     docGrid: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, marginTop: 8 },
-    docCell: { borderWidth: 1, borderRadius: 4, backgroundColor: tokens.surface, paddingHorizontal: 8, paddingVertical: 6, minWidth: 100 },
+    docCell: { borderWidth: 1, borderRadius: 14, backgroundColor: tokens.surface, paddingHorizontal: 8, paddingVertical: 6, minWidth: 100 },
     docCellLabel: { ...mono, fontSize: font.label, color: tokens.textMuted, fontWeight: "600" as const },
     docCellValue: { ...mono, fontSize: font.label, fontWeight: "700" as const, marginTop: 2 },
 

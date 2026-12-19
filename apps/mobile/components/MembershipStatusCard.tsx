@@ -1,3 +1,4 @@
+import { useThemedStyles, type StyleTheme } from "../lib/use-themed-styles";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { recordMembershipBenefitUsageSchema, type ClientMembership, type MembershipBenefitType, type MembershipBenefitUsage, type MembershipStatus } from "@jmssaas/shared";
@@ -30,12 +31,7 @@ const STATUS_LABELS: Record<MembershipStatus, string> = {
   expired: "Expired",
 };
 
-const STATUS_COLORS: Record<MembershipStatus, string> = {
-  active: "#15803d",
-  past_due: "#b45309",
-  cancelled: "#6b7280",
-  expired: "#6b7280",
-};
+
 
 const BENEFIT_LABELS: Record<MembershipBenefitType, string> = {
   annual_roof_inspection: "Annual roof inspection",
@@ -66,6 +62,7 @@ async function fetchBenefitUsage(clientMembershipId: string, periodStart: string
 }
 
 export function MembershipStatusCard({ clientId, jobCardId }: { clientId: string; jobCardId?: string }) {
+  const styles = useThemedStyles(createStyles);
   const { profile } = useAuth();
   const [membership, setMembership] = useState<ClientMembership | null>(null);
   const [usedBenefits, setUsedBenefits] = useState<Set<MembershipBenefitType>>(new Set());
@@ -163,7 +160,7 @@ export function MembershipStatusCard({ clientId, jobCardId }: { clientId: string
     <View style={styles.card}>
       <View style={styles.header}>
         <Text style={styles.title}>Member</Text>
-        <Text style={[styles.status, { color: STATUS_COLORS[membership.status] }]}>{STATUS_LABELS[membership.status]}</Text>
+        <Text style={[styles.status, styles[membership.status]]}>{STATUS_LABELS[membership.status]}</Text>
       </View>
 
       {chips.length > 0 ? (
@@ -209,24 +206,31 @@ export function MembershipStatusCard({ clientId, jobCardId }: { clientId: string
   );
 }
 
-const styles = StyleSheet.create({
-  // No horizontal margin here deliberately - this component gets dropped
-  // into containers with very different padding conventions (a padded
-  // "section" View on the job detail screen vs. an unpadded FlatList
-  // header on the client detail screen), so each call site wraps it with
-  // whatever horizontal spacing that context needs instead.
-  card: { backgroundColor: "#eff6ff", borderRadius: 10, padding: 12, marginBottom: 12, gap: 6 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  title: { fontSize: 14, fontWeight: "700", color: "#1d4ed8" },
-  status: { fontSize: 12, fontWeight: "700" },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  chip: { backgroundColor: "#dbeafe", borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
-  chipText: { fontSize: 11, fontWeight: "600", color: "#1e40af" },
-  benefitsList: { gap: 6 },
-  benefitRow: { fontSize: 12, color: "#374151", flexShrink: 1 },
-  benefitRowWithAction: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  markUsedButton: { backgroundColor: "#1d4ed8", borderRadius: 6, paddingHorizontal: 10, paddingVertical: 5, flexShrink: 0 },
-  markUsedButtonText: { color: "#fff", fontSize: 11, fontWeight: "700" },
-  alreadyUsedText: { fontSize: 11, color: "#b45309", marginTop: 2 },
-  recordErrorText: { fontSize: 11, color: "#dc2626", marginTop: 2 },
-});
+function createStyles({ tokens, font, fontFamily }: StyleTheme) {
+  const type = { fontFamily: fontFamily.mobileFontFamily };
+  return StyleSheet.create({
+    active: { color: tokens.accent },
+    past_due: { color: tokens.warning },
+    expired: { color: tokens.textMuted },
+    cancelled: { color: tokens.textMuted },
+    // No horizontal margin here deliberately - this component gets dropped
+    // into containers with very different padding conventions (a padded
+    // "section" View on the job detail screen vs. an unpadded FlatList
+    // header on the client detail screen), so each call site wraps it with
+    // whatever horizontal spacing that context needs instead.
+    card: { backgroundColor: tokens.background, borderWidth: 1, borderColor: tokens.border, marginTop: 10, borderRadius: 16, padding: 12, marginBottom: 12, gap: 6 },
+    header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    title: { ...type, fontSize: font.body, fontWeight: "700", color: tokens.accent },
+    status: { ...type, fontSize: font.label, fontWeight: "700" },
+    chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    chip: { backgroundColor: tokens.accentGlow, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
+    chipText: { ...type, fontSize: font.label, fontWeight: "600", color: tokens.accent },
+    benefitsList: { gap: 6 },
+    benefitRow: { ...type, fontSize: font.label, color: tokens.textPrimary, flexShrink: 1 },
+    benefitRowWithAction: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+    markUsedButton: { backgroundColor: tokens.accent, borderRadius: 14, minHeight: 44, justifyContent: "center", paddingHorizontal: 12, paddingVertical: 8, flexShrink: 0 },
+    markUsedButtonText: { color: tokens.background, ...type, fontSize: font.label, fontWeight: "700" },
+    alreadyUsedText: { ...type, fontSize: font.label, color: tokens.warning, marginTop: 2 },
+    recordErrorText: { ...type, fontSize: font.label, color: tokens.danger, marginTop: 2 },
+  });
+}

@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -432,7 +433,7 @@ function EmailConversationDetail({ email }: { email: string }) {
   const [attachTarget, setAttachTarget] = useState<AttachTarget | null>(null);
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 24 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 24 }}>
       <Text style={styles.title}>✉️ {latest?.from_name || email}</Text>
       <Text style={styles.meta}>Email · {email}</Text>
 
@@ -483,9 +484,7 @@ export default function ChannelConversationScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>Conversation</Text>
     </View>
   );
@@ -511,13 +510,13 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 3, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0, ...mono },
     title: { fontSize: font.title - 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     meta: { fontSize: font.label, color: tokens.textMuted, marginTop: 4, marginBottom: 16, ...mono },
     bubbleRow: { marginBottom: 8, flexDirection: "row" as const },
     bubbleRowOutbound: { justifyContent: "flex-end" as const },
     bubbleRowInbound: { justifyContent: "flex-start" as const },
-    bubble: { maxWidth: "80%" as const, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 8 },
+    bubble: { maxWidth: "86%" as const, borderRadius: 18, paddingHorizontal: 15, paddingVertical: 12 },
     bubbleOutbound: { backgroundColor: tokens.accentGlow, borderWidth: 1, borderColor: tokens.accent },
     bubbleInbound: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
     bubbleTextOutbound: { color: tokens.textPrimary, fontSize: font.body - 1, ...mono },
@@ -529,16 +528,16 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     mediaLink: { color: tokens.accent, textDecorationLine: "underline" as const, marginTop: 4, ...mono },
     composer: { borderTopWidth: 1, borderTopColor: tokens.border, padding: 12 },
     composerRow: { flexDirection: "row" as const, gap: 8, alignItems: "flex-end" as const },
-    attachButton: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 3, paddingHorizontal: 10, paddingVertical: 8, justifyContent: "center" as const },
+    attachButton: { minHeight: 44, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 8, justifyContent: "center" as const },
     attachButtonText: { fontSize: 18 },
-    attachmentPreview: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 3, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 8 },
+    attachmentPreview: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 8 },
     attachmentPreviewText: { flex: 1, fontSize: font.label, color: tokens.textPrimary, ...mono },
     attachmentRemove: { fontSize: font.label, fontWeight: "700" as const, color: tokens.danger, ...mono },
     composerInput: {
       flex: 1,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 14,
       paddingHorizontal: 12,
       paddingVertical: 8,
       maxHeight: 100,
@@ -548,10 +547,10 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       ...mono,
     },
     composerInputPlaceholder: { color: tokens.textMuted },
-    sendButton: { borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 3, paddingHorizontal: 16, paddingVertical: 10 },
+    sendButton: { minHeight: 44, borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 10 },
     sendButtonText: { color: tokens.accent, fontWeight: "700" as const, ...mono },
     notConnected: { fontSize: font.label, color: tokens.textMuted, marginVertical: 12, ...mono },
-    emailCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, padding: 12, marginBottom: 10 },
+    emailCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, padding: 12, marginBottom: 10 },
     emailCardHeaderRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, marginBottom: 4, gap: 8 },
     emailSubject: { fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.textPrimary, flex: 1, ...mono },
     emailDate: { fontSize: font.label - 1, color: tokens.textMuted, ...mono },

@@ -1,3 +1,4 @@
+import { PickerField } from "../theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { buildDailyNoteTemplateTokens, renderNoteTemplate, type NoteNotebook, type NoteTemplate } from "@jmssaas/shared";
@@ -87,15 +88,15 @@ export function CreateNoteModal({ visible, onClose, onCreated, defaultNotebookId
         <Text style={styles.title}>New Note</Text>
         <ThemedFormField label="Title" value={title} onChangeText={setTitle} placeholder="Untitled" autoFocus />
 
-        <Pressable style={styles.pickerField} onPress={() => setNotebookPickerVisible(true)}>
+        <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setNotebookPickerVisible(true)}>
           <Text style={styles.pickerLabel}>Notebook</Text>
           <Text style={styles.pickerValue}>{selectedNotebook.name}</Text>
-        </Pressable>
+        </PickerField>
 
-        <Pressable style={styles.pickerField} onPress={() => setTemplatePickerVisible(true)}>
+        <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setTemplatePickerVisible(true)}>
           <Text style={styles.pickerLabel}>Template</Text>
           <Text style={styles.pickerValue}>{template.name}</Text>
-        </Pressable>
+        </PickerField>
 
         <View style={styles.actions}>
           <ThemedButton label="Cancel" variant="secondary" onPress={onClose} />
@@ -128,13 +129,13 @@ export function CreateNoteModal({ visible, onClose, onCreated, defaultNotebookId
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
-    title: { color: tokens.accent, fontSize: font.title, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
-    pickerField: { gap: 6 },
-    pickerLabel: { color: tokens.textMuted, fontSize: font.label, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
+    title: { color: tokens.accent, fontSize: font.title, fontWeight: "800" as const, letterSpacing: 0.2, ...mono },
+    pickerField: { gap: 8, marginBottom: 6 },
+    pickerLabel: { color: tokens.textMuted, fontSize: font.label, letterSpacing: 0.2, ...mono },
     pickerValue: {
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 15,
       padding: 12,
       fontSize: font.body,
       color: tokens.textPrimary,

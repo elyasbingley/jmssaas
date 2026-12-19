@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -307,9 +308,7 @@ export default function PurchaseOrderDetailScreen() {
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.title} numberOfLines={1}>{po?.po_number ?? "Purchase Order"}</Text>
       </View>
 
@@ -320,7 +319,7 @@ export default function PurchaseOrderDetailScreen() {
           <Text style={styles.empty}>Loading...</Text>
         </View>
       ) : (
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <Pressable onPress={() => router.push(`/subcontractors/${po.subcontractor_id}`)}>
             <Text style={styles.backLink}>&larr; Back to {subcontractor?.company_name ?? "subcontractor"}</Text>
           </Pressable>
@@ -369,12 +368,12 @@ export default function PurchaseOrderDetailScreen() {
           {sendError ? <Text style={styles.error}>{sendError}</Text> : null}
           {sendResult ? <Text style={styles.saved}>{sendResult}</Text> : null}
 
-          <Pressable style={[styles.pickerField, styles.fieldSpacing]} onPress={() => !isLocked && setContactPickerVisible(true)}>
+          <PickerField style={[styles.pickerField, styles.fieldSpacing]} onPress={() => !isLocked && setContactPickerVisible(true)}>
             <Text style={styles.pickerFieldLabel}>Contact</Text>
             <Text style={styles.pickerFieldValue}>
               {recipientContact ? `${recipientContact.first_name} ${recipientContact.last_name ?? ""} - ${recipientContact.email}` : "Use primary contact"}
             </Text>
-          </Pressable>
+          </PickerField>
 
           <Text style={styles.sectionHeading}>{po.is_quote_request ? "Scope of work" : "Line items"}</Text>
           <PoLineItemEditor items={lineItems} onChange={setLineItems} readOnly={isLocked} />
@@ -424,7 +423,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     screen: { flex: 1, backgroundColor: tokens.background },
     header: { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-    title: { ...mono, fontSize: font.title, fontWeight: "700" as const, color: tokens.textPrimary, flexShrink: 1 },
+    title: { ...mono, fontSize: font.title + 2, fontWeight: "800" as const, color: tokens.textPrimary, flexShrink: 1 },
     container: { flex: 1, backgroundColor: tokens.background },
     center: { flex: 1, alignItems: "center" as const, justifyContent: "center" as const },
     flex1: { flex: 1 },
@@ -432,27 +431,27 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     backLink: { ...mono, color: tokens.accent, fontWeight: "600" as const, marginBottom: 12, fontSize: font.body },
     headerRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
     heading: { ...mono, fontSize: font.title, fontWeight: "700" as const, color: tokens.textPrimary },
-    typeBadge: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3 },
+    typeBadge: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3 },
     typeBadgeText: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.textMuted },
     link: { ...mono, color: tokens.accent, fontWeight: "600" as const, marginTop: 4, fontSize: font.body },
-    holdNotice: { ...mono, color: tokens.danger, borderWidth: 1, borderColor: tokens.danger, backgroundColor: tokens.surface, borderRadius: 4, padding: 10, fontSize: font.label, marginTop: 12 },
+    holdNotice: { ...mono, color: tokens.danger, borderWidth: 1, borderColor: tokens.danger, backgroundColor: tokens.surface, borderRadius: 14, padding: 10, fontSize: font.label, marginTop: 12 },
     sectionHeading: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, textTransform: "uppercase" as const, letterSpacing: 1, marginTop: 20, marginBottom: 10 },
     statusRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8 },
-    statusChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 4, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
+    statusChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
     statusChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     statusChipText: { ...mono, color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label },
     statusChipTextActive: { color: tokens.accent },
     actionsRow: { flexDirection: "row" as const, gap: 10, marginTop: 16, alignItems: "stretch" as const },
-    secondaryButton: { flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, alignItems: "center" as const, justifyContent: "center" as const },
+    secondaryButton: { minHeight: 44, flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, alignItems: "center" as const, justifyContent: "center" as const },
     secondaryButtonText: { ...mono, color: tokens.accent, fontWeight: "700" as const, fontSize: font.button, letterSpacing: 1, textTransform: "uppercase" as const },
     error: { ...mono, color: tokens.danger, marginTop: 8, fontSize: font.body },
     saved: { ...mono, color: tokens.accent, marginTop: 8, fontSize: font.body },
     fieldSpacing: { marginTop: 16 },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.surface },
+    pickerField: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.surface },
     pickerFieldLabel: { ...mono, fontSize: font.label, color: tokens.textMuted, marginBottom: 2 },
     pickerFieldValue: { ...mono, fontSize: font.body, color: tokens.textPrimary },
     fieldLabel: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, marginBottom: 6, textTransform: "uppercase" as const, letterSpacing: 1 },
-    textInput: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, fontSize: font.body, color: tokens.textPrimary, backgroundColor: tokens.background, ...mono },
+    textInput: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, fontSize: font.body, color: tokens.textPrimary, backgroundColor: tokens.background, ...mono },
     textInputDisabled: { backgroundColor: tokens.surface },
     placeholder: { color: tokens.textMuted },
     marginText: { ...mono, fontSize: font.body, fontWeight: "700" as const, color: tokens.accent, marginTop: 8 },

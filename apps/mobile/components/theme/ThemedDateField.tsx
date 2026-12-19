@@ -1,3 +1,4 @@
+import { PickerField } from "./TouchControls";
 import { useState } from "react";
 import { Modal, Platform, Pressable, Text, View } from "react-native";
 import DateTimePicker, { type DateTimePickerChangeEvent } from "@react-native-community/datetimepicker";
@@ -62,9 +63,9 @@ export function ThemedDateField({ label, value, onChange, mode = "date", placeho
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
-      <Pressable style={styles.field} onPress={open}>
+      <PickerField accessibilityRole="button" style={styles.field} onPress={open}>
         <Text style={value ? styles.valueText : styles.placeholderText}>{displayText}</Text>
-      </Pressable>
+      </PickerField>
 
       {visible && Platform.OS === "android" ? (
         <DateTimePicker
@@ -102,7 +103,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       letterSpacing: 1,
       textTransform: "uppercase" as const,
     },
-    field: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    field: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, minHeight: 48, justifyContent: "center" as const, padding: 12, backgroundColor: tokens.background },
     valueText: { fontSize: font.body, color: tokens.textPrimary, fontFamily: fontFamily.mobileFontFamily },
     placeholderText: { fontSize: font.body, color: tokens.textMuted, fontFamily: fontFamily.mobileFontFamily },
     overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.7)", alignItems: "center" as const, justifyContent: "center" as const },
@@ -110,12 +111,12 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 6,
+      borderRadius: 20,
       padding: 16,
       gap: 12,
       boxShadow: `0 0 16px ${tokens.accentGlow}`,
     },
-    doneButton: { alignSelf: "center" as const, paddingVertical: 8, paddingHorizontal: 20 },
+    doneButton: { alignSelf: "center" as const, paddingVertical: 14, paddingHorizontal: 20 },
     doneButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.body, fontFamily: fontFamily.mobileFontFamily },
   };
 }

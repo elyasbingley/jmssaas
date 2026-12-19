@@ -1,7 +1,8 @@
+import { PickerField } from "./theme/TouchControls";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { LINE_ITEM_UNITS } from "@jmssaas/shared";
-import { CenteredModal } from "./CenteredModal";
+import { ThemedPickerModal } from "./theme/ThemedPickerModal";
 import { useThemedStyles, type StyleTheme } from "../lib/use-themed-styles";
 
 // Shared by LineItemEditor.tsx and the price-book item screens - curated
@@ -16,50 +17,21 @@ export function UnitPicker({ value, onChangeValue }: { value: string | null | un
 
   return (
     <View>
-      <Pressable style={styles.input} onPress={() => setOpen(true)}>
+      <PickerField style={styles.input} onPress={() => {setCustomText(value && !(CURATED_UNITS as readonly string[]).includes(value) ? value : ""); setOpen(true);}}>
         <Text style={value ? styles.pickerValueText : styles.pickerPlaceholderText}>{value || "No unit"}</Text>
-      </Pressable>
-      <CenteredModal visible={open} onClose={() => setOpen(false)}>
-        <Text style={styles.modalTitle}>Select a unit</Text>
-        <Pressable
-          style={styles.variationRow}
-          onPress={() => {
-            onChangeValue(null);
-            setOpen(false);
-          }}
-        >
-          <Text style={styles.variationRowText}>No unit</Text>
-        </Pressable>
-        {CURATED_UNITS.map((u) => (
-          <Pressable
-            key={u}
-            style={styles.variationRow}
-            onPress={() => {
-              onChangeValue(u);
-              setOpen(false);
-            }}
-          >
-            <Text style={styles.variationRowText}>{u}</Text>
+      </PickerField>
+      <ThemedPickerModal<string | null> visible={open} title="Select a unit"
+        items={[null, ...CURATED_UNITS]} getKey={u => u ?? "none"} selectedKey={value ?? "none"}
+        getLabel={u => u ?? "No unit"} onSelect={onChangeValue} onClose={() => setOpen(false)}
+        footer={<View style={{gap: 8, paddingTop: 12}}>
+          <Text style={styles.fieldLabel}>Other (type your own)</Text>
+          <TextInput style={styles.input} placeholder="e.g. roll, sheet" placeholderTextColor={styles.placeholder.color}
+            value={customText} onChangeText={setCustomText}/>
+          <Pressable accessibilityRole="button" style={styles.modalCancel}
+            onPress={() => {onChangeValue(customText.trim() || null); setOpen(false);}}>
+            <Text style={styles.modalCancelText}>Use custom unit</Text>
           </Pressable>
-        ))}
-        <Text style={styles.fieldLabel}>Other (type your own)</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="e.g. roll, sheet"
-          placeholderTextColor={styles.placeholder.color}
-          value={customText}
-          onChangeText={setCustomText}
-        />
-        <Pressable
-          style={styles.modalCancel}
-          onPress={() => {
-            onChangeValue(customText.trim() || null);
-            setOpen(false);
-          }}
-        >
-          <Text style={styles.modalCancelText}>Use custom unit</Text>
-        </Pressable>
-      </CenteredModal>
+        </View>}/>
     </View>
   );
 }
@@ -68,11 +40,12 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
     input: {
+      minHeight: 52,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 8,
+      borderRadius: 13,
       padding: 10,
-      fontSize: 15,
+      fontSize: 16,
       color: tokens.textPrimary,
       backgroundColor: tokens.background,
       ...mono,
@@ -82,9 +55,7 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
     pickerPlaceholderText: { fontSize: 15, color: tokens.textMuted, ...mono },
     fieldLabel: { fontSize: 12, fontWeight: "600" as const, color: tokens.textMuted, ...mono },
     modalTitle: { fontSize: 18, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 1.5, textTransform: "uppercase" as const, ...mono },
-    variationRow: { paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border },
-    variationRowText: { fontSize: 15, color: tokens.textPrimary, ...mono },
-    modalCancel: { marginTop: 8, alignSelf: "flex-end" as const },
+    modalCancel: { padding: 14, minHeight: 48, marginTop: 8, alignSelf: "flex-end" as const },
     modalCancelText: { color: tokens.accent, fontWeight: "600" as const, ...mono },
   };
 }

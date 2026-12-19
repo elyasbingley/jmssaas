@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -120,9 +121,7 @@ export default function ScheduleScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.title}>Schedule / Dispatch</Text>
     </View>
   );
@@ -147,17 +146,18 @@ export default function ScheduleScreen() {
         {!isOnline ? (
           <ThemedRequiresConnectionNotice label="Schedule" />
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <View style={styles.navRow}>
-              <Pressable onPress={() => setSelectedDate((d) => addDays(d, -1))} style={styles.navButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Previous day" onPress={() => setSelectedDate((d) => addDays(d, -1))} style={styles.navButton}>
                 <Text style={styles.navButtonText}>‹</Text>
               </Pressable>
-              <Pressable onPress={() => setSelectedDate(new Date())} style={styles.navHeading}>
+              <Pressable accessibilityRole="button" accessibilityHint="Go to today" onPress={() => setSelectedDate(new Date())} style={styles.navHeading}>
                 <Text style={styles.navHeadingText}>
                   {selectedDate.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}
                 </Text>
+                <Text style={styles.caption}>{isSameDay(selectedDate,new Date()) ? "Today" : "Back to today"}</Text>
               </Pressable>
-              <Pressable onPress={() => setSelectedDate((d) => addDays(d, 1))} style={styles.navButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Next day" onPress={() => setSelectedDate((d) => addDays(d, 1))} style={styles.navButton}>
                 <Text style={styles.navButtonText}>›</Text>
               </Pressable>
             </View>
@@ -166,6 +166,10 @@ export default function ScheduleScreen() {
               <Text style={styles.empty}>Loading...</Text>
             ) : (
               <>
+                <View style={{flexDirection:"row",gap:10,marginVertical:14}}>
+                  {[["Unassigned",unassignedJobs.length],["Bookings",Array.from(eventsByTechnician.values()).reduce((n,list)=>n+list.length,0)],["Staff",data.technicians.length]].map(([label,count])=>
+                    <View key={label} style={styles.stat}><Text style={styles.quantity}>{count}</Text><Text style={styles.caption}>{label}</Text></View>)}
+                </View>
                 <Text style={styles.sectionTitle}>Unassigned Jobs</Text>
                 {unassignedJobs.length === 0 ? (
                   <Text style={styles.empty}>Nothing waiting to be scheduled.</Text>
@@ -195,7 +199,7 @@ export default function ScheduleScreen() {
                     const techEvents = eventsByTechnician.get(tech.id) ?? [];
                     return (
                       <View key={tech.id} style={styles.techSection}>
-                        <Text style={styles.techName}>{tech.full_name}</Text>
+                        <Text style={styles.techName}>{tech.full_name}{techEvents.length ? `  ·  ${techEvents.length} booked` : ""}</Text>
                         {techEvents.length === 0 ? (
                           <Text style={styles.techEmpty}>No jobs scheduled.</Text>
                         ) : (
@@ -225,27 +229,30 @@ export default function ScheduleScreen() {
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
+    stat:{flex:1,borderRadius:16,backgroundColor:tokens.surface,padding:12,gap:5,borderWidth:1,borderColor:tokens.border},
+    quantity:{fontSize:24,fontWeight:"800" as const,color:tokens.accent},
+    caption:{fontSize:13,color:tokens.textMuted},
     screen: { flex: 1, backgroundColor: tokens.background },
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     navRow: {
       flexDirection: "row" as const,
       alignItems: "center" as const,
       justifyContent: "space-between" as const,
       paddingBottom: 16,
     },
-    navButton: { padding: 8 },
+    navButton: { width:44, minHeight:44, alignItems:"center" as const, justifyContent:"center" as const, borderRadius:16, backgroundColor:tokens.accentGlow },
     navButtonText: { fontSize: 22, color: tokens.accent, fontWeight: "700" as const, ...mono },
     navHeading: { flex: 1, alignItems: "center" as const },
-    navHeadingText: { fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    navHeadingText: { textAlign:"center" as const, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     sectionTitle: {
       fontSize: font.label,
       fontWeight: "700" as const,
       color: tokens.accent,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.4,
+
       marginTop: 20,
       marginBottom: 10,
       ...mono,
@@ -253,14 +260,13 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     jobRow: {
       flexDirection: "row" as const,
       alignItems: "center" as const,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: tokens.border,
+      padding: 14, gap: 8, marginBottom: 8, borderRadius: 16,
+      borderWidth: 1, borderColor: tokens.border, backgroundColor:tokens.surface,
     },
     jobTitle: { fontSize: font.body - 1, fontWeight: "600" as const, color: tokens.textPrimary, ...mono },
     jobSubtitle: { fontSize: font.label, color: tokens.textMuted, marginTop: 2, ...mono },
-    jobStatusBadge: { color: tokens.accent, fontWeight: "600" as const, fontSize: font.label, ...mono },
-    techSection: { marginBottom: 18 },
+    jobStatusBadge: { maxWidth:"40%" as const, padding:6, borderRadius:10, backgroundColor:tokens.accentGlow, color: tokens.accent, fontWeight: "600" as const, fontSize: font.label, ...mono },
+    techSection: { padding:14, borderRadius:16, marginBottom:12, backgroundColor:tokens.surface, borderWidth:1, borderColor:tokens.border },
     techName: { fontWeight: "700" as const, color: tokens.textPrimary, fontSize: font.body - 1, marginBottom: 6, ...mono },
     techEmpty: { color: tokens.textMuted, fontSize: font.label, ...mono },
     eventRow: { paddingVertical: 8, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: tokens.accent, marginBottom: 4 },

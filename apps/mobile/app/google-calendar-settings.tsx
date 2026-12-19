@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import { useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -96,16 +97,14 @@ export default function GoogleCalendarSettingsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Google Calendar</Text>
         </View>
 
         {!isOnline ? (
           <ThemedRequiresConnectionNotice label="Google Calendar settings" />
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <View style={styles.card}>
               {status?.connected ? (
                 <>
@@ -182,11 +181,11 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
-    card: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 14, boxShadow: `0 0 10px ${tokens.accentGlow}` },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
+    card: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 18, padding: 14, boxShadow: `0 0 10px ${tokens.accentGlow}` },
     rowBetween: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, gap: 8 },
     connectedText: { fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.textPrimary, flexShrink: 1, ...mono },
-    badge: { borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 2 },
+    badge: { borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 2 },
     badgeText: { color: tokens.accent, fontSize: font.label - 1, fontWeight: "700" as const, ...mono },
     meta: { fontSize: font.label, color: tokens.textMuted, marginTop: 4, ...mono },
     metaMuted: { fontSize: font.label, color: tokens.textMuted, marginTop: 2, ...mono },
@@ -197,8 +196,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontSize: font.label,
       fontWeight: "700" as const,
       color: tokens.accent,
-      textTransform: "uppercase" as const,
-      letterSpacing: 1.5,
+
+      letterSpacing: 0.4,
       marginBottom: 8,
       ...mono,
     },

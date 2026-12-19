@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text } from "react-native";
 import { useBacklinks } from "../../lib/use-notes";
 import { useThemedStyles, type StyleTheme } from "../../lib/use-themed-styles";
 import { Panel } from "../theme/Panel";
@@ -23,7 +23,7 @@ export function NoteBacklinksPanel({ noteId, onOpenNote }: NoteBacklinksPanelPro
         <Text style={styles.empty}>No other notes link here yet.</Text>
       ) : (
         backlinks.map((link) => (
-          <Pressable key={link.link_id} style={styles.row} onPress={() => onOpenNote(link.source_note_id)}>
+          <Pressable accessibilityRole="button" key={link.link_id} style={styles.row} onPress={() => onOpenNote(link.source_note_id)}>
             <Text style={styles.rowTitle}>{link.title}</Text>
             <Text style={styles.chevron}>{"›"}</Text>
           </Pressable>
@@ -41,7 +41,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       flexDirection: "row" as const,
       alignItems: "center" as const,
       justifyContent: "space-between" as const,
-      paddingVertical: 8,
+      minHeight: 48, paddingVertical: 12,
     },
     rowTitle: { color: tokens.accent, fontSize: font.body - 1, fontWeight: "600" as const, flex: 1, ...mono },
     chevron: { color: tokens.accent, fontSize: font.body + 2 },

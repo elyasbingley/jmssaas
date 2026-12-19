@@ -1,3 +1,4 @@
+import { BackButton } from "../../../../components/theme/TouchControls";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -156,9 +157,7 @@ export default function PriceBookItemScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>Item</Text>
     </View>
   );
@@ -447,9 +446,7 @@ function PriceBookItemForm({
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>Item</Text>
     </View>
   );
@@ -459,7 +456,7 @@ function PriceBookItemForm({
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <ThemedFormField
             label="Description"
             placeholder={"e.g. Tile Replacement\n\n- Remove the existing tile\n- Supply and fit new tiles\n- Dispose of trade waste"}
@@ -543,7 +540,7 @@ function PriceBookItemForm({
       </SafeAreaView>
 
       <ThemedModal visible={variationModalVisible} onClose={() => setVariationModalVisible(false)}>
-        <ScrollView>
+        <ScrollView keyboardShouldPersistTaps="handled">
           <Text style={styles.modalTitle}>{editingVariationId ? "Edit Variation" : "New Variation"}</Text>
           <ThemedFormField label="Name" placeholder="e.g. Standard, Premium" value={variationName} onChangeText={setVariationName} />
 
@@ -610,7 +607,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     screen: { flex: 1, backgroundColor: tokens.background },
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     multilineInput: { minHeight: 90, textAlignVertical: "top" as const },
     fieldGrid: { flexDirection: "row" as const, gap: 12, marginTop: 16 },
@@ -618,7 +615,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     switchRow: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, gap: 12, marginTop: 20 },
     switchLabel: { fontSize: font.body - 1, fontWeight: "600" as const, color: tokens.textPrimary, ...mono },
     switchHint: { fontSize: font.label, color: tokens.textMuted, marginTop: 2, ...mono },
-    previewBox: { marginTop: 20, borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 4, padding: 12 },
+    previewBox: { marginTop: 20, borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 14, padding: 12 },
     previewLabel: { fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
     previewValue: { fontSize: 20, fontWeight: "800" as const, color: tokens.textPrimary, marginTop: 2, ...mono },
     error: { color: tokens.danger, marginTop: 12, ...mono },
@@ -645,7 +642,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     variationPrice: { fontSize: font.body - 2, color: tokens.accent, fontWeight: "600" as const, ...mono },
     addVariationButton: { alignSelf: "flex-start" as const, paddingVertical: 10 },
     addVariationButtonText: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    deleteButton: { borderRadius: 3, padding: 14, alignItems: "center" as const, marginTop: 24, borderWidth: 1, borderColor: tokens.danger },
+    deleteButton: { borderRadius: 14, padding: 14, alignItems: "center" as const, marginTop: 24, borderWidth: 1, borderColor: tokens.danger },
     deleteButtonText: { color: tokens.danger, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
     deleteLink: { color: tokens.danger, fontWeight: "600" as const, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 12, ...mono },

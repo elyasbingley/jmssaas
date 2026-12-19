@@ -1,3 +1,6 @@
+import { BackButton } from "../../components/theme/TouchControls";
+import {AgendaFilter} from "../../components/Daybook";
+import {dayKeyOfDate} from "@jmssaas/shared";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -78,18 +81,20 @@ export default function CalendarScreen() {
   }, [profile?.tenant_id]);
   const colorFor = (event: CalendarEvent) => (categoryColors ?? DEFAULT_CALENDAR_CATEGORY_COLORS)[categoryForEvent(event)];
 
-  const [viewMode, setViewMode] = useState<ViewMode>("month");
+  const [viewMode, setViewMode] = useState<ViewMode>("week");
   const [anchor, setAnchor] = useState(new Date());
 
+  const [query,setQuery]=useState("");
+  const visible=useMemo(()=> (events??[]).filter(e=>[e.title,e.location].join(" ").toLowerCase().includes(query.trim().toLowerCase())),[events,query]);
   const eventsByDay = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>();
-    for (const event of events ?? []) {
+    for (const event of visible) {
       const key = new Date(event.start_at).toDateString();
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(event);
     }
     return map;
-  }, [events]);
+  }, [visible]);
 
   const eventsOn = (day: Date) => eventsByDay.get(day.toDateString()) ?? [];
 
@@ -125,13 +130,14 @@ export default function CalendarScreen() {
     >
       <Text style={styles.eventTime}>{formatEventTimeRange(event.start_at, event.end_at, event.all_day)}</Text>
       <Text style={styles.eventTitle}>{event.title}</Text>
+      {!!event.location&&<Text numberOfLines={1} style={styles.eventTime}>{event.location}</Text>}
     </Pressable>
   );
 
   const renderDayView = () => {
     const dayEvents = eventsOn(anchor);
     return (
-      <ScrollView contentContainerStyle={styles.dayViewContent}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.dayViewContent}>
         <Text style={styles.dayHeading}>
           {anchor.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         </Text>
@@ -144,13 +150,14 @@ export default function CalendarScreen() {
     const weekStart = startOfWeek(anchor);
     const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
     return (
-      <ScrollView contentContainerStyle={styles.weekViewContent}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.weekViewContent}>
         {days.map((day) => {
           const dayEvents = eventsOn(day);
           return (
-            <Pressable key={day.toDateString()} style={styles.weekDaySection} onPress={() => openDay(day)}>
+            <Pressable key={day.toDateString()} style={[styles.weekDaySection,isSameDay(day,new Date())&&{borderColor:styles.todayText.color}]} onPress={() => openDay(day)}>
               <Text style={[styles.weekDayHeading, isSameDay(day, new Date()) && styles.todayText]}>
                 {day.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}
+                {dayEvents.length ? `  ·  ${dayEvents.length} ${dayEvents.length === 1 ? "event" : "events"}` : ""}
               </Text>
               {dayEvents.length === 0 ? (
                 <Text style={styles.weekDayEmpty}>No events</Text>
@@ -168,7 +175,7 @@ export default function CalendarScreen() {
     const gridDays = monthGridDays(startOfMonth(anchor));
     const today = new Date();
     return (
-      <View style={styles.monthViewContent}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.monthViewContent}>
         <Text style={styles.monthHeading}>{`${MONTH_LABELS[anchor.getMonth()]} ${anchor.getFullYear()}`}</Text>
         <View style={styles.weekdayHeaderRow}>
           {WEEKDAY_LABELS.map((label) => (
@@ -201,18 +208,18 @@ export default function CalendarScreen() {
             );
           })}
         </View>
-      </View>
+      </ScrollView>
     );
   };
 
   const renderYearView = () => {
     const year = anchor.getFullYear();
     return (
-      <ScrollView contentContainerStyle={styles.yearViewContent}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.yearViewContent}>
         <View style={styles.yearGrid}>
           {MONTH_LABELS.map((label, i) => {
             const monthDate = new Date(year, i, 1);
-            const count = (events ?? []).filter(
+            const count = visible.filter(
               (e) => new Date(e.start_at).getFullYear() === year && new Date(e.start_at).getMonth() === i
             ).length;
             return (
@@ -241,12 +248,10 @@ export default function CalendarScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.canGoBack()?router.back():router.navigate("/")} />
           <Text style={styles.title}>Calendar</Text>
           {profile?.role === "admin" ? (
-            <Pressable style={styles.addButton} onPress={() => router.push("/calendar/new")} hitSlop={8}>
+            <Pressable style={styles.addButton} onPress={() => router.push({pathname:"/calendar/new",params:{date:dayKeyOfDate(anchor)}})} hitSlop={8}>
               <Text style={styles.addButtonText}>+</Text>
             </Pressable>
           ) : (
@@ -258,10 +263,13 @@ export default function CalendarScreen() {
           <ThemedRequiresConnectionNotice label="Calendar" />
         ) : (
           <>
+            <View style={{paddingHorizontal:12,paddingTop:8}}><AgendaFilter value={query} change={setQuery}/></View>
             <View style={styles.viewModeRow}>
               {VIEW_MODES.map((mode) => (
                 <Pressable
                   key={mode}
+                  accessibilityRole="button"
+                  accessibilityState={{selected:viewMode === mode}}
                   style={[styles.viewModeChip, viewMode === mode && styles.viewModeChipActive]}
                   onPress={() => setViewMode(mode)}
                 >
@@ -273,13 +281,13 @@ export default function CalendarScreen() {
             </View>
 
             <View style={styles.navRow}>
-              <Pressable onPress={() => shiftAnchor(-1)} style={styles.navButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel={"Previous " + viewMode} onPress={() => shiftAnchor(-1)} style={styles.navButton}>
                 <Text style={styles.navButtonText}>‹</Text>
               </Pressable>
-              <Pressable onPress={goToday} style={styles.navHeading}>
-                <Text style={styles.navHeadingText}>{heading}</Text>
+              <Pressable accessibilityRole="button" accessibilityHint="Go to today" onPress={goToday} style={styles.navHeading}>
+                <Text style={styles.navHeadingText}>{heading}</Text><Text style={styles.link}>Today</Text>
               </Pressable>
-              <Pressable onPress={() => shiftAnchor(1)} style={styles.navButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel={"Next " + viewMode} onPress={() => shiftAnchor(1)} style={styles.navButton}>
                 <Text style={styles.navButtonText}>›</Text>
               </Pressable>
             </View>
@@ -315,21 +323,21 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       gap: 6,
     },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, flex: 1, ...mono },
+    title: { fontSize: font.title + 7, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, flex: 1, ...mono },
     addButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 3,
+      width: 44,
+      height: 44,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.accent,
       alignItems: "center" as const,
       justifyContent: "center" as const,
       backgroundColor: tokens.accentGlow,
     },
-    addButtonSpacer: { width: 36, height: 36 },
+    addButtonSpacer: { width: 44, height: 44 },
     addButtonText: { color: tokens.accent, fontSize: 22, fontWeight: "700" as const, marginTop: -2, ...mono },
     viewModeRow: { flexDirection: "row" as const, gap: 8, padding: 12, paddingBottom: 4 },
-    viewModeChip: { flex: 1, paddingVertical: 8, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, alignItems: "center" as const },
+    viewModeChip: { flex: 1, minHeight:44, justifyContent:"center" as const, paddingVertical: 12, borderRadius: 22, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, alignItems: "center" as const },
     viewModeChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     viewModeChipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     viewModeChipTextActive: { color: tokens.accent },
@@ -342,21 +350,21 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       borderBottomWidth: 1,
       borderBottomColor: tokens.border,
     },
-    navButton: { padding: 8 },
+    navButton: { width:44, minHeight:44, alignItems:"center" as const, justifyContent:"center" as const, borderRadius:16, backgroundColor:tokens.accentGlow },
     navButtonText: { fontSize: 22, color: tokens.accent, fontWeight: "700" as const, ...mono },
     navHeading: { flex: 1, alignItems: "center" as const },
-    navHeadingText: { fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    navHeadingText: { textAlign:"center" as const, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     dayViewContent: { padding: 16 },
     dayHeading: { fontSize: font.title - 1, fontWeight: "700" as const, color: tokens.textPrimary, marginBottom: 12, ...mono },
-    eventRow: { paddingVertical: 8, paddingHorizontal: 10, borderRadius: 4, marginBottom: 6 },
+    eventRow: { paddingVertical: 13, gap:3, paddingHorizontal: 14, borderRadius: 16, marginBottom: 6 },
     eventTime: { color: "rgba(255,255,255,0.85)", fontWeight: "600" as const, fontSize: font.label - 1, ...mono },
     eventTitle: { fontSize: font.body, fontWeight: "600" as const, marginTop: 2, color: "#fff", ...mono },
     weekViewContent: { padding: 16 },
-    weekDaySection: { marginBottom: 18 },
+    weekDaySection: { marginBottom: 12, padding:14, borderRadius:20, borderWidth:1,borderColor:tokens.border,backgroundColor:tokens.surface },
     weekDayHeading: { fontWeight: "700" as const, color: tokens.textPrimary, marginBottom: 6, ...mono },
     todayText: { color: tokens.accent },
     weekDayEmpty: { color: tokens.textMuted, fontSize: font.label, ...mono },
-    monthViewContent: { padding: 16 },
+    monthViewContent: { padding: 12, margin:10, borderRadius:20,backgroundColor:tokens.surface },
     monthHeading: { fontSize: font.title - 1, fontWeight: "700" as const, color: tokens.textPrimary, marginBottom: 10, textAlign: "center" as const, ...mono },
     weekdayHeaderRow: { flexDirection: "row" as const },
     weekdayHeaderText: { flex: 1, textAlign: "center" as const, color: tokens.textMuted, fontSize: font.label - 1, fontWeight: "600" as const, ...mono },
@@ -365,10 +373,10 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     monthCellText: { fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
     monthCellTextMuted: { color: tokens.border },
     todayBadge: { color: tokens.accent, fontWeight: "800" as const },
-    monthCellDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: tokens.accent },
+    monthCellDot: { width: 5, height: 5, borderRadius: 14, backgroundColor: tokens.accent },
     yearViewContent: { padding: 16 },
     yearGrid: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 12 },
-    yearTile: { width: "31%" as const, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 12, gap: 4 },
+    yearTile: { width: "30%" as const, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 12, gap: 4 },
     yearTileLabel: { fontWeight: "700" as const, fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
     yearTileCount: { color: tokens.textMuted, fontSize: font.label, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 16, ...mono },

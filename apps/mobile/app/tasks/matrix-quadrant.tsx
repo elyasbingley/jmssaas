@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -71,15 +72,13 @@ export default function MatrixQuadrantScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.backRow}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back to Matrix</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} label="Back to Matrix" />
         </View>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{quadrant ? quadrantLabel(quadrant) : ""}</Text>
         </View>
 
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           style={styles.list}
           data={list}
           keyExtractor={(item) => item.id}
@@ -143,26 +142,26 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     backRow: { paddingHorizontal: 16, paddingTop: 12 },
     header: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 4 },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 7, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     list: { flex: 1, marginTop: 8 },
     listContent: { paddingBottom: 24 },
     emptyContainer: { flex: 1, justifyContent: "center" as const, padding: 24 },
     empty: { textAlign: "center" as const, color: tokens.textMuted, ...mono },
-    row: {
+    row: { marginVertical: 5, paddingHorizontal: 14, borderRadius: 20, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,
       flexDirection: "row" as const,
       alignItems: "center" as const,
       marginHorizontal: 16,
       paddingVertical: 12,
-      borderBottomWidth: 1,
+
       borderBottomColor: tokens.border,
       gap: 10,
     },
-    rowTitle: { fontSize: font.body, fontWeight: "600" as const, color: tokens.textPrimary, ...mono },
+    rowTitle: { fontSize: font.body + 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     rowMetaRow: { flexDirection: "row" as const, gap: 10, marginTop: 2 },
     rowMeta: { color: tokens.textMuted, fontSize: font.label, ...mono },
     rowMetaOverdue: { color: tokens.danger, fontWeight: "700" as const },
-    moveButton: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, paddingHorizontal: 10, paddingVertical: 6 },
+    moveButton: { borderWidth: 1, borderColor: tokens.border, borderRadius: 15, paddingHorizontal: 10, paddingVertical: 6 },
     moveButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, ...mono },
   };
 }

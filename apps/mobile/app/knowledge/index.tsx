@@ -1,4 +1,7 @@
-import { Pressable, Text, View } from "react-native";
+import { BackButton } from "../../components/theme/TouchControls";
+import {DirectorySearch,matchesDirectory} from "../../components/DirectorySearch";
+import {useState as useDirectoryState} from "react";
+import { ScrollView, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -42,15 +45,15 @@ export default function KnowledgeScreen() {
     refetch();
     refetchCount();
   });
+  const [term,setTerm]=useDirectoryState("");
+  const results=(categories??[]).filter(c=>matchesDirectory(term,c.name));
 
   return (
     <>
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Knowledge Base</Text>
         </View>
 
@@ -58,25 +61,27 @@ export default function KnowledgeScreen() {
           <ThemedRequiresConnectionNotice label="Knowledge" />
         ) : (
           <>
-            <Text style={styles.subtitle}>SOPs, how-tos and training material for your team.</Text>
+            <ScrollView keyboardShouldPersistTaps="handled"><View style={{paddingHorizontal:14,paddingTop:12}}><DirectorySearch label="Search categories" value={term} set={setTerm}/></View>
+            {loading && <Text style={styles.subtitle}>Loading categories…</Text>}
+            {!loading && !!term.trim()&&!results.length&&!(uncategorisedCount&&matchesDirectory(term,"Uncategorised"))&&<Text style={styles.empty}>No matching categories</Text>}
             <View style={styles.grid}>
-              {(categories ?? []).map((category) => (
-                <Pressable key={category.id} style={styles.tile} onPress={() => router.push(`/knowledge/categories/${category.id}`)}>
+              {results.map((category) => (
+                <Pressable accessibilityRole="button" key={category.id} style={styles.tile} onPress={() => router.push(`/knowledge/categories/${category.id}`)}>
                   <Text style={styles.tileEmoji}>📚</Text>
                   <Text style={styles.tileLabel}>{category.name}</Text>
                 </Pressable>
               ))}
-              {!uncategorisedCount ? null : (
-                <Pressable style={styles.tile} onPress={() => router.push("/knowledge/categories/uncategorised")}>
+              {!uncategorisedCount || !matchesDirectory(term,"Uncategorised") ? null : (
+                <Pressable accessibilityRole="button" style={styles.tile} onPress={() => router.push("/knowledge/categories/uncategorised")}>
                   <Text style={styles.tileEmoji}>📄</Text>
-                  <Text style={styles.tileLabel}>Uncategorised</Text>
+                  <Text style={styles.tileLabel}>Uncategorised ({uncategorisedCount})</Text>
                 </Pressable>
               )}
             </View>
-            {!loading && (categories ?? []).length === 0 && !uncategorisedCount ? (
+            {!loading && !term.trim() && (categories ?? []).length === 0 && !uncategorisedCount ? (
               <Text style={styles.empty}>No articles yet.</Text>
             ) : null}
-          </>
+          </ScrollView></>
         )}
       </SafeAreaView>
     </>
@@ -89,20 +94,20 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     subtitle: { color: tokens.textMuted, padding: 16, paddingBottom: 4, fontSize: font.body - 1, ...mono },
-    grid: { flexDirection: "row" as const, flexWrap: "wrap" as const, padding: 12, gap: 12 },
+    grid: { flexDirection: "row" as const, flexWrap: "wrap" as const, padding: 12, paddingBottom: 40, gap: 12 },
     tile: {
-      width: "46%" as const,
-      aspectRatio: 1.3,
+      flexBasis: "46%" as const, flexGrow: 1,
+      minHeight: 108, padding: 12,
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 4,
+      borderRadius: 18,
       alignItems: "center" as const,
       justifyContent: "center" as const,
       gap: 8,
-      boxShadow: `0 0 10px ${tokens.accentGlow}`,
+
     },
     tileEmoji: { fontSize: 32 },
     tileLabel: {
@@ -110,8 +115,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontWeight: "700" as const,
       color: tokens.textPrimary,
       textAlign: "center" as const,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
+
       ...mono,
     },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 24, ...mono },

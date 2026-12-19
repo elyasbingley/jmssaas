@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../../components/theme/TouchControls";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -109,16 +110,14 @@ export default function PurchaseOrderNewScreen() {
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.title}>{isQuoteRequest ? "New Quote Request" : "New Work Order"}</Text>
       </View>
 
       {!isOnline ? (
         <ThemedRequiresConnectionNotice label="Purchase orders" />
       ) : (
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <Text style={styles.subheading}>{subcontractor?.company_name ?? "..."}</Text>
 
           {complianceHold ? (
@@ -127,20 +126,20 @@ export default function PurchaseOrderNewScreen() {
             </Text>
           ) : null}
 
-          <Pressable
+          <PickerField
             style={[styles.pickerField, styles.fieldSpacing, lockedFromJob && styles.pickerFieldDisabled]}
             onPress={() => !lockedFromJob && setJobPickerVisible(true)}
           >
             <Text style={styles.pickerFieldLabel}>Job</Text>
             <Text style={styles.pickerFieldValue}>{selectedJob?.title ?? "Select a job"}</Text>
-          </Pressable>
+          </PickerField>
 
-          <Pressable style={[styles.pickerField, styles.fieldSpacing]} onPress={() => setContactPickerVisible(true)}>
+          <PickerField style={[styles.pickerField, styles.fieldSpacing]} onPress={() => setContactPickerVisible(true)}>
             <Text style={styles.pickerFieldLabel}>Contact (optional)</Text>
             <Text style={styles.pickerFieldValue}>
               {selectedContact ? `${selectedContact.first_name} ${selectedContact.last_name ?? ""}`.trim() : "Use primary contact"}
             </Text>
-          </Pressable>
+          </PickerField>
 
           <Text style={styles.sectionHeading}>{isQuoteRequest ? "Scope of work" : "Line items"}</Text>
           <PoLineItemEditor items={lineItems} onChange={setLineItems} />
@@ -184,13 +183,13 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     screen: { flex: 1, backgroundColor: tokens.background },
     header: { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-    title: { ...mono, fontSize: font.title, fontWeight: "700" as const, color: tokens.textPrimary },
+    title: { ...mono, fontSize: font.title + 2, fontWeight: "800" as const, color: tokens.textPrimary, flexShrink: 1 },
     container: { flex: 1, backgroundColor: tokens.background },
     link: { ...mono, color: tokens.accent, fontWeight: "600" as const, fontSize: font.body },
     subheading: { ...mono, fontSize: font.label, color: tokens.textMuted, marginBottom: 12 },
-    holdNotice: { ...mono, color: tokens.danger, borderWidth: 1, borderColor: tokens.danger, backgroundColor: tokens.surface, borderRadius: 4, padding: 10, fontSize: font.label, marginBottom: 12 },
+    holdNotice: { ...mono, color: tokens.danger, borderWidth: 1, borderColor: tokens.danger, backgroundColor: tokens.surface, borderRadius: 14, padding: 10, fontSize: font.label, marginBottom: 12 },
     fieldSpacing: { marginBottom: 12 },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.surface },
+    pickerField: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.surface },
     pickerFieldDisabled: { backgroundColor: tokens.background },
     pickerFieldLabel: { ...mono, fontSize: font.label, color: tokens.textMuted, marginBottom: 2 },
     pickerFieldValue: { ...mono, fontSize: font.body, color: tokens.textPrimary },

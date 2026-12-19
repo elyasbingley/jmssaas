@@ -17,14 +17,14 @@ export function Readout({ label, value, onPress, danger }: ReadoutProps) {
   const content = (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={[styles.value, danger && styles.valueDanger]} numberOfLines={2}>
+      <Text style={[styles.value, danger && styles.valueDanger]}>
         {value}
       </Text>
     </View>
   );
   if (!onPress) return content;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.target, pressed && styles.pressed]}>
       {content}
     </Pressable>
   );
@@ -38,10 +38,12 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       alignItems: "center" as const,
       gap: 12,
     },
+    target: { minHeight: 44, justifyContent: "center" as const },
     pressed: {
       opacity: 0.6,
     },
     label: {
+      maxWidth: "46%" as const,
       color: tokens.textMuted,
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.label,

@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -45,6 +46,7 @@ export default function ChannelsScreen() {
   const router = useRouter();
   const isOnline = useIsOnline();
   const styles = useThemedStyles(createStyles);
+  const [unreadOnly,setUnreadOnly] = useState(false);
 
   const { data: conversations, loading: conversationsLoading, refetch: refetchConversations } = useSupabaseFetch<
     (ChannelConversation & { clients: { name: string } | null })[]
@@ -111,11 +113,12 @@ export default function ChannelsScreen() {
     const merged = [...realRows, ...emailRows].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
     const trimmedSearch = search.trim().toLowerCase();
     return merged.filter((r) => {
+      if (unreadOnly && !r.unread) return false;
       if (channelFilter !== "all" && r.channelType !== channelFilter) return false;
-      if (trimmedSearch && !r.title.toLowerCase().includes(trimmedSearch) && !r.subtitle.toLowerCase().includes(trimmedSearch)) return false;
+      if (trimmedSearch && !r.title.toLowerCase().includes(trimmedSearch) && !(r.preview ?? "").toLowerCase().includes(trimmedSearch) && !r.subtitle.toLowerCase().includes(trimmedSearch)) return false;
       return true;
     });
-  }, [conversations, inboxMessages, channelFilter, search]);
+  }, [conversations, inboxMessages, channelFilter, search, unreadOnly]);
 
   const loading = conversationsLoading || inboxLoading;
 
@@ -124,9 +127,7 @@ export default function ChannelsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <View style={styles.headerRow}>
             <Text style={styles.title}>Channels</Text>
             <View style={styles.headerButtons}>
@@ -144,7 +145,9 @@ export default function ChannelsScreen() {
           <ThemedRequiresConnectionNotice label="Channels" />
         ) : (
           <>
-            <Text style={styles.subtitle}>Every conversation with a client, in one place.</Text>
+            <Pressable accessibilityRole="button" accessibilityState={{selected:unreadOnly}} onPress={()=>setUnreadOnly(!unreadOnly)} style={{minHeight:44,justifyContent:"center"}}>
+              <Text style={styles.subtitle}>{rows.length} {unreadOnly?"unread":"conversations"}   ·   {unreadOnly?"Show all":"Show unread"}</Text>
+            </Pressable>
 
             <View style={styles.filterBar}>
               {(["all", "sms", "whatsapp", "messenger", "instagram", "email", "missed_call"] as (ChannelTypeOrEmail | "all")[]).map((f) => (
@@ -157,13 +160,13 @@ export default function ChannelsScreen() {
             </View>
             <TextInput
               style={styles.search}
-              placeholder="Search..."
+              placeholder="Search name, number or preview"
               placeholderTextColor={styles.searchPlaceholder.color}
               value={search}
               onChangeText={setSearch}
             />
 
-            <FlatList
+            <FlatList keyboardShouldPersistTaps="handled"
               style={{ flex: 1 }}
               data={rows}
               keyExtractor={(item) => item.id}
@@ -200,14 +203,14 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    headerRow: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const },
+    headerRow: { flexWrap: "wrap" as const, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const },
     headerButtons: { flexDirection: "row" as const, gap: 8 },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
-    newButton: { borderWidth: 1, borderColor: tokens.accent, borderRadius: 3, paddingVertical: 6, paddingHorizontal: 10 },
+    title: { fontSize: font.title + 3, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0, ...mono },
+    newButton: { minHeight: 44, borderWidth: 1, borderColor: tokens.accent, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 10 },
     newButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, textTransform: "uppercase" as const, ...mono },
     subtitle: { color: tokens.textMuted, paddingHorizontal: 16, paddingTop: 4, fontSize: font.label, ...mono },
     filterBar: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, paddingHorizontal: 16, paddingTop: 10 },
-    filterChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
+    filterChip: { minHeight: 44, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
     filterChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     filterChipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label - 1, ...mono },
     filterChipTextActive: { color: tokens.accent },
@@ -217,7 +220,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       marginBottom: 4,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 14,
       paddingHorizontal: 12,
       paddingVertical: 8,
       fontSize: font.body - 1,
@@ -227,6 +230,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     searchPlaceholder: { color: tokens.textMuted },
     row: {
+      backgroundColor: tokens.surface, marginHorizontal: 14, marginBottom: 9, borderRadius: 17, borderColor: tokens.border, borderWidth: 1,
       flexDirection: "row" as const,
       alignItems: "center" as const,
       gap: 10,
@@ -239,7 +243,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     rowTitleRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6 },
     rowTitle: { fontSize: font.body - 1, fontWeight: "600" as const, color: tokens.textMuted, flexShrink: 1, ...mono },
     rowTitleUnread: { color: tokens.textPrimary },
-    unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: tokens.accent },
+    unreadDot: { width: 8, height: 8, borderRadius: 14, backgroundColor: tokens.accent },
     rowPreview: { fontSize: font.label, color: tokens.textMuted, marginTop: 2, ...mono },
     rowDate: { fontSize: font.label - 1, color: tokens.textMuted, flexShrink: 0, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, ...mono },

@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -164,16 +165,14 @@ export default function NewCalendarEventScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.canGoBack()?router.back():router.navigate("/")} />
           <Text style={styles.title}>New Event</Text>
         </View>
 
         {!isOnline ? (
           <ThemedRequiresConnectionNotice label="Calendar" />
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <ThemedFormField
               label="Title"
               placeholder="e.g. Roof inspection - Smith residence"
@@ -213,7 +212,7 @@ export default function NewCalendarEventScreen() {
             </View>
 
             <Text style={styles.sectionTitle}>Linked Job{lockedFromJob ? "" : " (optional)"}</Text>
-            <Pressable
+            <PickerField
               style={styles.pickerField}
               onPress={() => !lockedFromJob && setJobPickerVisible(true)}
               disabled={lockedFromJob}
@@ -221,23 +220,23 @@ export default function NewCalendarEventScreen() {
               <Text style={jobCard ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                 {jobCard?.title ?? "None"}
               </Text>
-            </Pressable>
+            </PickerField>
 
             {jobCard ? (
               <View style={styles.fieldSpacing}>
                 <Text style={styles.sectionTitle}>Technician (optional)</Text>
-                <Pressable style={styles.pickerField} onPress={() => setTechnicianPickerVisible(true)}>
+                <PickerField style={styles.pickerField} onPress={() => setTechnicianPickerVisible(true)}>
                   <Text style={technician ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                     {technician?.full_name ?? "Unassigned"}
                   </Text>
-                </Pressable>
+                </PickerField>
               </View>
             ) : null}
 
             <Text style={styles.sectionTitle}>Linked Task (optional)</Text>
-            <Pressable style={styles.pickerField} onPress={() => setTaskPickerVisible(true)}>
+            <PickerField style={styles.pickerField} onPress={() => setTaskPickerVisible(true)}>
               <Text style={task ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>{task?.title ?? "None"}</Text>
-            </Pressable>
+            </PickerField>
 
             {formError ? <Text style={styles.error}>{formError}</Text> : null}
 
@@ -286,7 +285,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 7, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
     sectionTitle: {
       fontSize: font.label,
       fontWeight: "700" as const,
@@ -297,13 +296,13 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       marginBottom: 6,
       ...mono,
     },
-    fieldSpacing: { marginTop: 16 },
+    fieldSpacing: { marginTop: 14, backgroundColor:tokens.surface,borderRadius:18,padding:12 },
     multiline: { minHeight: 70, textAlignVertical: "top" as const },
     allDayRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, marginTop: 16 },
-    checkbox: { width: 20, height: 20, borderRadius: 3, borderWidth: 1, borderColor: tokens.border },
+    checkbox: { width: 24, height: 24, borderRadius: 8, borderWidth: 1, borderColor: tokens.border },
     checkboxChecked: { backgroundColor: tokens.accent, borderColor: tokens.accent },
     allDayLabel: { fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    pickerField: { minHeight:50, borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 14, backgroundColor: tokens.surface },
     pickerFieldText: { fontSize: font.body, color: tokens.textPrimary, ...mono },
     pickerFieldPlaceholder: { fontSize: font.body, color: tokens.textMuted, ...mono },
     error: { color: tokens.danger, marginTop: 12, ...mono },

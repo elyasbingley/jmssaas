@@ -43,7 +43,7 @@ export function TimesheetCard() {
     <View style={styles.card}>
       <View style={styles.headerRow}>
         <Text style={styles.heading}>Timesheet</Text>
-        <Pressable onPress={() => router.push("/timesheet")} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/timesheet")} hitSlop={8}>
           <Text style={styles.link}>My timesheet ›</Text>
         </Pressable>
       </View>
@@ -51,15 +51,16 @@ export function TimesheetCard() {
       {!shift ? (
         <>
           <Text style={styles.status}>You're clocked off.</Text>
-          <Pressable style={[styles.primaryButton, busy && styles.disabled]} disabled={busy} onPress={() => void perform({ kind: "clock_on" })}>
+          <Pressable accessibilityRole="button" style={[styles.primaryButton, busy && styles.disabled]} disabled={busy} onPress={() => void perform({ kind: "clock_on" })}>
             <Text style={styles.primaryButtonText}>Clock on</Text>
           </Pressable>
         </>
       ) : (
         <>
-          <Text style={styles.status}>
+          <Text style={styles.elapsed}>{formatMinutes(entryMinutes(shift, now))}</Text>
+          <Text style={styles.current}>
             Clocked on since {startedEarlierDay ? `${new Date(shift.started_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ` : ""}
-            {clock(shift.started_at)} · {formatMinutes(entryMinutes(shift, now))}
+            {clock(shift.started_at)}
           </Text>
           {startedEarlierDay ? (
             <Text style={styles.warning}>This shift started on an earlier day. If you forgot to clock off, clock off now and fix the finish time in My timesheet.</Text>
@@ -74,6 +75,8 @@ export function TimesheetCard() {
               return (
                 <Pressable
                   key={type}
+                  accessibilityRole="button"
+                  accessibilityState={{selected:active,disabled:busy}}
                   style={[styles.activityButton, active && styles.activityButtonActive, busy && styles.disabled]}
                   disabled={busy}
                   onPress={() => void perform(active ? { kind: "stop_activity" } : { kind: "start", activityType: type })}
@@ -86,11 +89,11 @@ export function TimesheetCard() {
             })}
           </View>
           {activity?.activity_type === "job" ? (
-            <Pressable style={[styles.secondaryButton, busy && styles.disabled]} disabled={busy} onPress={() => void perform({ kind: "stop_activity" })}>
+            <Pressable accessibilityRole="button" style={[styles.secondaryButton, busy && styles.disabled]} disabled={busy} onPress={() => void perform({ kind: "stop_activity" })}>
               <Text style={styles.secondaryButtonText}>Stop job time</Text>
             </Pressable>
           ) : null}
-          <Pressable style={[styles.secondaryButton, busy && styles.disabled]} disabled={busy} onPress={confirmClockOff}>
+          <Pressable accessibilityRole="button" style={[styles.secondaryButton, busy && styles.disabled]} disabled={busy} onPress={confirmClockOff}>
             <Text style={styles.secondaryButtonText}>Clock off</Text>
           </Pressable>
         </>
@@ -101,7 +104,7 @@ export function TimesheetCard() {
 
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
-  const button = { borderRadius: 3, borderWidth: 1, paddingVertical: 12, alignItems: "center" as const };
+  const button = { minHeight:44, justifyContent:"center" as const, paddingHorizontal:8, borderRadius: 16, borderWidth: 1, paddingVertical: 12, alignItems: "center" as const };
   return {
     card: {
       marginHorizontal: 12,
@@ -111,18 +114,19 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       backgroundColor: tokens.surface,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 4,
+      borderRadius: 16,
     },
-    headerRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const },
+    elapsed: { ...mono, fontSize:font.title+8, fontWeight:"800" as const, color:tokens.accent },
+    headerRow: { flexWrap:"wrap" as const, flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const },
     heading: { fontSize: font.label, fontWeight: "700" as const, color: tokens.textMuted, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, fontSize: font.label, ...mono },
-    status: { color: tokens.textPrimary, fontSize: font.body, fontWeight: "700" as const, ...mono },
+    status: { color: tokens.textPrimary, fontSize: font.body + 3, fontWeight: "700" as const, ...mono },
     current: { color: tokens.textMuted, fontSize: font.label, ...mono },
     warning: { color: tokens.warning, fontSize: font.label, ...mono },
-    activityRow: { flexDirection: "row" as const, gap: 8 },
-    activityButton: { ...button, flex: 1, borderColor: tokens.border, backgroundColor: tokens.background },
+    activityRow: { flexWrap:"wrap" as const, flexDirection: "row" as const, gap: 8 },
+    activityButton: { ...button, flexGrow: 1, flexBasis: 95, borderColor: tokens.border, backgroundColor: tokens.background },
     activityButtonActive: { borderColor: tokens.accent, backgroundColor: tokens.accentGlow },
-    activityButtonText: { color: tokens.textPrimary, fontWeight: "600" as const, fontSize: font.label, ...mono },
+    activityButtonText: { textAlign:"center" as const, color: tokens.textPrimary, fontWeight: "600" as const, fontSize: font.label, ...mono },
     activityButtonTextActive: { color: tokens.accent },
     primaryButton: { ...button, borderColor: tokens.accent, backgroundColor: tokens.accent },
     primaryButtonText: { color: tokens.background, fontWeight: "700" as const, fontSize: font.body, textTransform: "uppercase" as const, letterSpacing: 1, ...mono },

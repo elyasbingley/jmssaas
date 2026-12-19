@@ -1,41 +1,34 @@
-import { Tabs } from "expo-router";
-import { Text, type ColorValue } from "react-native";
-import { useTheme } from "../../lib/theme-context";
-import { useUnreadNotificationCount } from "../../lib/use-notifications";
-
-// Bottom tab bar - just Home, Jobs, Notifications, More now. Every other
-// section (Channels, Tasks, Calendar, Settings, Sales' old children) moved
-// to top-level (non-tab) routes - see app/_layout.tsx - reached from a
-// Home icon, a tile, or the More screen instead of its own tab. Each tab
-// still wraps its own native Stack (see the _layout.tsx inside jobs/,
-// notifications/, more/) for native stack transitions when drilling in.
-// The bits of the tab navigator's state the Jobs tab listener reads.
+import {useTheme} from "../../lib/theme-context";
+import {Tabs} from "expo-router";
+import {useState} from "react";
+import {View} from "react-native";
+import {useSafeAreaInsets} from "react-native-safe-area-context";
+import {Navigation} from "../../components/FieldBar";
+import {QuickActions} from "../../components/QuickActions";
 type TabRoute = { key: string; name: string; params?: object; state?: { routes: { name: string }[] } };
 
-function TabIcon({ emoji, color }: { emoji: string; color: ColorValue }) {
-  return <Text style={{ fontSize: 20, color }}>{emoji}</Text>;
-}
 
-export default function TabsLayout() {
-  const { tokens } = useTheme();
-  const unreadCount = useUnreadNotificationCount();
-  return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: tokens.accent,
-        tabBarInactiveTintColor: tokens.textMuted,
-        tabBarStyle: { backgroundColor: tokens.surface, borderTopColor: tokens.border },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{ title: "Home", tabBarIcon: ({ color }) => <TabIcon emoji="🏠" color={color} /> }}
-      />
-      <Tabs.Screen
-        name="jobs"
-        options={{ title: "Jobs", tabBarIcon: ({ color }) => <TabIcon emoji="🛠️" color={color} /> }}
-        listeners={({ navigation }) => ({
+export default function TabsLayout(){
+ const {tokens}=useTheme();
+ const [quick,setQuick]=useState(false);
+ const insets=useSafeAreaInsets();
+ const names:Record<string,string>={Home:"index",Jobs:"jobs",Calendar:"planner",More:"more"};
+ return <>
+ <Tabs screenOptions={{headerShown:false}} tabBar={({state,navigation})=>{
+   const active=Object.keys(names).find(k=>names[k]===state.routes[state.index]?.name)||"";
+   return <View style={{paddingBottom:insets.bottom,backgroundColor:tokens.background}}>
+     <Navigation active={active} disabled={false} go={name=>{
+       if(name==="Add"){setQuick(true);return}
+       const route=state.routes.find(r=>r.name===names[name]);
+       if(!route)return;
+       const event=navigation.emit({type:"tabPress",target:route.key,canPreventDefault:true});
+       if(!event.defaultPrevented&&name!==active)navigation.navigate(route.name);
+     }}/>
+   </View>
+ }}>
+ <Tabs.Screen name="index"/>
+ <Tabs.Screen name="jobs"
+ listeners={({ navigation }) => ({
           // Tapping Jobs always shows the job list, even when the tab was
           // last left on a job card (or a job was opened from Home, so the
           // tab holds a card with no list underneath). Resetting the tab's
@@ -54,18 +47,11 @@ export default function TabsLayout() {
           },
         })}
       />
-      <Tabs.Screen
-        name="notifications"
-        options={{
-          title: "Notifications",
-          tabBarIcon: ({ color }) => <TabIcon emoji="🔔" color={color} />,
-          tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
-        }}
-      />
-      <Tabs.Screen
-        name="more"
-        options={{ title: "More", tabBarIcon: ({ color }) => <TabIcon emoji="☰" color={color} /> }}
-      />
-    </Tabs>
-  );
+
+ <Tabs.Screen name="planner"/>
+ <Tabs.Screen name="more"/>
+ <Tabs.Screen name="notifications" options={{href:null}}/>
+ </Tabs>
+ {quick&&<QuickActions close={()=>setQuick(false)}/>}
+ </>
 }

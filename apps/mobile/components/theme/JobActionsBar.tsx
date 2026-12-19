@@ -19,12 +19,12 @@ export function JobActionsBar({ quickActions, onAction, onMore }: JobActionsBarP
       {quickActions.map((id) => {
         const action = getActionDefinition(id);
         return (
-          <Pressable key={id} style={styles.button} onPress={() => onAction(id)} hitSlop={6}>
+          <Pressable key={id} accessibilityRole="button" accessibilityLabel={action.label} style={({ pressed }) => [styles.button, pressed && styles.pressed]} onPress={() => onAction(id)}>
             <Text style={styles.icon}>{action.icon}</Text>
           </Pressable>
         );
       })}
-      <Pressable style={styles.button} onPress={onMore} hitSlop={6}>
+      <Pressable accessibilityRole="button" accessibilityLabel="More job actions and quick action settings" style={[styles.button, styles.more]} onPress={onMore}>
         <Text style={styles.icon}>⋮</Text>
       </Pressable>
     </View>
@@ -38,17 +38,22 @@ function createStyles({ tokens, font }: StyleTheme) {
       borderTopWidth: 1,
       borderTopColor: tokens.border,
       backgroundColor: tokens.surface,
-      boxShadow: `0 0 12px ${tokens.accentGlow}`,
+      padding: 8,
+      gap: 6,
     },
     button: {
       flex: 1,
       alignItems: "center" as const,
       justifyContent: "center" as const,
-      paddingVertical: 10,
+      backgroundColor: tokens.background,
+      borderRadius: 16,
+      paddingVertical: 8,
       // Meets the ~44pt/48dp minimum recommended touch target on a Pixel
       // 9 Pro XL's higher density display.
       minHeight: 56,
     },
+    more: { backgroundColor: tokens.accentGlow },
+    pressed: { opacity: 0.6 },
     icon: { fontSize: font.title + 6, color: tokens.accent },
   };
 }

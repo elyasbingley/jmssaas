@@ -107,11 +107,11 @@ export function MaterialTallyCounter({
               {item.name}
             </Text>
             <View style={styles.stepper}>
-              <Pressable style={styles.stepperButton} onPress={() => handleAdjust(item.id, -1)}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${item.name}`} style={styles.stepperButton} onPress={() => handleAdjust(item.id, -1)}>
                 <Text style={styles.stepperButtonText}>-</Text>
               </Pressable>
               <Text style={styles.stepperCount}>{item.count}</Text>
-              <Pressable style={[styles.stepperButton, styles.stepperButtonPlus]} onPress={() => handleAdjust(item.id, 1)}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${item.name}`} style={[styles.stepperButton, styles.stepperButtonPlus]} onPress={() => handleAdjust(item.id, 1)}>
                 <Text style={styles.stepperButtonTextPlus}>+</Text>
               </Pressable>
             </View>
@@ -145,26 +145,26 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return StyleSheet.create({
     addRow: { flexDirection: "row", gap: 8, marginTop: 12, marginBottom: 12 },
-    addInput: { flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: tokens.textPrimary, backgroundColor: tokens.background, ...mono },
+    addInput: { flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: tokens.textPrimary, backgroundColor: tokens.background, ...mono },
     placeholder: { color: tokens.textMuted },
-    addButton: { backgroundColor: tokens.accent, borderRadius: 8, paddingHorizontal: 18, justifyContent: "center" },
+    addButton: { minHeight: 48, backgroundColor: tokens.accent, borderRadius: 14, paddingHorizontal: 18, justifyContent: "center" },
     addButtonText: { color: tokens.background, fontWeight: "700", ...mono },
     empty: { color: tokens.textMuted, fontSize: 14, ...mono },
-    itemRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border },
-    itemName: { flex: 1, fontSize: 15, fontWeight: "600", color: tokens.textPrimary, ...mono },
+    itemRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10, padding: 12, borderWidth: 1, borderRadius: 16, marginTop: 8, borderColor: tokens.border, backgroundColor: tokens.surface },
+    itemName: { flexGrow: 1, flexBasis: 96, fontSize: 15, fontWeight: "600", color: tokens.textPrimary, ...mono },
     stepper: { flexDirection: "row", alignItems: "center", gap: 8 },
     stepperButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: tokens.border, alignItems: "center", justifyContent: "center" },
     stepperButtonPlus: { backgroundColor: tokens.accent },
     stepperButtonText: { fontSize: 20, fontWeight: "800", color: tokens.textPrimary, ...mono },
     stepperButtonTextPlus: { fontSize: 20, fontWeight: "800", color: tokens.background, ...mono },
-    stepperCount: { width: 28, textAlign: "center", fontSize: 16, fontWeight: "700", color: tokens.textPrimary, ...mono },
+    stepperCount: { minWidth: 28, textAlign: "center", fontSize: 16, fontWeight: "700", color: tokens.textPrimary, ...mono },
     deleteLink: { color: tokens.danger, fontWeight: "600", fontSize: 13, ...mono },
     error: { color: tokens.danger, marginTop: 10, ...mono },
     success: { color: tokens.accent, marginTop: 10, ...mono },
-    saveButton: { backgroundColor: tokens.accent, borderRadius: 8, paddingVertical: 14, alignItems: "center", marginTop: 16, boxShadow: `0 0 12px ${tokens.accentGlow}` },
+    saveButton: { minHeight: 48, backgroundColor: tokens.accent, borderRadius: 14, paddingVertical: 14, alignItems: "center", marginTop: 16 },
     saveButtonDisabled: { opacity: 0.6 },
     saveButtonText: { color: tokens.background, fontWeight: "700", fontSize: 16, ...mono },
-    transferButton: { borderWidth: 1, borderColor: tokens.accent, borderRadius: 8, paddingVertical: 14, alignItems: "center", marginTop: 10 },
+    transferButton: { minHeight: 48, borderWidth: 1, borderColor: tokens.accent, borderRadius: 14, paddingVertical: 14, alignItems: "center", marginTop: 10 },
     transferButtonText: { color: tokens.accent, fontWeight: "700", fontSize: 15, ...mono },
   });
 }

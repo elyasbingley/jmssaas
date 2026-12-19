@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -10,25 +11,24 @@ import { Readout } from "../components/theme/Readout";
 
 export default function UISettingsScreen() {
   const router = useRouter();
-  const { tokens, prefs, setAccent, setFontSize, setFontFamily } = useTheme();
+  const { tokens, prefs, modern, setModern, setAccent, setFontSize, setFontFamily } = useTheme();
   const styles = useThemedStyles(createStyles);
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Text style={styles.backLink}>‹ BACK</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.headerTitle}>UI Settings</Text>
         <View style={{ width: 60 }} />
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <Panel title="Accent Colour" status={ACCENT_OPTIONS.find((a) => a.id === prefs.accent)?.label}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
+        <Panel title="Appearance"><SegmentButton label="JMS" selected={modern} onPress={()=>setModern(true)}/><SegmentButton label="Custom colours and font" selected={!modern} onPress={()=>setModern(false)}/></Panel>
+        <Panel title="Accent Colour" status={modern?"Mint":ACCENT_OPTIONS.find((a) => a.id === prefs.accent)?.label}>
           <View style={styles.swatchRow}>
             {ACCENT_OPTIONS.map((option) => (
-              <AccentSwatch key={option.id} id={option.id} label={option.label} selected={option.id === prefs.accent} onPress={() => setAccent(option.id)} />
+              <AccentSwatch key={option.id} id={option.id} label={option.label} selected={!modern&&option.id === prefs.accent} onPress={() => setAccent(option.id)} />
             ))}
           </View>
         </Panel>
@@ -53,21 +53,21 @@ export default function UISettingsScreen() {
                 key={option.id}
                 id={option.id}
                 label={option.label}
-                selected={option.id === prefs.fontFamily}
+                selected={!modern&&option.id === prefs.fontFamily}
                 onPress={() => setFontFamily(option.id)}
               />
             ))}
           </View>
         </Panel>
 
-        <Panel title="Live Preview" status="ONLINE">
+        <Panel title="Live Preview" status="SAMPLE">
           <Readout label="Job Status" value="IN PROGRESS" />
           <Readout label="Technician" value="J. BINGLEY" />
           <Readout label="Priority" value="HIGH" danger />
         </Panel>
 
         <Text style={[styles.footnote, { color: tokens.textMuted }]}>
-          Changes apply immediately across the app and are saved to this device.
+          Choosing a colour or font switches to Custom. Preferences are saved on this device.
         </Text>
       </ScrollView>
     </SafeAreaView>
@@ -144,14 +144,14 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       color: tokens.accent,
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.body,
-      letterSpacing: 1,
+      letterSpacing: 0.2,
     },
     headerTitle: {
       color: tokens.textPrimary,
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.title,
       letterSpacing: 2,
-      textTransform: "uppercase" as const,
+
     },
     swatchRow: {
       flexDirection: "row" as const,
@@ -190,7 +190,7 @@ function createSwatchStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.label - 1,
       textAlign: "center" as const,
-      textTransform: "uppercase" as const,
+
     },
   };
 }
@@ -201,7 +201,7 @@ function createSegmentStyles({ tokens, font, fontFamily }: StyleTheme) {
       flex: 1,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 14,
       paddingVertical: 10,
       alignItems: "center" as const,
     },
@@ -213,8 +213,8 @@ function createSegmentStyles({ tokens, font, fontFamily }: StyleTheme) {
       color: tokens.textMuted,
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.body,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
+
     },
     segmentTextSelected: {
       color: tokens.accent,
@@ -229,7 +229,7 @@ function createFontRowStyles({ tokens, font, fontFamily }: StyleTheme) {
       alignItems: "center" as const,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 18,
       padding: 10,
       gap: 8,
     },
@@ -240,8 +240,8 @@ function createFontRowStyles({ tokens, font, fontFamily }: StyleTheme) {
       color: tokens.textMuted,
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.label,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
+
       marginBottom: 3,
     },
     rowLabelSelected: {

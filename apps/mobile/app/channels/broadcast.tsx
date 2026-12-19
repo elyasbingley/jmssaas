@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -139,9 +140,7 @@ export default function WhatsappBroadcastScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>WhatsApp Broadcast</Text>
     </View>
   );
@@ -175,7 +174,7 @@ export default function WhatsappBroadcastScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           <Text style={styles.sectionTitle}>Template</Text>
           {(templates ?? []).length === 0 ? (
             <Text style={styles.empty}>No active templates - register one in Settings &gt; WhatsApp Templates first.</Text>
@@ -272,7 +271,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 3, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     sectionTitle: {
       fontSize: font.label,
@@ -286,18 +285,18 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 16, ...mono },
     mutedNote: { color: tokens.textMuted, fontSize: font.label, marginBottom: 6, ...mono },
-    templateRow: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, padding: 10, marginBottom: 8 },
+    templateRow: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, padding: 10, marginBottom: 8 },
     templateRowActive: { borderColor: tokens.accent, backgroundColor: tokens.accentGlow },
     templateRowTitle: { fontWeight: "700" as const, color: tokens.textPrimary, fontSize: font.body - 1, ...mono },
     templateRowBody: { color: tokens.textMuted, fontSize: font.label, ...mono },
     variableBlock: { marginBottom: 12 },
     fieldLabel: { color: tokens.textMuted, fontSize: font.label, marginBottom: 6, ...mono },
     modeRow: { flexDirection: "row" as const, gap: 8, marginBottom: 6 },
-    modeChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
+    modeChip: { minHeight: 44, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
     modeChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     modeChipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     modeChipTextActive: { color: tokens.accent },
-    textInput: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 10, backgroundColor: tokens.background, color: tokens.textPrimary, fontSize: font.body, marginBottom: 8, ...mono },
+    textInput: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 10, backgroundColor: tokens.background, color: tokens.textPrimary, fontSize: font.body, marginBottom: 8, ...mono },
     placeholderColor: { color: tokens.textMuted },
     clientRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, paddingVertical: 6 },
     checkbox: { fontSize: font.body, color: tokens.accent, ...mono },

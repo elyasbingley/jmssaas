@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -154,9 +155,7 @@ export default function InboxMessageScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>Message</Text>
     </View>
   );
@@ -190,7 +189,7 @@ export default function InboxMessageScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <Text style={styles.title}>{message.subject || "(no subject)"}</Text>
           <Text style={styles.meta}>
             {message.from_name ? `${message.from_name} · ` : ""}
@@ -253,11 +252,11 @@ export default function InboxMessageScreen() {
                   </Pressable>
                 ) : (
                   <>
-                    <Pressable style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
+                    <PickerField style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
                       <Text style={existingClient ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                         {existingClient ? existingClient.name : "Use an existing client (optional)"}
                       </Text>
-                    </Pressable>
+                    </PickerField>
                     {!existingClient ? (
                       <>
                         <ThemedFormField label="Client name" value={clientName} onChangeText={setClientName} />
@@ -313,16 +312,16 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 3, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     title: { fontSize: font.title - 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     meta: { fontSize: font.label, color: tokens.textMuted, marginTop: 4, marginBottom: 12, ...mono },
     body: { fontSize: font.body - 1, color: tokens.textPrimary, lineHeight: 20, marginBottom: 12, ...mono },
     attachmentRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8, marginBottom: 16 },
-    attachmentChip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 3, paddingHorizontal: 10, paddingVertical: 6 },
+    attachmentChip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 },
     attachmentChipText: { fontSize: font.label, fontWeight: "600" as const, color: tokens.accent, ...mono },
     resolvedText: { fontSize: font.body - 1, color: tokens.textMuted, ...mono },
-    section: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, padding: 14, gap: 10, marginBottom: 16 },
+    section: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, padding: 14, gap: 10, marginBottom: 16 },
     sectionHeaderRow: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const },
     sectionTitle: {
       fontSize: font.label,
@@ -332,9 +331,9 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       letterSpacing: 1.2,
       ...mono,
     },
-    confidenceBadge: { borderWidth: 1, borderColor: tokens.warning, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 2 },
+    confidenceBadge: { borderWidth: 1, borderColor: tokens.warning, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 2 },
     confidenceBadgeText: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.warning, ...mono },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.background },
     pickerFieldText: { fontSize: font.body, color: tokens.textPrimary, ...mono },
     pickerFieldPlaceholder: { fontSize: font.body, color: tokens.textMuted, ...mono },
     multiline: { minHeight: 80, textAlignVertical: "top" as const },

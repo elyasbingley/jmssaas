@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -116,9 +117,7 @@ export default function MatrixScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.backRow}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
         </View>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Matrix</Text>
@@ -172,7 +171,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     backRow: { paddingHorizontal: 16, paddingTop: 12 },
     header: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 7, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
 
     // One continuous bordered box holding the whole cross, not a grid of
@@ -180,7 +179,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     // carries only the border(s) it needs (see DIVIDER) so together they
     // draw a single "+" through the middle, same shape as the desktop
     // Matrix view's own divider.
-    grid: { flex: 1, marginHorizontal: 12, marginBottom: 8, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, overflow: "hidden" as const },
+    grid: { flex: 1, marginHorizontal: 12, marginBottom: 8, borderWidth: 1, borderColor: tokens.border, borderRadius: 15, overflow: "hidden" as const },
     topHeaderRow: { flexDirection: "row" as const, height: 30, borderBottomWidth: 1, borderColor: tokens.border },
     cornerCell: { width: 26, borderRightWidth: 1, borderColor: tokens.border },
     colHeaderCell: { flex: 1, alignItems: "center" as const, justifyContent: "center" as const },
@@ -190,7 +189,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     axisText: { color: tokens.textMuted, fontSize: font.label - 1, fontWeight: "700" as const, letterSpacing: 1, ...mono },
     axisTextVertical: { transform: [{ rotate: "-90deg" }], width: 100, textAlign: "center" as const },
 
-    segment: { flex: 1, padding: 12, borderColor: tokens.border },
+    segment: { marginHorizontal: 0, marginVertical: 5, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1,  flex: 1, padding: 12, borderColor: tokens.border },
     segmentHeader: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6 },
     segmentIcon: { fontSize: font.body },
     segmentTitleGroup: { flexDirection: "row" as const, alignItems: "baseline" as const, gap: 6, flexShrink: 1 },
@@ -221,11 +220,11 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       padding: 12,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 4,
+      borderRadius: 15,
       backgroundColor: tokens.surface,
     },
     unsortedText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.body - 1, ...mono },
-    triageButton: { borderWidth: 1, borderColor: tokens.accent, borderRadius: 3, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: tokens.accentGlow },
+    triageButton: { borderWidth: 1, borderColor: tokens.accent, borderRadius: 15, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: tokens.accentGlow },
     triageButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, letterSpacing: 1, ...mono },
   };
 }

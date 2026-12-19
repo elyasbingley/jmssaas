@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -11,6 +12,7 @@ import {
   type JobLifecycleStage,
   type ServiceCategory,
 } from "@jmssaas/shared";
+import { readJobStage, type LocalJobStage } from "../lib/jobStage";
 import { useAuth } from "../lib/auth-context";
 import { useThemedStyles, type StyleTheme } from "../lib/use-themed-styles";
 import { ThemedModal } from "../components/theme/ThemedModal";
@@ -32,7 +34,8 @@ export default function JobSetupScreen() {
   const styles = useThemedStyles(createStyles);
 
   const { data: categories } = useQuery<ServiceCategory>("SELECT * FROM service_categories ORDER BY name");
-  const { data: stages } = useQuery<JobLifecycleStage>("SELECT * FROM job_lifecycle_stages ORDER BY position");
+  const { data: stageRows } = useQuery<LocalJobStage>("SELECT * FROM job_lifecycle_stages ORDER BY position");
+  const stages = stageRows.map(readJobStage);
 
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
   const [editingCategory, setEditingCategory] = useState<ServiceCategory | null>(null);
@@ -214,16 +217,14 @@ export default function JobSetupScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Job Card Setup</Text>
         </View>
 
         {!isAdmin ? (
           <Text style={styles.empty}>Only admins can manage job setup.</Text>
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <Text style={styles.sectionTitle}>Service Categories</Text>
             <Text style={styles.subtitle}>Tags shown on jobs, e.g. "Roof Restoration" or "Gutter Cleaning".</Text>
 
@@ -358,13 +359,13 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     sectionTitle: {
       fontSize: font.label,
       fontWeight: "700" as const,
       color: tokens.accent,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.4,
+
       ...mono,
     },
     secondSection: { marginTop: 28 },
@@ -385,7 +386,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       color: tokens.textMuted,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 14,
       paddingHorizontal: 6,
       paddingVertical: 2,
       ...mono,
@@ -399,12 +400,12 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       borderWidth: 1,
       borderColor: tokens.accent,
       backgroundColor: tokens.accentGlow,
-      borderRadius: 3,
+      borderRadius: 14,
       padding: 14,
       alignItems: "center" as const,
       marginTop: 16,
     },
-    addButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.body, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
+    addButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.body, letterSpacing: 0.2,  ...mono },
     fieldSpacing: { marginTop: 16 },
     switchRow: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, gap: 12 },
     switchLabel: { fontSize: font.body - 1, fontWeight: "600" as const, color: tokens.textPrimary, ...mono },
@@ -415,8 +416,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontWeight: "700" as const,
       color: tokens.accent,
       marginBottom: 4,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.4,
+
       ...mono,
     },
     modalActions: { flexDirection: "row" as const, justifyContent: "flex-end" as const, alignItems: "center" as const, gap: 20, marginTop: 16 },

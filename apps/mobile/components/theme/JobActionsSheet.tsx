@@ -43,8 +43,9 @@ export function JobActionsSheet({ visible, onClose, order, onReorder, onAction }
           if (!action) return null;
           const onBar = index < QUICK_ACTION_COUNT;
           return (
-            <View key={id} style={styles.row}>
+            <View key={id} style={[styles.row, onBar && styles.pinned]}>
               <Pressable
+                accessibilityRole="button"
                 style={styles.rowMain}
                 onPress={() => {
                   onAction(id);
@@ -54,22 +55,24 @@ export function JobActionsSheet({ visible, onClose, order, onReorder, onAction }
                 <Text style={styles.icon}>{action.icon}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.label}>{action.label}</Text>
-                  <Text style={onBar ? styles.badgeOnBar : styles.badgeMore}>{onBar ? "ON BAR" : "MORE"}</Text>
+                  <Text style={onBar ? styles.badgeOnBar : styles.badgeMore}>{onBar ? `Quick action ${index + 1}` : "More"}</Text>
                 </View>
               </Pressable>
               <View style={styles.moveButtons}>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Move ${action.label} up`}
                   disabled={index === 0}
                   onPress={() => onReorder(moveInOrder(order, index, -1))}
-                  hitSlop={6}
                   style={styles.moveButton}
                 >
                   <Text style={[styles.moveArrow, index === 0 && styles.moveArrowDisabled]}>↑</Text>
                 </Pressable>
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Move ${action.label} down`}
                   disabled={index === order.length - 1}
                   onPress={() => onReorder(moveInOrder(order, index, 1))}
-                  hitSlop={6}
                   style={styles.moveButton}
                 >
                   <Text style={[styles.moveArrow, index === order.length - 1 && styles.moveArrowDisabled]}>↓</Text>
@@ -93,7 +96,6 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontWeight: "700" as const,
       color: tokens.accent,
       fontFamily: fontFamily.mobileFontFamily,
-      textTransform: "uppercase" as const,
       letterSpacing: 1,
     },
     hint: { color: tokens.textMuted, fontSize: font.label, marginBottom: 6, fontFamily: fontFamily.mobileFontFamily },
@@ -102,20 +104,21 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       alignItems: "center" as const,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 16,
       padding: 8,
       gap: 8,
     },
+    pinned: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     rowMain: { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, flex: 1 },
     icon: { fontSize: font.title },
     label: { color: tokens.textPrimary, fontSize: font.body, fontFamily: fontFamily.mobileFontFamily },
-    badgeOnBar: { color: tokens.accent, fontSize: font.label - 2, letterSpacing: 1, fontFamily: fontFamily.mobileFontFamily },
-    badgeMore: { color: tokens.textMuted, fontSize: font.label - 2, letterSpacing: 1, fontFamily: fontFamily.mobileFontFamily },
-    moveButtons: { gap: 2 },
-    moveButton: { paddingHorizontal: 8, paddingVertical: 2 },
+    badgeOnBar: { color: tokens.accent, fontSize: font.label, fontFamily: fontFamily.mobileFontFamily },
+    badgeMore: { color: tokens.textMuted, fontSize: font.label, fontFamily: fontFamily.mobileFontFamily },
+    moveButtons: { flexDirection: "row" as const, gap: 4 },
+    moveButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: tokens.background, alignItems: "center" as const, justifyContent: "center" as const },
     moveArrow: { color: tokens.accent, fontSize: font.body },
     moveArrowDisabled: { color: tokens.textMuted, opacity: 0.4 },
-    closeButton: { marginTop: 8, alignSelf: "center" as const },
-    closeText: { color: tokens.accent, fontWeight: "600" as const, fontFamily: fontFamily.mobileFontFamily },
+    closeButton: { marginTop: 8, borderRadius: 16, backgroundColor: tokens.accent, padding: 14, alignItems: "center" as const },
+    closeText: { color: tokens.background, fontWeight: "600" as const, fontFamily: fontFamily.mobileFontFamily },
   };
 }

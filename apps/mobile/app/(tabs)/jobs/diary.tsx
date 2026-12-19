@@ -1,3 +1,4 @@
+import { BackButton } from "../../../components/theme/TouchControls";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -54,6 +55,9 @@ export default function JobDiaryScreen() {
   );
 
   const { notes, noteText, setNoteText, noteError, addNote } = useJobNotes(jobCardId);
+  const [query, setQuery] = useState("");
+  const term = query.trim().toLowerCase();
+  const visibleNotes = term ? notes.filter((note) => note.body.toLowerCase().includes(term)) : notes;
   const [uploading, setUploading] = useState(false);
 
   const handleUploadPhoto = async (photo: { base64: string; mimeType: string; fileExtension: string }) => {
@@ -172,15 +176,13 @@ export default function JobDiaryScreen() {
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Text style={styles.backLink}>‹ BACK</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.headerTitle}>Diary</Text>
         <View style={{ width: 60 }} />
       </View>
       {job ? <Text style={styles.jobTitle}>{job.title}</Text> : null}
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
         <Panel title="Device sync">
           <Text style={styles.noteBody}>
             {status.connecting ? "Connecting…" : isOnline ? "Connected" : "Disconnected"}
@@ -198,7 +200,7 @@ export default function JobDiaryScreen() {
             <Text style={styles.backLink}>{retrying || status.connecting ? "Connecting…" : "Reconnect sync"}</Text>
           </Pressable>
         </Panel>
-        <Panel title="Photos & Files">
+        <Panel title={`Photos & files · ${files.length}`}>
           <ThemedPhotoAttachments
             photos={files}
             uploading={uploading || marketingBusy || !!markAllProgress}
@@ -224,10 +226,10 @@ export default function JobDiaryScreen() {
           </Panel>
         ) : null}
 
-        <Panel title="Notes">
+        <Panel title={`Notes · ${notes.length}`}>
           <ThemedFormField
             label="Add a note"
-            placeholder="Note"
+            placeholder="What happened on this job?"
             value={noteText}
             onChangeText={setNoteText}
             multiline
@@ -236,7 +238,13 @@ export default function JobDiaryScreen() {
           {noteError ? <Text style={styles.dangerText}>{noteError}</Text> : null}
           <ThemedButton label="Add Note" onPress={addNote} />
 
-          {notes.map((note) => (
+          {notes.length > 1 || query ? (
+            <ThemedFormField label="Search notes" placeholder="Search this job’s notes" value={query} onChangeText={setQuery} />
+          ) : null}
+          {visibleNotes.length === 0 && notes.length > 0 ? (
+            <Text style={styles.empty}>No matching notes.</Text>
+          ) : null}
+          {visibleNotes.map((note) => (
             <View key={note.id} style={styles.noteRow}>
               <Text style={styles.noteBody}>{note.body}</Text>
               <Text style={styles.noteMeta}>{new Date(note.created_at).toLocaleString()}</Text>
@@ -271,8 +279,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       color: tokens.textPrimary,
       fontFamily: fontFamily.mobileFontFamily,
       fontSize: font.title,
-      letterSpacing: 2,
-      textTransform: "uppercase" as const,
+      fontWeight: "700" as const,
     },
     jobTitle: {
       color: tokens.textMuted,
@@ -283,9 +290,9 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     multiline: { minHeight: 70, textAlignVertical: "top" as const },
     dangerText: { color: tokens.danger, marginTop: 6, fontFamily: fontFamily.mobileFontFamily, fontSize: font.label },
-    noteRow: { marginTop: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: tokens.border },
-    noteBody: { fontSize: font.body, color: tokens.textPrimary, fontFamily: fontFamily.mobileFontFamily },
-    noteMeta: { fontSize: font.label - 1, color: tokens.textMuted, marginTop: 4, fontFamily: fontFamily.mobileFontFamily },
+    noteRow: { marginHorizontal: 0, marginVertical: 5, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
+    noteBody: { fontSize: font.body + 1, color: tokens.textPrimary, fontFamily: fontFamily.mobileFontFamily },
+    noteMeta: { fontSize: font.label, color: tokens.textMuted, marginTop: 4, fontFamily: fontFamily.mobileFontFamily },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 12, fontFamily: fontFamily.mobileFontFamily },
   };
 }

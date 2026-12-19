@@ -1,4 +1,5 @@
 import { jobVideoId, jobVideoUrl } from "@jmssaas/shared";
+import { BackButton } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -43,6 +44,7 @@ export default function BlogPostsScreen() {
   const isAdmin = profile?.role === "admin";
   const isOnline = useIsOnline();
   const styles = useThemedStyles(createStyles);
+  const [filterText,setFilterText] = useState("");
 
   const { data: posts, loading, error, refetch } = useSupabaseFetch<BlogPost[]>(async () => {
     if (!isOnline || !isAdmin) return [];
@@ -53,16 +55,14 @@ export default function BlogPostsScreen() {
   useRefetchOnFocus(refetch);
 
   const drafts = (posts ?? []).filter((p) => p.status === "draft");
-  const history = (posts ?? []).filter((p) => p.status !== "draft").slice(0, 10);
+  const history = (posts ?? []).filter((p) => p.status !== "draft" && [p.status,p.job_type,p.title,p.body,p.suburb].join(" ").toLowerCase().includes(filterText.trim().toLowerCase())).slice(0, 10);
 
   return (
     <>
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Blog Posts</Text>
         </View>
         {!isAdmin ? (
@@ -83,7 +83,9 @@ export default function BlogPostsScreen() {
               ))}
 
               <Text style={[styles.section, { marginTop: 20 }]}>Recent</Text>
-              {!loading && history.length === 0 ? <Text style={styles.muted}>Nothing published yet.</Text> : null}
+              <TextInput accessibilityLabel="Search recent posts or status" placeholder="Search recent posts or status" autoCorrect={false} placeholderTextColor={styles.findText.color}
+              style={styles.findBox} value={filterText} onChangeText={setFilterText}/>
+              {!loading && history.length === 0 ? <Text style={styles.muted}>No matching posts.</Text> : null}
               {history.map((p) => (
                 <HistoryRow key={p.id} post={p} onDone={refetch} />
               ))}
@@ -171,7 +173,7 @@ function DraftCard({ post, onDone }: { post: BlogPost; onDone: () => void }) {
     <View style={styles.card}>
       {post.photos[0] ? <Image source={{ uri: post.photos[0].url }} style={styles.photo} resizeMode="cover" /> : null}
       {post.photos.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {post.photos.slice(1).map((p, i) => (
             <Image key={i} source={{ uri: p.url }} style={styles.thumb} />
           ))}
@@ -259,10 +261,12 @@ function HistoryRow({ post, onDone }: { post: BlogPost; onDone: () => void }) {
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
+    findText: {color: tokens.textMuted},
+    findBox: {backgroundColor: tokens.surface, color: tokens.textPrimary, borderWidth: 1, borderColor: tokens.border, minHeight: 48, paddingHorizontal: 14, borderRadius: 15, marginBottom: 12, marginHorizontal: 0, fontSize: font.body},
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 3, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0, ...mono },
     subtitle: { color: tokens.textMuted, paddingBottom: 8, fontSize: font.label, ...mono },
     content: { padding: 16, paddingBottom: 48 },
     section: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, letterSpacing: 1.5, textTransform: "uppercase" as const, marginBottom: 8, ...mono },
@@ -271,14 +275,14 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     body: { color: tokens.textPrimary, fontSize: font.body, ...mono },
     error: { color: tokens.danger, fontSize: font.body, marginBottom: 8, ...mono },
     errorText: { color: tokens.danger },
-    card: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, gap: 8, marginBottom: 16, backgroundColor: tokens.surface },
-    photo: { width: "100%" as const, aspectRatio: 4 / 3, borderRadius: 3, backgroundColor: tokens.background },
+    card: { borderWidth: 1, borderColor: tokens.border, borderRadius: 19, padding: 16, gap: 12, marginBottom: 16, backgroundColor: tokens.surface },
+    photo: { width: "100%" as const, aspectRatio: 4 / 3, borderRadius: 14, backgroundColor: tokens.background },
     concern: { color: tokens.warning, fontSize: font.label, fontWeight: "700" as const, ...mono },
     input: {
       minHeight: 150,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 14,
       padding: 10,
       color: tokens.textPrimary,
       backgroundColor: tokens.background,
@@ -287,7 +291,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     actions: { flexDirection: "row" as const, gap: 10 },
     historyRow: { flexDirection: "row" as const, gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: tokens.border },
-    thumb: { width: 64, height: 64, borderRadius: 3, backgroundColor: tokens.surface },
+    thumb: { width: 64, height: 64, borderRadius: 14, backgroundColor: tokens.surface },
     status: { color: tokens.accent, fontSize: font.label, fontWeight: "700" as const, ...mono },
   };
 }
