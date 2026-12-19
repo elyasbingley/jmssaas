@@ -1,3 +1,4 @@
+import { jobVideoId, jobVideoUrl } from "@jmssaas/shared";
 import { BackButton } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -100,6 +101,29 @@ function DraftCard({ post, onDone }: { post: BlogPost; onDone: () => void }) {
   const styles = useThemedStyles(createStyles);
   const [title, setTitle] = useState(post.title);
   const [description, setDescription] = useState(post.description);
+  const [video, setVideo] = useState(jobVideoUrl(post.youtube_id));
+  const [videoEdited, markVideoEdited] = useState(false);
+  const [checkingVideo, setCheckingVideo] = useState(!!post.job_card_id && !post.youtube_id);
+  const [videoError, setVideoError] = useState(false);
+  const videoId = jobVideoId(video);
+  const invalidVideo = !!video.trim() && !videoId;
+  useEffect(() => {
+    if (videoEdited || !post.job_card_id || post.youtube_id) {
+      setCheckingVideo(false);
+      if (!videoEdited) setVideo(jobVideoUrl(post.youtube_id));
+      return;
+    }
+    let current = true;
+    setCheckingVideo(true);
+    void supabase.from("case_study_approvals").select("youtube_id")
+      .eq("job_card_id", post.job_card_id).maybeSingle().then(({ data, error }) => {
+        if (!current) return;
+        setVideoError(!!error);
+        setVideo(jobVideoUrl(data?.youtube_id));
+        setCheckingVideo(false);
+      });
+    return () => { current = false; };
+  }, [post.job_card_id, post.youtube_id, videoEdited]);
   const [text, setText] = useState(post.body);
   useEffect(() => {
     setTitle(post.title);
@@ -107,14 +131,14 @@ function DraftCard({ post, onDone }: { post: BlogPost; onDone: () => void }) {
     setText(post.body);
   }, [post.title, post.description, post.body]);
   const [busy, setBusy] = useState(false);
-  const invalid = !title.trim() || !description.trim() || !text.trim() || title.length > 140 || description.length > 320;
+  const invalid = checkingVideo || invalidVideo || !title.trim() || !description.trim() || !text.trim() || title.length > 140 || description.length > 320;
 
   const approve = async () => {
     setBusy(true);
     try {
       const { error } = await supabase.functions.invoke("blog-publish", {
         body: {
-          post_id: post.id,
+          post_id: post.id, youtube_id: videoId,
           title: title !== post.title ? title : undefined,
           description: description !== post.description ? description : undefined,
           body: text !== post.body ? text : undefined,
@@ -169,6 +193,15 @@ function DraftCard({ post, onDone }: { post: BlogPost; onDone: () => void }) {
       <TextInput value={title} onChangeText={setTitle} style={[styles.input, { minHeight: 0, fontWeight: "700" }]} accessibilityLabel="Title" />
       <Text style={styles.label}>Google snippet · {description.length} / 155</Text>
       <TextInput value={description} onChangeText={setDescription} multiline style={[styles.input, { minHeight: 70 }]} textAlignVertical="top" accessibilityLabel="Google snippet" />
+      <Text style={styles.label}>YouTube Short (optional)</Text>
+      <TextInput value={video} onChangeText={v => { setVideo(v); markVideoEdited(true); }}
+        editable={!busy && !checkingVideo} style={styles.input} keyboardType="url" autoCorrect={false}
+        autoCapitalize="none" accessibilityLabel="YouTube Short URL" />
+      {videoError && !videoEdited && <Text style={styles.muted}>Could not check this job’s saved video. Verify before publishing.</Text>}
+      {invalidVideo ? <Text style={styles.muted}>Enter a YouTube link or clear the field.</Text> :
+        videoId ? <Text accessibilityRole="link" style={[styles.muted, { textDecorationLine: "underline" }]}
+          onPress={() => void Linking.openURL(jobVideoUrl(videoId)).catch(() => Alert.alert("Cannot open YouTube"))}>Check this job’s video on YouTube ↗</Text> :
+        <Text style={styles.muted}>{checkingVideo ? "Checking job…" : "Only link public footage of this job that you have permission to share."}</Text>}
       <Text style={styles.label}>Post</Text>
       <TextInput value={text} onChangeText={setText} multiline style={[styles.input, { minHeight: 280 }]} textAlignVertical="top" accessibilityLabel="Post" />
       <Text style={styles.muted}>## heading · - list item · **bold** · [[photo:2]] places photo 2</Text>
