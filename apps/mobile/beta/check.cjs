@@ -8,11 +8,11 @@ const { initialise, addNote, allNotes, filename } = require("./store");
 test("connected beta identity and isolation of legacy practice fixtures", () => {
   const app = require("../app.config.js").expo;
   assert.equal(app.android.package,"au.bingley.jmssaas.beta");
-  assert.equal(app.android.versionCode,26);
+  assert.equal(app.android.versionCode,27);
   assert.ok(!app.android.blockedPermissions.includes("android.permission.CAMERA"));
   assert.ok(app.android.blockedPermissions.includes("android.permission.RECORD_AUDIO"));
   assert.equal(app.plugins.find(([p])=>p==="expo-camera")[1].recordAudioAndroid,false);
-  assert.equal(app.version,"1.22.0");
+  assert.equal(app.version,"1.23.0");
   assert.equal(app.scheme,"jmssaas-beta");
   assert.equal(app.android.allowBackup,false);
   assert.equal(app.android.blockedPermissions.includes("android.permission.INTERNET"),false);
