@@ -1,4 +1,7 @@
-import { Pressable, Text, View } from "react-native";
+import { BackButton } from "../../../components/theme/TouchControls";
+import {DirectorySearch,matchesDirectory} from "../../../components/DirectorySearch";
+import {useState as useDirectoryState} from "react";
+import { ScrollView, Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -33,15 +36,18 @@ export default function KnowledgeCategoryScreen() {
     return data as KnowledgeArticle[];
   }, [isOnline, id]);
   useRefetchOnFocus(refetch);
+  const [term,setTerm]=useDirectoryState("");
+  const results = (articles ?? []).filter(article => matchesDirectory(term, article.title)
+    || article.content_blocks?.some(block =>
+      matchesDirectory(term, block.type === "text" ? block.body : block.caption)
+    ));
 
   return (
     <>
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>{isUncategorised ? "Uncategorised" : (category?.name ?? "")}</Text>
         </View>
 
@@ -50,12 +56,22 @@ export default function KnowledgeCategoryScreen() {
         ) : !loading && (!articles || articles.length === 0) ? (
           <Text style={styles.empty}>No articles yet in this category.</Text>
         ) : (
-          (articles ?? []).map((article) => (
-            <Pressable key={article.id} style={styles.row} onPress={() => router.push(`/knowledge/articles/${article.id}`)}>
-              <Text style={styles.rowTitle}>{article.title}</Text>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:14}}>
+          <DirectorySearch label="Search articles" value={term} set={setTerm} count={loading ? undefined : results.length}/>
+          {loading && <Text style={styles.empty}>Loading articles…</Text>}
+          {!loading && !results.length && <Text style={styles.empty}>No matching articles.</Text>}
+          {results.map((article) => (
+            <Pressable accessibilityRole="button" key={article.id} style={styles.row} onPress={() => router.push(`/knowledge/articles/${article.id}`)}>
+              <View style={{flex: 1}}>
+                <Text style={styles.rowTitle}>{article.title}</Text>
+                {article.content_blocks?.map(block => block.type === "text" ? block.body : block.caption)
+                  .filter(value => !!value && matchesDirectory(term, value)).slice(0, 1).map(value => (
+                    <Text key="preview" style={styles.preview} numberOfLines={2}>{value}</Text>
+                  ))}
+              </View>
               <Text style={styles.chevron}>›</Text>
             </Pressable>
-          ))
+          ))}</ScrollView>
         )}
       </SafeAreaView>
     </>
@@ -68,8 +84,9 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     row: {
+      backgroundColor:tokens.surface,borderRadius:16,marginBottom:9,
       flexDirection: "row" as const,
       alignItems: "center" as const,
       justifyContent: "space-between" as const,
@@ -78,7 +95,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       borderBottomWidth: 1,
       borderBottomColor: tokens.border,
     },
-    rowTitle: { fontSize: font.body - 1, fontWeight: "600" as const, color: tokens.textPrimary, flex: 1, marginRight: 8, ...mono },
+    preview: { fontSize: font.label, color: tokens.textMuted, marginTop: 4, ...mono },
+    rowTitle: { fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, marginRight: 8, ...mono },
     chevron: { fontSize: 20, color: tokens.accent },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 24, ...mono },
   };

@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -102,9 +103,7 @@ export default function SubcontractorDetailScreen() {
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.title} numberOfLines={1}>{sub?.company_name ?? "Subcontractor"}</Text>
       </View>
 
@@ -115,7 +114,7 @@ export default function SubcontractorDetailScreen() {
           <Text style={styles.empty}>Loading...</Text>
         </View>
       ) : (
-        <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
           <View style={styles.section}>
             {sub.abn ? <Text style={styles.subheading}>ABN {sub.abn}</Text> : null}
             {sub.trades.length > 0 ? (
@@ -128,9 +127,9 @@ export default function SubcontractorDetailScreen() {
               </View>
             ) : null}
             <View style={styles.headerRow}>
-              <Pressable style={styles.tierPickerField} onPress={() => isAdmin && setTierPickerVisible(true)}>
+              <PickerField style={styles.tierPickerField} onPress={() => isAdmin && setTierPickerVisible(true)}>
                 <Text style={styles.tierPickerFieldText}>{TIER_LABELS[sub.preference_tier]}</Text>
-              </Pressable>
+              </PickerField>
               {badge ? (
                 <View style={[styles.statusBadge, { backgroundColor: badge.bg, borderColor: badge.border }]}>
                   <Text style={[styles.statusBadgeText, { color: badge.text }]}>{badge.label}</Text>
@@ -489,10 +488,10 @@ function ComplianceRecordsTab({
       {isAdmin ? (
         <View style={styles.uploadCard}>
           <Text style={styles.uploadCardTitle}>Upload compliance document</Text>
-          <Pressable style={styles.pickerField} onPress={() => setDocTypePickerVisible(true)}>
+          <PickerField style={styles.pickerField} onPress={() => setDocTypePickerVisible(true)}>
             <Text style={styles.pickerFieldLabel}>Document type</Text>
             <Text style={styles.pickerFieldValue}>{DOC_TYPE_OPTIONS.find((o) => o.value === docType)?.label}</Text>
-          </Pressable>
+          </PickerField>
           <ThemedFormField label="Doc / policy number (optional)" value={docNumber} onChangeText={setDocNumber} />
           <ThemedFormField label="Expiry date (YYYY-MM-DD)" value={expiryDate} onChangeText={setExpiryDate} placeholder="2026-12-31" />
           <Pressable style={styles.secondaryButton} onPress={pickFile}>
@@ -558,28 +557,28 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     screen: { flex: 1, backgroundColor: tokens.background },
     header: { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-    title: { ...mono, fontSize: font.title, fontWeight: "700" as const, color: tokens.textPrimary, flexShrink: 1 },
+    title: { ...mono, fontSize: font.title + 2, fontWeight: "800" as const, color: tokens.textPrimary, flexShrink: 1 },
     container: { flex: 1, backgroundColor: tokens.background },
     center: { flex: 1, alignItems: "center" as const, justifyContent: "center" as const },
     flex1: { flex: 1 },
     section: { padding: 16, borderBottomWidth: 1, borderBottomColor: tokens.border },
     subheading: { ...mono, fontSize: font.label, color: tokens.textMuted, marginTop: 2 },
     headerRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, marginTop: 10 },
-    holdNotice: { ...mono, color: tokens.danger, borderWidth: 1, borderColor: tokens.danger, backgroundColor: tokens.surface, borderRadius: 4, padding: 10, fontSize: font.label, marginTop: 10 },
+    holdNotice: { ...mono, color: tokens.danger, borderWidth: 1, borderColor: tokens.danger, backgroundColor: tokens.surface, borderRadius: 14, padding: 10, fontSize: font.label, marginTop: 10 },
 
     tradeRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, marginTop: 8 },
-    tradeChip: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 5 },
+    tradeChip: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
     tradeChipText: { ...mono, fontSize: font.label, fontWeight: "600" as const, color: tokens.textMuted },
 
-    tierPickerField: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 6 },
+    tierPickerField: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 },
     tierPickerFieldText: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.textMuted },
-    statusBadge: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 5 },
+    statusBadge: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
     statusBadgeText: { ...mono, fontSize: font.label, fontWeight: "700" as const },
 
-    tabRow: { flexDirection: "row" as const, borderBottomWidth: 1, borderBottomColor: tokens.border },
-    tab: { flex: 1, paddingVertical: 12, alignItems: "center" as const, borderBottomWidth: 2, borderBottomColor: "transparent" },
-    tabActive: { borderBottomColor: tokens.accent },
-    tabText: { ...mono, fontSize: font.label, fontWeight: "600" as const, color: tokens.textMuted, textTransform: "uppercase" as const },
+    tabRow: { flexDirection: "row" as const, backgroundColor: tokens.surface, borderRadius: 17, padding: 4, marginHorizontal: 12, marginVertical: 8 },
+    tab: { flex: 1, minHeight: 46, padding: 6, justifyContent: "center" as const, alignItems: "center" as const, borderRadius: 13 },
+    tabActive: { backgroundColor: tokens.accentGlow },
+    tabText: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.textMuted, textAlign: "center" as const },
     tabTextActive: { color: tokens.accent },
     tabBody: { padding: 16 },
     empty: { ...mono, color: tokens.textMuted, textAlign: "center" as const, marginVertical: 16, fontSize: font.body },
@@ -587,28 +586,28 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     link: { ...mono, color: tokens.accent, fontWeight: "600" as const, fontSize: font.body },
     deleteLink: { ...mono, color: tokens.danger, fontWeight: "600" as const, fontSize: font.body },
 
-    secondaryButton: { flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 3, paddingHorizontal: 14, paddingVertical: 10, alignItems: "center" as const, marginTop: 8 },
+    secondaryButton: { minHeight: 44, justifyContent: "center" as const, flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, alignItems: "center" as const, marginTop: 8 },
     secondaryButtonText: { ...mono, color: tokens.accent, fontWeight: "700" as const, fontSize: font.button, letterSpacing: 1, textTransform: "uppercase" as const },
     disabled: { opacity: 0.5 },
     ordersActionsRow: { flexDirection: "row" as const, gap: 8, marginBottom: 4, alignItems: "flex-start" as const },
 
-    contactCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, padding: 12, marginTop: 10, gap: 2 },
+    contactCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 18, padding: 12, marginTop: 10, gap: 2 },
     contactName: { ...mono, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary },
     primaryTag: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.accent },
     contactMeta: { ...mono, fontSize: font.label, color: tokens.textMuted },
 
-    poRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, padding: 12, marginTop: 10 },
+    poRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, padding: 12, marginTop: 10 },
     poNumber: { ...mono, fontSize: font.body, fontWeight: "700" as const, color: tokens.accent },
     poMeta: { ...mono, fontSize: font.label, color: tokens.textMuted, marginTop: 2 },
     poCost: { ...mono, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, flexShrink: 0 },
 
-    uploadCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, padding: 14, marginBottom: 16, gap: 8 },
+    uploadCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 18, padding: 14, marginBottom: 16, gap: 8 },
     uploadCardTitle: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, textTransform: "uppercase" as const, letterSpacing: 1, marginBottom: 4 },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    pickerField: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.background },
     pickerFieldLabel: { ...mono, fontSize: font.label, color: tokens.textMuted, marginBottom: 2 },
     pickerFieldValue: { ...mono, fontSize: font.body, color: tokens.textPrimary },
 
-    docCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, padding: 12, marginTop: 10 },
+    docCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 18, padding: 12, marginTop: 10 },
     docCardTitle: { ...mono, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary },
     docCardMeta: { ...mono, fontSize: font.label, color: tokens.textMuted, marginTop: 2 },
     docCardExpired: { color: tokens.danger, fontWeight: "700" as const },

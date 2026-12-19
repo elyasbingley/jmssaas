@@ -1,3 +1,4 @@
+import { BackButton } from "../../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Share, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -658,9 +659,7 @@ export default function InvoiceDetailScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>Invoice</Text>
     </View>
   );
@@ -713,7 +712,7 @@ export default function InvoiceDetailScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <Text style={styles.title}>{data.invoice.invoice_number}</Text>
           <Text style={styles.subtitle}>{data.invoice.clients?.name ?? "Unknown client"}</Text>
           {data.invoice.job_cards ? (
@@ -1030,23 +1029,22 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     screen: { flex: 1, backgroundColor: tokens.background },
     container: { flex: 1, backgroundColor: tokens.background },
-    header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
-    title: { fontSize: font.title, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 1, ...mono },
+    header: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 12, gap: 6, borderBottomWidth: 1, borderBottomColor: tokens.border },
+    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
+    title: { fontSize: font.title, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 0.2, ...mono },
     subtitle: { color: tokens.textMuted, marginTop: 2, fontSize: font.body - 1, ...mono },
     sectionTitle: {
       fontSize: font.label,
       fontWeight: "700" as const,
       color: tokens.accent,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
       marginTop: 16,
       marginBottom: 6,
       ...mono,
     },
     referralRow: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, marginTop: 4 },
     statusRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8 },
-    statusChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
+    statusChip: { minHeight: 44, justifyContent: "center" as const, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
     statusChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     statusChipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.body - 1, ...mono },
     statusChipTextActive: { color: tokens.accent },
@@ -1054,29 +1052,28 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     multiline: { minHeight: 70, textAlignVertical: "top" as const },
     error: { color: tokens.danger, marginTop: 12, ...mono },
     retryButtonWrap: { marginTop: 12, alignSelf: "flex-start" as const },
-    modalActions: { flexDirection: "row" as const, justifyContent: "flex-end" as const, alignItems: "center" as const, gap: 20, marginTop: 16 },
+    modalActions: { flexWrap: "wrap" as const, flexDirection: "row" as const, justifyContent: "flex-end" as const, alignItems: "center" as const, gap: 20, marginTop: 16 },
     modalTitle: {
       fontSize: font.title,
       fontWeight: "700" as const,
       color: tokens.accent,
       marginBottom: 4,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
       ...mono,
     },
-    billToOption: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, marginTop: 8, backgroundColor: tokens.background },
+    billToOption: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, marginTop: 8, backgroundColor: tokens.background },
     billToOptionActive: { borderColor: tokens.accent, backgroundColor: tokens.accentGlow },
     billToOptionTitle: { fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     billToOptionMeta: { fontSize: font.label, color: tokens.textMuted, marginTop: 2, ...mono },
-    paymentLinkCard: { marginTop: 12, borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 4, padding: 12, gap: 4 },
-    paymentLinkTitle: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.accent, textTransform: "uppercase" as const, letterSpacing: 1, ...mono },
+    paymentLinkCard: { marginTop: 12, borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 14, padding: 12, gap: 4 },
+    paymentLinkTitle: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 0.2, ...mono },
     paymentLinkRow: { flexDirection: "row" as const, gap: 16 },
-    xeroCard: { marginTop: 12, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, padding: 12, gap: 4 },
-    xeroCardTitle: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted, textTransform: "uppercase" as const, letterSpacing: 1, ...mono },
+    xeroCard: { marginTop: 12, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 14, padding: 12, gap: 4 },
+    xeroCardTitle: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted, letterSpacing: 0.2, ...mono },
     xeroMeta: { fontSize: font.label, color: tokens.textMuted, ...mono },
-    xeroSyncButton: { borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 3, paddingHorizontal: 14, paddingVertical: 8, alignSelf: "flex-start" as const, marginTop: 4 },
+    xeroSyncButton: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8, alignSelf: "flex-start" as const, marginTop: 4 },
     xeroSyncButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, ...mono },
-    approvalBadge: { alignSelf: "flex-start" as const, borderWidth: 1, borderColor: tokens.warning, borderRadius: 3, paddingHorizontal: 12, paddingVertical: 4, marginTop: 10 },
+    approvalBadge: { alignSelf: "flex-start" as const, borderWidth: 1, borderColor: tokens.warning, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4, marginTop: 10 },
     approvalBadgeAccepted: { borderColor: tokens.accent, backgroundColor: tokens.accentGlow },
     approvalBadgeDeclined: { borderColor: tokens.danger },
     approvalBadgeText: { fontSize: font.label, fontWeight: "700" as const, color: tokens.warning, ...mono },
@@ -1089,8 +1086,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     linkButtonText: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     lockedNotice: { color: tokens.textMuted, fontSize: font.label, marginBottom: 8, ...mono },
     saveButtonWrap: { marginTop: 20 },
-    exportButton: { borderRadius: 3, padding: 14, alignItems: "center" as const, marginTop: 12, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
-    exportButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.body, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
+    exportButton: { borderRadius: 14, padding: 14, alignItems: "center" as const, marginTop: 12, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
+    exportButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.body, letterSpacing: 0.2, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 24, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, marginTop: 4, ...mono },
   };

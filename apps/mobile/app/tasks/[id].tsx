@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -268,9 +269,7 @@ export default function TaskDetailScreen() {
         <StatusBar style="light" />
         <View style={styles.section}>
           <View style={styles.titleRow}>
-            <Pressable onPress={() => router.back()} hitSlop={8}>
-              <Text style={styles.link}>‹ Back</Text>
-            </Pressable>
+            <BackButton onPress={() => router.back()} />
           </View>
           <Text style={styles.empty}>{taskLoading ? "Loading..." : "This task couldn't be found - it may have been deleted."}</Text>
         </View>
@@ -282,12 +281,10 @@ export default function TaskDetailScreen() {
     <>
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
         <View style={styles.section}>
           <View style={styles.titleRow}>
-            <Pressable onPress={() => router.back()} hitSlop={8}>
-              <Text style={styles.link}>‹ Back</Text>
-            </Pressable>
+            <BackButton onPress={() => router.back()} />
             <Text style={styles.number}>{task.number ?? "Pending sync"}</Text>
             <Pressable onPress={openEditModal}>
               <Text style={styles.link}>Edit</Text>
@@ -331,10 +328,10 @@ export default function TaskDetailScreen() {
         </View>
 
         <View style={styles.section}>
-          <Pressable style={styles.assigneeRow} onPress={() => setAssigneePickerVisible(true)}>
+          <PickerField style={styles.assigneeRow} onPress={() => setAssigneePickerVisible(true)}>
             <Text style={styles.sectionTitle}>Assignee</Text>
             <Text style={styles.link}>{assignedProfile?.full_name ?? "Unassigned"}</Text>
-          </Pressable>
+          </PickerField>
         </View>
 
         <View style={styles.section}>
@@ -477,10 +474,10 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     screen: { flex: 1, backgroundColor: tokens.background },
     container: { flex: 1, backgroundColor: tokens.background },
-    section: { padding: 16, borderBottomWidth: 1, borderBottomColor: tokens.border },
+    section: { marginHorizontal: 12, marginVertical: 5, borderRadius: 20, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,  padding: 16,  borderBottomColor: tokens.border },
     titleRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const },
     number: { fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, marginBottom: 2, letterSpacing: 1, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    title: { fontSize: font.title + 7, fontWeight: "800" as const, color: tokens.textPrimary, ...mono },
     description: { marginTop: 6, color: tokens.textPrimary, ...mono },
     meta: { marginTop: 8, color: tokens.textMuted, fontSize: font.label, ...mono },
     fieldSpacing: { marginTop: 16 },
@@ -504,19 +501,19 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       ...mono,
     },
     statusRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8 },
-    statusChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
+    statusChip: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 22, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
     statusChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     statusChipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.body - 1, ...mono },
     statusChipTextActive: { color: tokens.accent },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     multiline: { minHeight: 70, textAlignVertical: "top" as const },
     error: { color: tokens.danger, marginTop: 6, ...mono },
-    noteRow: { marginTop: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: tokens.border },
-    noteBody: { fontSize: font.body, color: tokens.textPrimary, ...mono },
+    noteRow: { marginHorizontal: 0, marginVertical: 5, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,  marginTop: 14, paddingTop: 10,  borderTopColor: tokens.border },
+    noteBody: { fontSize: font.body + 1, color: tokens.textPrimary, ...mono },
     noteMeta: { fontSize: font.label, color: tokens.textMuted, marginTop: 4, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 24, ...mono },
     addNoteButton: { alignSelf: "flex-start" as const, marginTop: 10 },
-    deleteButton: { borderRadius: 3, padding: 14, alignItems: "center" as const, borderWidth: 1, borderColor: tokens.danger },
+    deleteButton: { borderRadius: 15, padding: 14, alignItems: "center" as const, borderWidth: 1, borderColor: tokens.danger },
     deleteButtonText: { color: tokens.danger, fontWeight: "700" as const, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
     assigneeRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const },
     matrixToggleSpacing: { marginTop: 10 },
@@ -525,17 +522,17 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       padding: 10,
       borderWidth: 1,
       borderColor: tokens.warning,
-      borderRadius: 3,
+      borderRadius: 15,
       backgroundColor: tokens.background,
       gap: 8,
     },
     suggestionText: { color: tokens.textPrimary, fontSize: font.label, ...mono },
     suggestionActions: { flexDirection: "row" as const, justifyContent: "flex-end" as const, alignItems: "center" as const, gap: 16 },
-    subtaskRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, paddingVertical: 8 },
+    subtaskRow: { marginHorizontal: 0, marginVertical: 5, paddingHorizontal: 14, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,  flexDirection: "row" as const, alignItems: "center" as const, gap: 10, paddingVertical: 8 },
     checkbox: {
       width: 22,
       height: 22,
-      borderRadius: 3,
+      borderRadius: 15,
       borderWidth: 1,
       borderColor: tokens.border,
       alignItems: "center" as const,
@@ -550,7 +547,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       flex: 1,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 15,
       paddingHorizontal: 12,
       paddingVertical: 8,
       fontSize: font.body,

@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -54,9 +55,7 @@ export default function TriageScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.backRow}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back to Matrix</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} label="Back to Matrix" />
         </View>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Quick Triage</Text>
@@ -145,7 +144,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       paddingTop: 4,
       paddingBottom: 12,
     },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 7, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     progress: { color: tokens.textMuted, fontSize: font.label, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
 
@@ -154,11 +153,11 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       padding: 20,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 6,
+      borderRadius: 15,
       backgroundColor: tokens.surface,
       gap: 4,
     },
-    taskTitle: { fontSize: font.title + 2, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    taskTitle: { fontSize: font.title + 2, fontWeight: "800" as const, color: tokens.textPrimary, ...mono },
     taskDescription: { color: tokens.textMuted, marginTop: 6, ...mono },
     taskMeta: { color: tokens.textMuted, marginTop: 8, fontSize: font.label, ...mono },
     taskMetaOverdue: { color: tokens.danger, fontWeight: "700" as const },

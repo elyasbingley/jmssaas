@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -123,9 +124,7 @@ export default function WhatsappTemplatesScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <View style={styles.headerRow}>
         <Text style={styles.headerTitle}>WhatsApp Templates</Text>
         {isAdmin ? (
@@ -154,7 +153,7 @@ export default function WhatsappTemplatesScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           <Text style={styles.hint}>
             Meta-approved templates for messaging someone first, or broadcasting to many clients. Build and submit the
             template itself in the Twilio Console - register its Content SID here once approved.
@@ -180,7 +179,7 @@ export default function WhatsappTemplatesScreen() {
       </SafeAreaView>
 
       <ThemedModal visible={editorVisible} onClose={() => setEditorVisible(false)}>
-        <ScrollView>
+        <ScrollView keyboardShouldPersistTaps="handled">
           <Text style={styles.modalTitle}>{editingId ? "Edit template" : "Register template"}</Text>
           <ThemedFormField label="Template name" placeholder="e.g. Winter checkup reminder" value={name} onChangeText={setName} />
           <ThemedFormField label="Content SID" placeholder="HXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" value={contentSid} onChangeText={setContentSid} />
@@ -250,12 +249,12 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     headerRow: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    newButton: { borderWidth: 1, borderColor: tokens.accent, borderRadius: 3, paddingVertical: 6, paddingHorizontal: 10 },
-    newButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, textTransform: "uppercase" as const, ...mono },
+    newButton: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.accent, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 10 },
+    newButtonText: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label,  ...mono },
     hint: { color: tokens.textMuted, fontSize: font.label, marginBottom: 12, ...mono },
-    row: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, padding: 12, marginBottom: 10, gap: 4 },
+    row: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 18, padding: 12, marginBottom: 10, gap: 4 },
     rowInactive: { opacity: 0.6 },
     rowTitleRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
     rowTitle: { fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
@@ -265,8 +264,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     fieldLabel: {
       color: tokens.textMuted,
       fontSize: font.label,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
+
       marginTop: 12,
       marginBottom: 6,
       ...mono,
@@ -282,8 +281,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontSize: font.title,
       fontWeight: "700" as const,
       color: tokens.accent,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.4,
+
       ...mono,
     },
     multiline: { minHeight: 80, textAlignVertical: "top" as const },

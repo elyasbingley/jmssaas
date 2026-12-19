@@ -1,3 +1,4 @@
+import { PickerField } from "./theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import {
@@ -9,7 +10,7 @@ import {
   type LineItemFormInput,
   type LineItemMaterialInput,
 } from "@jmssaas/shared";
-import { CenteredModal } from "./CenteredModal";
+import { ThemedPickerModal } from "./theme/ThemedPickerModal";
 import { supabase } from "../lib/supabase";
 import { useThemedStyles, type StyleTheme } from "../lib/use-themed-styles";
 
@@ -88,33 +89,13 @@ function RosterPicker({
   const selected = entries.find((e) => e.id === value);
   return (
     <View>
-      <Pressable style={styles.input} onPress={() => setOpen(true)}>
+      <PickerField style={styles.input} onPress={() => setOpen(true)}>
         <Text style={styles.pickerValueText}>{selected ? selected.name ?? selected.role_type : "Ad-hoc worker"}</Text>
-      </Pressable>
-      <CenteredModal visible={open} onClose={() => setOpen(false)}>
-        <Text style={styles.modalTitle}>Select from Cost of Ops roster</Text>
-        <Pressable
-          style={styles.variationRow}
-          onPress={() => {
-            onSelect(null);
-            setOpen(false);
-          }}
-        >
-          <Text style={styles.variationRowText}>Ad-hoc worker (no link)</Text>
-        </Pressable>
-        {entries.map((entry) => (
-          <Pressable
-            key={entry.id}
-            style={styles.variationRow}
-            onPress={() => {
-              onSelect(entry);
-              setOpen(false);
-            }}
-          >
-            <Text style={styles.variationRowText}>{entry.name ?? entry.role_type}</Text>
-          </Pressable>
-        ))}
-      </CenteredModal>
+      </PickerField>
+      <ThemedPickerModal visible={open} title="Select from Cost of Ops roster"
+        items={[null, ...entries]} getKey={entry => entry?.id ?? "none"} selectedKey={value ?? "none"}
+        getLabel={entry => entry ? entry.name ?? entry.role_type : "Ad-hoc worker (no link)"}
+        onSelect={onSelect} onClose={() => setOpen(false)} />
     </View>
   );
 }
@@ -301,10 +282,10 @@ export function PriceBookItemizedFields({
   return (
     <View>
       <View style={styles.pricingToggleRow}>
-        <Pressable style={[styles.pricingToggleButton, !itemized && styles.pricingToggleButtonActive]} onPress={togglePricingModel}>
+        <Pressable style={[styles.pricingToggleButton, !itemized && styles.pricingToggleButtonActive]} onPress={itemized ? togglePricingModel : undefined}>
           <Text style={[styles.pricingToggleText, !itemized && styles.pricingToggleTextActive]}>Simple</Text>
         </Pressable>
-        <Pressable style={[styles.pricingToggleButton, itemized && styles.pricingToggleButtonActive]} onPress={togglePricingModel}>
+        <Pressable style={[styles.pricingToggleButton, itemized && styles.pricingToggleButtonActive]} onPress={!itemized ? togglePricingModel : undefined}>
           <Text style={[styles.pricingToggleText, itemized && styles.pricingToggleTextActive]}>Itemised</Text>
         </Pressable>
       </View>
@@ -475,32 +456,30 @@ export function PriceBookItemizedFields({
 function createStyles({ tokens, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
-    input: { borderWidth: 1, borderColor: tokens.border, borderRadius: 8, padding: 10, fontSize: 15, color: tokens.textPrimary, backgroundColor: tokens.background, ...mono },
+    input: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 10, fontSize: 15, color: tokens.textPrimary, backgroundColor: tokens.background, ...mono },
     placeholder: { color: tokens.textMuted },
     pickerValueText: { fontSize: 15, color: tokens.textPrimary, ...mono },
     fieldGrid: { flexDirection: "row" as const, gap: 8, marginTop: 12 },
     fieldCell: { flex: 1, gap: 4, marginTop: 12 },
     fieldLabel: { fontSize: 12, fontWeight: "600" as const, color: tokens.textMuted, ...mono },
     pricingToggleRow: { flexDirection: "row" as const, gap: 8, marginTop: 12 },
-    pricingToggleButton: { flex: 1, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, alignItems: "center" as const },
+    pricingToggleButton: { flex: 1, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, alignItems: "center" as const },
     pricingToggleButtonActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     pricingToggleText: { color: tokens.textMuted, fontWeight: "700" as const, fontSize: 12, ...mono },
     pricingToggleTextActive: { color: tokens.accent },
-    subcontractedToggle: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, alignItems: "center" as const },
+    subcontractedToggle: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.background, alignItems: "center" as const },
     subcontractedToggleActive: { backgroundColor: tokens.warning, borderColor: tokens.warning },
     subcontractedToggleText: { color: tokens.textMuted, fontWeight: "700" as const, fontSize: 12, ...mono },
     subcontractedToggleTextActive: { color: tokens.background },
     marginHint: { marginTop: 4, fontSize: 11, color: tokens.textMuted, ...mono },
-    subPanel: { borderWidth: 1, borderColor: tokens.border, borderRadius: 8, padding: 10, gap: 8, backgroundColor: tokens.background, marginTop: 12 },
+    subPanel: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 10, gap: 8, backgroundColor: tokens.background, marginTop: 12 },
     subPanelHeader: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const },
     subPanelTitle: { fontSize: 12, fontWeight: "700" as const, color: tokens.textMuted, textTransform: "uppercase" as const, letterSpacing: 0.5, ...mono },
     subRow: { gap: 6, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: tokens.border },
     modalTitle: { fontSize: 18, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 1.5, textTransform: "uppercase" as const, ...mono },
-    variationRow: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: tokens.border },
-    variationRowText: { fontSize: 15, color: tokens.textPrimary, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, fontSize: 13, ...mono },
     removeButtonText: { color: tokens.danger, fontWeight: "600" as const, fontSize: 12, ...mono },
-    readoutBox: { borderWidth: 1, borderColor: tokens.border, borderRadius: 8, padding: 10, gap: 6, backgroundColor: tokens.background, marginTop: 12 },
+    readoutBox: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 10, gap: 6, backgroundColor: tokens.background, marginTop: 12 },
     readoutRow: { flexDirection: "row" as const, gap: 12 },
     readoutCell: { flex: 1, gap: 2 },
     readoutValue: { fontWeight: "700" as const, fontSize: 14, color: tokens.accent, ...mono },

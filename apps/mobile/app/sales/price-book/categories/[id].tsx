@@ -1,3 +1,5 @@
+import { BackButton } from "../../../../components/theme/TouchControls";
+import { TextInput as SearchInput } from "react-native";
 import { useState } from "react";
 import { ImageBackground, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -49,6 +51,8 @@ export default function PriceBookCategoryScreen() {
   const router = useRouter();
   const isOnline = useIsOnline();
   const styles = useThemedStyles(createStyles);
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLowerCase();
 
   const { data: category } = useSupabaseFetch<PriceBookCategory>(async () => {
     const { data, error } = await supabase.from("price_book_categories").select("*").eq("id", id).single();
@@ -68,6 +72,7 @@ export default function PriceBookCategoryScreen() {
   }, [id, isOnline]);
   useRefetchOnFocus(refetch);
 
+  const matches = (items ?? []).filter(row => row.description.toLowerCase().includes(term));
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editName, setEditName] = useState(category?.name ?? "");
   const [editError, setEditError] = useState<string | null>(null);
@@ -98,9 +103,7 @@ export default function PriceBookCategoryScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title} numberOfLines={1}>
             {category?.name ?? ""}
           </Text>
@@ -119,9 +122,12 @@ export default function PriceBookCategoryScreen() {
         {!isOnline ? (
           <ThemedRequiresConnectionNotice label="Price book" />
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 12, paddingBottom: 40 }}>
-            <View style={styles.grid}>
-              {(items ?? []).map((item) => (
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 12, paddingBottom: 40 }}>
+            <SearchInput accessibilityLabel="Search items" placeholder="Search items" placeholderTextColor={styles.hint.color}
+                style={styles.searchBox} value={search} onChangeText={setSearch} autoCorrect={false} clearButtonMode="while-editing"/>
+              <Text style={styles.hint}>{matches.length} items{term ? " matching “" + search.trim() + "”" : ""}</Text>
+              <View style={styles.grid}>
+              {matches.map((item) => (
                 <Pressable key={item.id} style={styles.tile} onPress={() => router.push(`/sales/price-book/items/${item.id}`)}>
                   {item.image_url ? (
                     <ImageBackground source={{ uri: item.image_url }} style={styles.tileImageBg}>
@@ -166,6 +172,8 @@ export default function PriceBookCategoryScreen() {
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
+    searchBox: { marginBottom: 12, marginHorizontal: 0, borderRadius: 16, minHeight: 48, fontSize: 16, paddingHorizontal: 15, backgroundColor: tokens.surface, color: tokens.textPrimary, borderColor: tokens.border, borderWidth: 1 },
+    hint: { color: tokens.textMuted, fontSize: 14, marginBottom: 10, marginHorizontal: 0 },
     screen: { flex: 1, backgroundColor: tokens.background },
     container: { flex: 1, backgroundColor: tokens.background },
     header: {
@@ -180,11 +188,10 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     linkSmall: { color: tokens.accent, fontWeight: "600" as const, fontSize: font.label, ...mono },
     renameRow: { paddingHorizontal: 16, paddingBottom: 8 },
-    title: { fontSize: font.title + 2, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, flex: 1, textAlign: "center" as const, ...mono },
+    title: { fontSize: font.title + 2, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0, flex: 1, textAlign: "center" as const, ...mono },
     addButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 3,
+      width: 44, height: 44,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.accent,
       alignItems: "center" as const,
@@ -200,7 +207,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       // this overflow-clipped tile, so text that didn't fit was silently cut
       // off rather than just looking cramped.
       aspectRatio: 1.05,
-      borderRadius: 4,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.border,
       overflow: "hidden" as const,

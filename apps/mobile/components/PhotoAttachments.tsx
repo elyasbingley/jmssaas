@@ -149,7 +149,7 @@ export function PhotoAttachments({ photos, uploading, onUpload }: PhotoAttachmen
 
   return (
     <View>
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         horizontal
         data={photos}
         keyExtractor={(item) => item.id}

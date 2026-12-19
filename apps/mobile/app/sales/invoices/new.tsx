@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -138,18 +139,16 @@ export default function NewInvoiceScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>New Invoice</Text>
         </View>
 
         {!isOnline ? (
           <ThemedRequiresConnectionNotice label="Invoices" />
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <Text style={styles.sectionTitle}>Client</Text>
-            <Pressable
+            <PickerField
               style={styles.pickerField}
               // Only actually locked once the pre-fill has resolved - see
               // quotes/new.tsx's matching comment for why.
@@ -159,10 +158,10 @@ export default function NewInvoiceScreen() {
               <Text style={client ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                 {client?.name ?? "Select a client"}
               </Text>
-            </Pressable>
+            </PickerField>
 
             <Text style={styles.sectionTitle}>Linked Job{lockedFromJob ? "" : " (optional)"}</Text>
-            <Pressable
+            <PickerField
               style={styles.pickerField}
               onPress={() => client && (!lockedFromJob || !jobCard) && setJobPickerVisible(true)}
               disabled={!client || (lockedFromJob && !!jobCard)}
@@ -170,7 +169,7 @@ export default function NewInvoiceScreen() {
               <Text style={jobCard ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                 {jobCard?.title ?? (client ? "Select a job" : "Pick a client first")}
               </Text>
-            </Pressable>
+            </PickerField>
 
             <View style={styles.fieldSpacing}>
               <ThemedDateField label="Due date (optional)" value={dueDate} onChange={setDueDate} mode="date" placeholder="No due date" />
@@ -244,25 +243,24 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     screen: { flex: 1, backgroundColor: tokens.background },
     container: { flex: 1, backgroundColor: tokens.background },
-    header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
-    link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    header: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 12, gap: 6, borderBottomWidth: 1, borderBottomColor: tokens.border },
+    link: { color: tokens.accent, fontWeight: "600" as const, paddingVertical: 12, ...mono },
+    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     sectionTitle: {
       fontSize: font.label,
       fontWeight: "700" as const,
       color: tokens.accent,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
       marginTop: 16,
       marginBottom: 6,
       ...mono,
     },
     fieldSpacing: { marginTop: 16 },
     multiline: { minHeight: 70, textAlignVertical: "top" as const },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    pickerField: { minHeight: 52, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 14, backgroundColor: tokens.surface },
     pickerFieldText: { fontSize: font.body, color: tokens.textPrimary, ...mono },
     pickerFieldPlaceholder: { fontSize: font.body, color: tokens.textMuted, ...mono },
-    templateButton: { marginTop: 12, alignSelf: "flex-start" as const },
+    templateButton: { marginTop: 12, padding: 14, minHeight: 48, borderRadius: 14, backgroundColor: tokens.surface, alignItems: "center" as const },
     templateButtonText: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     error: { color: tokens.danger, marginTop: 12, ...mono },
     submitButtonWrap: { marginTop: 20 },

@@ -1,3 +1,4 @@
+import { BackButton } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -48,9 +49,7 @@ export default function ComplianceDocumentScreen() {
     return (
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
         </View>
         <Text style={[styles.muted, { padding: 16 }]}>This document isn't on this phone.</Text>
       </SafeAreaView>
@@ -109,13 +108,11 @@ export default function ComplianceDocumentScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>{doc.title}</Text>
           <Text style={[styles.status, { color: colour }]}>{complianceStatusText(doc.expiry_date, today)}</Text>
         </View>
-        <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 48 }}>
           <Panel title="Certificate">
             <ThemedPhotoAttachments photos={files} uploading={uploading} onUpload={upload} readOnly={!canEdit} />
             {!files.length && !canEdit ? <Text style={styles.muted}>No copy on file yet.</Text> : null}
@@ -149,11 +146,11 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 2, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    title: { fontSize: font.title + 2, fontWeight: "800" as const, color: tokens.textPrimary, ...mono },
     status: { fontSize: font.body, fontWeight: "700" as const, ...mono },
     muted: { color: tokens.textMuted, fontSize: font.label, ...mono },
     detailRow: { flexDirection: "row" as const, paddingVertical: 6, gap: 12, borderBottomWidth: 1, borderBottomColor: tokens.border },
-    detailLabel: { width: 90, color: tokens.textMuted, fontSize: font.label, textTransform: "uppercase" as const, ...mono },
+    detailLabel: { width: 90, color: tokens.textMuted, fontSize: font.label,  ...mono },
     detailValue: { flex: 1, color: tokens.textPrimary, fontSize: font.body, ...mono },
   };
 }

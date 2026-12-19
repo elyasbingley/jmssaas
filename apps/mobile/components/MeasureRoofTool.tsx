@@ -381,10 +381,10 @@ export function MeasureRoofTool({ jobCardId }: { jobCardId: string }) {
       {!activeFacetId && facets.length === 0 ? (
         <Text style={styles.hint}>Tap "+ New Facet" below, then tap the map to trace a roof section.</Text>
       ) : activeFacetId ? (
-        <Text style={styles.hint}>Tap the map to add points. Add at least 3, then tap "Finish Facet".</Text>
+        <Text style={styles.hint}>Points: {facets.find((f) => f.id === activeFacetId)?.coordinates.length ?? 0} · Tap the map to add at least 3 points, then choose Finish Facet.</Text>
       ) : null}
 
-      <ScrollView style={styles.drawer} contentContainerStyle={styles.drawerContent}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.drawer} contentContainerStyle={styles.drawerContent}>
         {facets.map((facet, index) => {
           const areas = facetAreas.get(facet.id) ?? { flat: 0, true: 0 };
           const isActive = facet.id === activeFacetId;
@@ -406,11 +406,11 @@ export function MeasureRoofTool({ jobCardId }: { jobCardId: string }) {
               <View style={styles.facetRowBottom}>
                 <View style={styles.pitchControl}>
                   <Text style={styles.pitchLabel}>Pitch</Text>
-                  <Pressable style={styles.stepperButton} onPress={() => handlePitchChange(facet.id, -5)}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Decrease pitch by five degrees" style={styles.stepperButton} onPress={() => handlePitchChange(facet.id, -5)}>
                     <Text style={styles.stepperButtonText}>-</Text>
                   </Pressable>
                   <Text style={styles.pitchValue}>{facet.pitch_degrees}°</Text>
-                  <Pressable style={styles.stepperButton} onPress={() => handlePitchChange(facet.id, 5)}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Increase pitch by five degrees" style={styles.stepperButton} onPress={() => handlePitchChange(facet.id, 5)}>
                     <Text style={styles.stepperButtonText}>+</Text>
                   </Pressable>
                 </View>
@@ -421,10 +421,10 @@ export function MeasureRoofTool({ jobCardId }: { jobCardId: string }) {
 
               {isActive ? (
                 <View style={styles.activeFacetActions}>
-                  <Pressable onPress={handleUndoPoint} disabled={facet.coordinates.length === 0}>
+                  <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} onPress={handleUndoPoint} disabled={facet.coordinates.length === 0}>
                     <Text style={styles.link}>Undo last point</Text>
                   </Pressable>
-                  <Pressable onPress={handleFinishFacet} disabled={facet.coordinates.length < 3}>
+                  <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} onPress={handleFinishFacet} disabled={facet.coordinates.length < 3}>
                     <Text style={[styles.link, facet.coordinates.length < 3 && styles.linkDisabled]}>Finish facet</Text>
                   </Pressable>
                 </View>
@@ -473,11 +473,10 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
     subtitle: { color: tokens.textMuted, fontSize: 13, marginTop: 4, ...mono },
     measureButton: {
       backgroundColor: tokens.accent,
-      borderRadius: 8,
+      borderRadius: 14,
       paddingVertical: 12,
       alignItems: "center",
       marginBottom: 10,
-      boxShadow: `0 0 12px ${tokens.accentGlow}`,
     },
     measureButtonText: { color: tokens.background, fontWeight: "700", ...mono },
     measurementRow: {
@@ -505,10 +504,10 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
     totalsValue: { fontSize: 18, fontWeight: "700", color: tokens.textPrimary, textAlign: "center", ...mono },
     totalsValueBold: { color: tokens.accent },
     map: { height: 300, borderRadius: 8 },
-    hint: { textAlign: "center", color: tokens.textMuted, fontSize: 12, paddingVertical: 6, paddingHorizontal: 12, ...mono },
+    hint: { marginVertical: 8, borderRadius: 12, backgroundColor: tokens.surface, textAlign: "center", color: tokens.textPrimary, fontSize: 14, paddingVertical: 10, paddingHorizontal: 12, ...mono },
     drawer: { maxHeight: 220 },
     drawerContent: { paddingVertical: 8, gap: 8 },
-    facetRow: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 10, padding: 10, gap: 6 },
+    facetRow: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 10, gap: 6 },
     facetRowActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     facetRowTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     facetNameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
@@ -516,13 +515,13 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
     facetName: { fontSize: 15, fontWeight: "600", color: tokens.textPrimary, ...mono },
     drawingBadge: { fontSize: 11, fontWeight: "700", color: tokens.accent, ...mono },
     deleteLink: { color: tokens.danger, fontWeight: "600", ...mono },
-    facetRowBottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    facetRowBottom: { flexDirection: "row", flexWrap: "wrap", rowGap: 8, justifyContent: "space-between", alignItems: "center" },
     pitchControl: { flexDirection: "row", alignItems: "center", gap: 8 },
     pitchLabel: { fontSize: 12, color: tokens.textMuted, ...mono },
     stepperButton: {
-      width: 26,
-      height: 26,
-      borderRadius: 13,
+      width: 42,
+      height: 42,
+      borderRadius: 21,
       backgroundColor: tokens.accent,
       alignItems: "center",
       justifyContent: "center",
@@ -530,10 +529,10 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
     stepperButtonText: { color: tokens.background, fontWeight: "800", fontSize: 15, lineHeight: 17 },
     pitchValue: { fontSize: 14, fontWeight: "700", color: tokens.textPrimary, minWidth: 32, textAlign: "center", ...mono },
     facetAreas: { fontSize: 12, color: tokens.textPrimary, ...mono },
-    activeFacetActions: { flexDirection: "row", justifyContent: "space-between", marginTop: 4 },
-    newFacetButton: { backgroundColor: tokens.accent, borderRadius: 8, padding: 12, alignItems: "center" },
+    activeFacetActions: { flexDirection: "row", flexWrap: "wrap", rowGap: 8, justifyContent: "space-between", marginTop: 4 },
+    newFacetButton: { backgroundColor: tokens.accent, borderRadius: 14, padding: 12, alignItems: "center" },
     newFacetButtonText: { color: tokens.background, fontWeight: "700", ...mono },
-    saveButton: { backgroundColor: tokens.accent, borderRadius: 8, padding: 14, alignItems: "center", marginTop: 10, boxShadow: `0 0 12px ${tokens.accentGlow}` },
+    saveButton: { backgroundColor: tokens.accent, borderRadius: 14, padding: 14, alignItems: "center", marginTop: 10 },
     saveButtonDisabled: { backgroundColor: tokens.accentGlow },
     saveButtonText: { color: tokens.background, fontWeight: "700", fontSize: 16, ...mono },
     error: { color: tokens.danger, textAlign: "center", marginTop: 6, ...mono },
@@ -541,7 +540,7 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
     linkDisabled: { color: tokens.textMuted },
     modalTitle: { fontSize: 18, fontWeight: "700", marginBottom: 4, color: tokens.accent, ...mono },
     modalActions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 20, marginTop: 16 },
-    button: { backgroundColor: tokens.accent, borderRadius: 8, paddingHorizontal: 20, paddingVertical: 10 },
+    button: { backgroundColor: tokens.accent, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 10 },
     buttonText: { color: tokens.background, fontWeight: "600", ...mono },
   });
 }

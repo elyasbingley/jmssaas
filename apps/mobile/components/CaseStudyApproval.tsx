@@ -64,7 +64,7 @@ export function CaseStudyApproval({ jobId, online }: { jobId: string; online: bo
     }
   }
 
-  return <View style={{ paddingVertical: 16, gap: 6 }}>
+  return <View style={{ padding: 16, gap: 8, marginVertical: 10, borderRadius: 16, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface }}>
     <View style={{ flexDirection: "row", alignItems: "center" }}>
       <Text style={{ ...caption, flex: 1, color: tokens.textPrimary, fontSize: font.body, fontWeight: "600" }}>Approved for case study</Text>
       <Switch accessibilityLabel="Approved for case study" value={!!approval}

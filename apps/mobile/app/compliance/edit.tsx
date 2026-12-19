@@ -1,3 +1,4 @@
+import { PickerField } from "../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -141,10 +142,10 @@ export default function ComplianceEditScreen() {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <Text style={styles.label}>What it is</Text>
-            <Pressable onPress={() => setPickerOpen(true)} style={styles.picker}>
+            <PickerField onPress={() => setPickerOpen(true)} style={styles.picker}>
               <Text style={styles.pickerText}>{typeLabel}</Text>
-              <Text style={styles.muted}>▾</Text>
-            </Pressable>
+              <Text style={styles.muted}></Text>
+            </PickerField>
             <ThemedFormField label="Name" value={title} onChangeText={setTitle} placeholder={docType === "other" ? "e.g. Roof plumbing endorsement" : typeLabel.replace(/ \(.*\)$/, "")} />
             <ThemedFormField label="Number" value={reference} onChangeText={setReference} placeholder="Licence or card number" />
             <ThemedFormField label="Issued by" value={issuer} onChangeText={setIssuer} placeholder="e.g. NSW Fair Trading, SafeWork NSW" />
@@ -182,17 +183,17 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 2, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    title: { fontSize: font.title + 2, fontWeight: "800" as const, color: tokens.textPrimary, ...mono },
     muted: { color: tokens.textMuted, fontSize: font.label, ...mono },
     content: { padding: 16, paddingBottom: 48 },
-    label: { color: tokens.textMuted, fontSize: font.label, textTransform: "uppercase" as const, letterSpacing: 1, marginBottom: 6, ...mono },
+    label: { color: tokens.textMuted, fontSize: font.label,  letterSpacing: 0.2, marginBottom: 6, ...mono },
     picker: {
       flexDirection: "row" as const,
       justifyContent: "space-between" as const,
       alignItems: "center" as const,
       borderWidth: 1,
       borderColor: tokens.border,
-      borderRadius: 3,
+      borderRadius: 14,
       padding: 10,
       marginBottom: 16,
       backgroundColor: tokens.background,

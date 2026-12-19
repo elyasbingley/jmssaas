@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -63,9 +64,7 @@ export default function NewChannelMessageScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>New Message</Text>
     </View>
   );
@@ -135,7 +134,7 @@ export default function NewChannelMessageScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           {availableChannels.length > 1 ? (
             <>
               <Text style={styles.sectionTitle}>Channel</Text>
@@ -180,11 +179,11 @@ export default function NewChannelMessageScreen() {
           {mode === "client" ? (
             <View style={styles.fieldSpacing}>
               <Text style={styles.fieldLabel}>Client</Text>
-              <Pressable style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
+              <PickerField style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
                 <Text style={selectedClient ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
                   {selectedClient?.name ?? "Select a client"}
                 </Text>
-              </Pressable>
+              </PickerField>
               {selectedClient ? (
                 <Text style={styles.clientPhoneHint}>{selectedClient.phone ?? "No phone number on file"}</Text>
               ) : null}
@@ -232,7 +231,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 3, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     sectionTitle: {
       fontSize: font.label,
@@ -244,7 +243,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       ...mono,
     },
     modeRow: { flexDirection: "row" as const, gap: 8 },
-    modeChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
+    modeChip: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
     modeChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     modeChipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.body - 1, ...mono },
     modeChipTextActive: { color: tokens.accent },
@@ -256,14 +255,14 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       textTransform: "uppercase" as const,
       ...mono,
     },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.background },
     pickerFieldText: { fontSize: font.body, color: tokens.textPrimary, ...mono },
     pickerFieldPlaceholder: { fontSize: font.body, color: tokens.textMuted, ...mono },
     clientPhoneHint: { fontSize: font.label, color: tokens.textMuted, ...mono },
     error: { color: tokens.danger, marginTop: 12, ...mono },
     continueButton: {
       backgroundColor: tokens.accent,
-      borderRadius: 3,
+      borderRadius: 14,
       paddingHorizontal: 20,
       paddingVertical: 12,
       alignItems: "center" as const,

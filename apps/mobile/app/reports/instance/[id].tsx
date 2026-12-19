@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -354,9 +355,7 @@ export default function ReportInstanceScreen() {
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <StatusBar style="light" />
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.link}>‹ Back</Text>
-        </Pressable>
+        <BackButton onPress={() => router.back()} />
         <Text style={styles.title} numberOfLines={1}>{template?.title ?? "Report"}</Text>
       </View>
 
@@ -367,7 +366,7 @@ export default function ReportInstanceScreen() {
           <ActivityIndicator color={tokens.accent} />
         </View>
       ) : (
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <View style={styles.headerRow}>
             <View style={styles.flex1}>
               <Text style={styles.heading}>{template.title}</Text>
@@ -383,7 +382,7 @@ export default function ReportInstanceScreen() {
           {!instance.job_card_id ? (
             <View style={styles.unlinkedBanner}>
               <Text style={styles.unlinkedTitle}>Unlinked standalone report</Text>
-              <Pressable
+              <PickerField
                 style={styles.pickerField}
                 onPress={() => setJobPickerVisible(true)}
               >
@@ -391,12 +390,12 @@ export default function ReportInstanceScreen() {
                 <Text style={styles.pickerFieldValue}>
                   {jobCardId ? `${jobById.get(jobCardId)?.number ?? "Pending"} - ${jobById.get(jobCardId)?.title ?? ""}` : "Select job"}
                 </Text>
-              </Pressable>
+              </PickerField>
               {!jobCardId ? (
-                <Pressable style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
+                <PickerField style={styles.pickerField} onPress={() => setClientPickerVisible(true)}>
                   <Text style={styles.pickerFieldLabel}>Client (optional)</Text>
                   <Text style={styles.pickerFieldValue}>{clientById.get(clientId)?.name ?? "Select client"}</Text>
-                </Pressable>
+                </PickerField>
               ) : null}
               {isDraft && (jobCardId !== (instance.job_card_id ?? "") || clientId !== (instance.client_id ?? "")) ? (
                 <Pressable onPress={saveLink}>
@@ -410,6 +409,16 @@ export default function ReportInstanceScreen() {
             </Text>
           )}
 
+          {isDraft && (() => {
+            const required = template.structure_schema.flatMap(section=>section.fields).filter(field=>field.required);
+            const done = required.filter(field=>isAnswered(formData[field.id])).length;
+            return required.length ? <View style={styles.sectionCard}>
+              <Text style={{color:tokens.textPrimary,fontWeight:"700"}}>{done} of {required.length} required answers</Text>
+              <View style={{height:7,marginTop:10,borderRadius:5,backgroundColor:tokens.border,overflow:"hidden"}}>
+                <View style={{height:7,width:`${done*100/required.length}%`,backgroundColor:tokens.accent}}/>
+              </View>
+            </View> : null;
+          })()}
           {template.structure_schema.map((section) => (
             <View key={section.id} style={styles.sectionCard}>
               <Text style={styles.sectionTitle}>{section.title}</Text>
@@ -554,9 +563,9 @@ export default function ReportInstanceScreen() {
                     placeholderTextColor={styles.placeholder.color}
                     style={styles.textInput}
                   />
-                  <Pressable style={[styles.pickerField, { marginTop: 8 }]} onPress={() => setSignerRolePickerVisible(true)}>
+                  <PickerField style={[styles.pickerField, { marginTop: 8 }]} onPress={() => setSignerRolePickerVisible(true)}>
                     <Text style={styles.pickerFieldValue}>{SIGNER_ROLE_LABELS[signerRole]}</Text>
-                  </Pressable>
+                  </PickerField>
                   <View style={{ marginTop: 8 }}>
                     <SignaturePad value={signerSvg} onChange={setSignerSvg} />
                   </View>
@@ -825,14 +834,14 @@ function RiskMatrixField({
               style={[styles.textInput, styles.multiline, { marginBottom: 8 }]}
             />
             <View style={styles.hazardGrid}>
-              <Pressable style={[styles.pickerField, styles.flex1]} onPress={() => !disabled && setLikelihoodPickerFor(row.id)}>
+              <PickerField style={[styles.pickerField, styles.flex1]} onPress={() => !disabled && setLikelihoodPickerFor(row.id)}>
                 <Text style={styles.pickerFieldLabel}>Likelihood</Text>
                 <Text style={styles.pickerFieldValue}>{RISK_LIKELIHOOD_LABELS[row.likelihood]}</Text>
-              </Pressable>
-              <Pressable style={[styles.pickerField, styles.flex1]} onPress={() => !disabled && setConsequencePickerFor(row.id)}>
+              </PickerField>
+              <PickerField style={[styles.pickerField, styles.flex1]} onPress={() => !disabled && setConsequencePickerFor(row.id)}>
                 <Text style={styles.pickerFieldLabel}>Consequence</Text>
                 <Text style={styles.pickerFieldValue}>{RISK_CONSEQUENCE_LABELS[row.consequence]}</Text>
-              </Pressable>
+              </PickerField>
             </View>
             <View style={[styles.ratingBadge, { borderColor: ratingColor }]}>
               <Text style={[styles.ratingBadgeText, { color: ratingColor }]}>{RISK_RATING_LABELS[row.rating]} risk</Text>
@@ -881,26 +890,26 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     screen: { flex: 1, backgroundColor: tokens.background },
     header: { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-    title: { ...mono, fontSize: font.title, fontWeight: "700" as const, color: tokens.textPrimary, flexShrink: 1 },
+    title: { ...mono, fontSize: font.title + 2, fontWeight: "800" as const, color: tokens.textPrimary, flexShrink: 1 },
     container: { flex: 1, backgroundColor: tokens.background },
     center: { flex: 1, alignItems: "center" as const, justifyContent: "center" as const },
     flex1: { flex: 1 },
     headerRow: { flexDirection: "row" as const, alignItems: "flex-start" as const, gap: 10, marginBottom: 12 },
     heading: { ...mono, fontSize: font.title, fontWeight: "700" as const, color: tokens.textPrimary },
     subheading: { ...mono, fontSize: font.label, color: tokens.textMuted, marginTop: 2 },
-    statusBadge: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 5 },
+    statusBadge: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
     statusBadgeText: { ...mono, fontSize: font.label, fontWeight: "700" as const },
 
-    unlinkedBanner: { borderWidth: 1, borderColor: tokens.warning, backgroundColor: tokens.surface, borderRadius: 4, padding: 12, marginBottom: 16, gap: 8 },
+    unlinkedBanner: { borderWidth: 1, borderColor: tokens.warning, backgroundColor: tokens.surface, borderRadius: 14, padding: 12, marginBottom: 16, gap: 8 },
     unlinkedTitle: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.warning },
     linkedMeta: { ...mono, fontSize: font.label, color: tokens.textMuted, marginBottom: 16 },
     link: { ...mono, color: tokens.accent, fontWeight: "600" as const, fontSize: font.body },
 
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.surface },
+    pickerField: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.surface },
     pickerFieldLabel: { ...mono, fontSize: font.label, color: tokens.textMuted, marginBottom: 2 },
     pickerFieldValue: { ...mono, fontSize: font.body, color: tokens.textPrimary },
 
-    sectionCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 4, padding: 16, marginBottom: 14 },
+    sectionCard: { borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface, borderRadius: 18, padding: 16, marginBottom: 14 },
     sectionTitle: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, textTransform: "uppercase" as const, letterSpacing: 1, marginBottom: 12 },
     fieldBlock: { marginBottom: 18 },
     fieldLabel: { ...mono, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, marginBottom: 4 },
@@ -908,53 +917,53 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     helpText: { ...mono, fontSize: font.label, color: tokens.textMuted, marginBottom: 4 },
 
     passFailRow: { flexDirection: "row" as const, gap: 8 },
-    passFailButton: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 16, paddingVertical: 10 },
+    passFailButton: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 10 },
     passFailButtonText: { ...mono, fontWeight: "700" as const },
-    actionRequired: { marginTop: 10, borderWidth: 1, borderColor: tokens.danger, backgroundColor: tokens.background, borderRadius: 4, padding: 10 },
+    actionRequired: { marginTop: 10, borderWidth: 1, borderColor: tokens.danger, backgroundColor: tokens.background, borderRadius: 14, padding: 10 },
     actionRequiredLabel: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.danger, marginBottom: 6 },
-    actionNoteInput: { borderWidth: 1, borderColor: tokens.danger, borderRadius: 3, padding: 10, fontSize: font.body, minHeight: 50, textAlignVertical: "top" as const, marginBottom: 8, backgroundColor: tokens.surface, color: tokens.textPrimary, ...mono },
+    actionNoteInput: { borderWidth: 1, borderColor: tokens.danger, borderRadius: 14, padding: 10, fontSize: font.body, minHeight: 50, textAlignVertical: "top" as const, marginBottom: 8, backgroundColor: tokens.surface, color: tokens.textPrimary, ...mono },
 
-    textInput: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 10, fontSize: font.body, backgroundColor: tokens.surface, color: tokens.textPrimary, ...mono },
+    textInput: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 10, fontSize: font.body, backgroundColor: tokens.surface, color: tokens.textPrimary, ...mono },
     multiline: { minHeight: 60, textAlignVertical: "top" as const },
     meterInput: { width: 160 },
-    signaturePreview: { height: 100, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, backgroundColor: tokens.surface },
+    signaturePreview: { height: 100, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, backgroundColor: tokens.surface },
     placeholder: { color: tokens.textMuted },
 
     photoRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8, marginBottom: 8 },
-    photoThumb: { width: 80, height: 80, borderRadius: 4, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
+    photoThumb: { width: 80, height: 80, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
     photoPending: { alignItems: "center" as const, justifyContent: "center" as const },
     photoRemove: { position: "absolute" as const, top: -6, right: -6, width: 20, height: 20, borderRadius: 10, backgroundColor: tokens.danger, alignItems: "center" as const, justifyContent: "center" as const },
     photoRemoveText: { color: tokens.background, fontSize: font.label, fontWeight: "700" as const },
     photoActionsRow: { flexDirection: "row" as const, gap: 8 },
-    photoActionButton: { borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 3, paddingHorizontal: 12, paddingVertical: 8 },
+    photoActionButton: { borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.accentGlow, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
     photoActionButtonSecondary: { backgroundColor: "transparent", borderColor: tokens.border },
     photoActionButtonText: { ...mono, color: tokens.accent, fontWeight: "600" as const, fontSize: font.label },
     photoActionButtonSecondaryText: { color: tokens.textMuted },
 
-    hazardCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 12, backgroundColor: tokens.background, marginBottom: 10 },
+    hazardCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 18, padding: 12, backgroundColor: tokens.background, marginBottom: 10 },
     hazardHeader: { flexDirection: "row" as const, justifyContent: "space-between" as const, marginBottom: 8 },
     hazardIndex: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.textMuted },
     removeLink: { ...mono, color: tokens.danger, fontWeight: "700" as const, fontSize: font.label },
     hazardGrid: { flexDirection: "row" as const, gap: 8, marginBottom: 8 },
-    ratingBadge: { alignSelf: "flex-start" as const, borderWidth: 1, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 4 },
+    ratingBadge: { alignSelf: "flex-start" as const, borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },
     ratingBadgeText: { ...mono, fontSize: font.label, fontWeight: "700" as const },
-    addHazardButton: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 10, alignItems: "center" as const },
+    addHazardButton: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 10, alignItems: "center" as const },
     addHazardButtonText: { ...mono, fontWeight: "700" as const, color: tokens.accent, fontSize: font.label },
 
-    swmsCard: { borderWidth: 1, borderColor: tokens.warning, backgroundColor: tokens.surface, borderRadius: 4, padding: 16, marginBottom: 16 },
+    swmsCard: { borderWidth: 1, borderColor: tokens.warning, backgroundColor: tokens.surface, borderRadius: 18, padding: 16, marginBottom: 16 },
     swmsTitle: { ...mono, fontSize: font.label, fontWeight: "700" as const, color: tokens.warning, textTransform: "uppercase" as const, letterSpacing: 1 },
     swmsSubtitle: { ...mono, fontSize: font.label, color: tokens.textMuted, marginTop: 2, marginBottom: 10 },
-    signatureRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, backgroundColor: tokens.background, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 10, marginBottom: 8 },
+    signatureRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, backgroundColor: tokens.background, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 10, marginBottom: 8 },
     signatureName: { ...mono, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary },
     signatureMeta: { ...mono, fontSize: font.label, color: tokens.textMuted, marginTop: 2 },
     signatureThumb: { width: 80, height: 40 },
-    signatureForm: { backgroundColor: tokens.background, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 10, marginTop: 4 },
-    addSignatureButton: { backgroundColor: tokens.warning, borderRadius: 3, padding: 10, alignItems: "center" as const, marginTop: 8 },
+    signatureForm: { backgroundColor: tokens.background, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 10, marginTop: 4 },
+    addSignatureButton: { backgroundColor: tokens.warning, borderRadius: 14, padding: 10, alignItems: "center" as const, marginTop: 8 },
     addSignatureButtonText: { ...mono, color: tokens.background, fontWeight: "700" as const, fontSize: font.body },
 
     footerActions: { marginTop: 8, gap: 8 },
     footerButtonRow: { flexDirection: "row" as const, gap: 10, alignItems: "stretch" as const },
-    secondaryButton: { flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 14, alignItems: "center" as const, justifyContent: "center" as const },
+    secondaryButton: { minHeight: 44, flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 14, alignItems: "center" as const, justifyContent: "center" as const },
     secondaryButtonText: { ...mono, color: tokens.accent, fontWeight: "700" as const, fontSize: font.button, letterSpacing: 1, textTransform: "uppercase" as const },
     error: { ...mono, color: tokens.danger, fontSize: font.body },
     saved: { ...mono, color: tokens.accent, fontSize: font.body },

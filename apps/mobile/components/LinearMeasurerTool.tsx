@@ -333,10 +333,10 @@ export function LinearMeasurerTool({ jobCardId }: { jobCardId: string }) {
       {!activeSegmentId && segments.length === 0 ? (
         <Text style={styles.hint}>Tap "+ New Run" below, then tap the map to trace a straight run.</Text>
       ) : activeSegmentId ? (
-        <Text style={styles.hint}>Tap the map to add points along this run, then "Finish run".</Text>
+        <Text style={styles.hint}>Points: {segments.find((s) => s.id === activeSegmentId)?.coordinates.length ?? 0} · Tap the map to add at least 2 points, then choose Finish run.</Text>
       ) : null}
 
-      <ScrollView style={styles.drawer} contentContainerStyle={styles.drawerContent}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.drawer} contentContainerStyle={styles.drawerContent}>
         {segments.map((segment, index) => {
           const isActive = segment.id === activeSegmentId;
           return (
@@ -359,10 +359,10 @@ export function LinearMeasurerTool({ jobCardId }: { jobCardId: string }) {
               <Text style={styles.segmentLength}>{(segmentLengths.get(segment.id) ?? 0).toFixed(1)} m</Text>
               {isActive ? (
                 <View style={styles.activeSegmentActions}>
-                  <Pressable onPress={handleUndoPoint} disabled={segment.coordinates.length === 0}>
+                  <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} onPress={handleUndoPoint} disabled={segment.coordinates.length === 0}>
                     <Text style={styles.link}>Undo last point</Text>
                   </Pressable>
-                  <Pressable onPress={handleFinishSegment} disabled={segment.coordinates.length < 2}>
+                  <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} onPress={handleFinishSegment} disabled={segment.coordinates.length < 2}>
                     <Text style={[styles.link, segment.coordinates.length < 2 && styles.linkDisabled]}>Finish run</Text>
                   </Pressable>
                 </View>
@@ -398,9 +398,9 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return StyleSheet.create({
     subtitle: { color: tokens.textMuted, fontSize: 13, marginTop: 4, ...mono },
-    newSetButton: { backgroundColor: tokens.accent, borderRadius: 8, paddingVertical: 12, alignItems: "center", marginBottom: 10, boxShadow: `0 0 12px ${tokens.accentGlow}` },
+    newSetButton: { backgroundColor: tokens.accent, borderRadius: 14, paddingVertical: 12, alignItems: "center", marginBottom: 10 },
     newSetButtonText: { color: tokens.background, fontWeight: "700", ...mono },
-    measurementCard: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 10, padding: 10, gap: 4 },
+    measurementCard: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 10, gap: 4 },
     measurementCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     measurementTitle: { fontSize: 14, fontWeight: "600", color: tokens.textPrimary, ...mono },
     measurementTotal: { fontSize: 14, fontWeight: "700", color: tokens.accent, ...mono },
@@ -412,12 +412,12 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
     map: { height: 300, borderRadius: 8 },
     center: { alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 24 },
     empty: { color: tokens.textMuted, ...mono },
-    hint: { textAlign: "center", color: tokens.textMuted, fontSize: 12, paddingVertical: 6, paddingHorizontal: 12, ...mono },
+    hint: { marginVertical: 8, borderRadius: 12, backgroundColor: tokens.surface, textAlign: "center", color: tokens.textPrimary, fontSize: 14, paddingVertical: 10, paddingHorizontal: 12, ...mono },
     drawer: { maxHeight: 220 },
     drawerContent: { paddingVertical: 8, gap: 8 },
-    segmentRow: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 10, padding: 10, gap: 6 },
+    segmentRow: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 10, gap: 6 },
     segmentRowActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
-    segmentRowTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+    segmentRowTop: { flexDirection: "row", flexWrap: "wrap", rowGap: 8, justifyContent: "space-between", alignItems: "center" },
     segmentNameRow: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
     swatch: { width: 12, height: 12, borderRadius: 6 },
     labelInput: { flex: 1, fontSize: 14, fontWeight: "600", color: tokens.textPrimary, paddingVertical: 2, ...mono },
@@ -425,13 +425,13 @@ function createStyles({ tokens, fontFamily }: StyleTheme) {
     drawingBadge: { fontSize: 11, fontWeight: "700", color: tokens.accent, ...mono },
     deleteLink: { color: tokens.danger, fontWeight: "600", ...mono },
     segmentLength: { fontSize: 12, color: tokens.textPrimary, ...mono },
-    activeSegmentActions: { flexDirection: "row", justifyContent: "space-between", marginTop: 4 },
-    newRunButton: { backgroundColor: tokens.accent, borderRadius: 8, padding: 12, alignItems: "center" },
+    activeSegmentActions: { flexDirection: "row", flexWrap: "wrap", rowGap: 8, justifyContent: "space-between", marginTop: 4 },
+    newRunButton: { backgroundColor: tokens.accent, borderRadius: 14, padding: 12, alignItems: "center" },
     newRunButtonText: { color: tokens.background, fontWeight: "700", ...mono },
     actionsRow: { flexDirection: "row", gap: 10, marginTop: 10 },
-    cancelButton: { flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 8, paddingVertical: 12, alignItems: "center" },
+    cancelButton: { flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingVertical: 12, alignItems: "center" },
     cancelButtonText: { color: tokens.textPrimary, fontWeight: "700", ...mono },
-    saveButton: { flex: 1, backgroundColor: tokens.accent, borderRadius: 8, paddingVertical: 12, alignItems: "center" },
+    saveButton: { flex: 1, backgroundColor: tokens.accent, borderRadius: 14, paddingVertical: 12, alignItems: "center" },
     saveButtonDisabled: { backgroundColor: tokens.accentGlow },
     saveButtonText: { color: tokens.background, fontWeight: "700", ...mono },
     error: { color: tokens.danger, textAlign: "center", marginTop: 6, ...mono },

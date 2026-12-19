@@ -1,5 +1,7 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
+import {useNewForm} from "../../components/QuickActions";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, Switch, Text, View } from "react-native";
+import { TextInput, FlatList, Pressable, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -57,6 +59,7 @@ export default function TasksScreen() {
   );
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("all");
 
@@ -74,6 +77,7 @@ export default function TasksScreen() {
   }, [tasks, statusFilter, selectedProjectId, selectedSectionId, quickFilter, profile?.id, todayStr]);
 
   const [modalVisible, setModalVisible] = useState(false);
+  useNewForm(setModalVisible,isAdmin);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState<Date | null>(null);
@@ -140,14 +144,25 @@ export default function TasksScreen() {
     setModalVisible(false);
   };
 
+  const [searchText,setSearchText]=useState("");
+  const needle=searchText.trim().toLowerCase();
+  const filterCount = [selectedProjectId, selectedSectionId, statusFilter !== "all", quickFilter !== "all"].filter(Boolean).length;
+  const reset = () => {
+    setSelectedProjectId(null);
+    setSelectedSectionId(null);
+    setQuickFilter("all");
+    setStatusFilter("all");
+    setSearchText("");
+    setFiltersOpen(false);
+  };
+  const visibleRows=needle?filteredTasks.filter(item=>[item.title,item.description,item.number].join(" ").toLowerCase().includes(needle)):filteredTasks;
+
   return (
     <>
       <StatusBar style="light" />
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.backRow}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
         </View>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Tasks</Text>
@@ -156,84 +171,104 @@ export default function TasksScreen() {
               <Text style={styles.matrixButtonText}>▦ Matrix</Text>
             </Pressable>
             {isAdmin ? (
-              <Pressable style={styles.addButton} onPress={() => setModalVisible(true)} hitSlop={8}>
+              <Pressable accessibilityRole="button" accessibilityLabel="New task" style={styles.addButton} onPress={() => setModalVisible(true)} hitSlop={8}>
                 <Text style={styles.addButtonText}>+</Text>
               </Pressable>
             ) : null}
           </View>
         </View>
 
-        <View style={styles.filterRow}>
-          <Pressable
-            style={[styles.filterChip, selectedProjectId === null && styles.filterChipActive]}
-            onPress={() => {
-              setSelectedProjectId(null);
-              setSelectedSectionId(null);
-            }}
-          >
-            <Text style={[styles.filterChipText, selectedProjectId === null && styles.filterChipTextActive]}>All Projects</Text>
-          </Pressable>
-          {projects.map((project) => (
-            <Pressable
-              key={project.id}
-              style={[styles.filterChip, selectedProjectId === project.id && styles.filterChipActive]}
-              onPress={() => {
-                setSelectedProjectId(project.id);
-                setSelectedSectionId(null);
-              }}
-            >
-              <Text style={[styles.filterChipText, selectedProjectId === project.id && styles.filterChipTextActive]}>{project.name}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        {selectedProjectId && sections.length > 0 ? (
-          <View style={styles.filterRow}>
-            <Pressable
-              style={[styles.filterChip, selectedSectionId === null && styles.filterChipActive]}
-              onPress={() => setSelectedSectionId(null)}
-            >
-              <Text style={[styles.filterChipText, selectedSectionId === null && styles.filterChipTextActive]}>All sections</Text>
-            </Pressable>
-            {sections.map((section) => (
-              <Pressable
-                key={section.id}
-                style={[styles.filterChip, selectedSectionId === section.id && styles.filterChipActive]}
-                onPress={() => setSelectedSectionId(section.id)}
-              >
-                <Text style={[styles.filterChipText, selectedSectionId === section.id && styles.filterChipTextActive]}>{section.name}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-
-        <View style={styles.filterRow}>
-          {(["all", "mine", "due_today"] as QuickFilter[]).map((f) => (
-            <Pressable key={f} style={[styles.filterChip, quickFilter === f && styles.filterChipActive]} onPress={() => setQuickFilter(f)}>
-              <Text style={[styles.filterChipText, quickFilter === f && styles.filterChipTextActive]}>
-                {f === "all" ? "All" : f === "mine" ? "My Tasks" : "Due Today"}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <View style={styles.filterRow}>
-          {(["all", ...STATUSES] as StatusFilter[]).map((status) => (
-            <Pressable
-              key={status}
-              style={[styles.filterChip, statusFilter === status && styles.filterChipActive]}
-              onPress={() => setStatusFilter(status)}
-            >
-              <Text style={[styles.filterChipText, statusFilter === status && styles.filterChipTextActive]}>
-                {status === "all" ? "All" : STATUS_LABELS[status]}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-
+        <TextInput style={styles.fieldSearch} accessibilityLabel="Search tasks" placeholder="Search tasks" placeholderTextColor={styles.fieldHint.color} value={searchText} onChangeText={setSearchText} clearButtonMode="while-editing"/>
         <FlatList
           style={styles.list}
-          data={filteredTasks}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            <View style={{paddingBottom:8}}>
+              <View style={styles.toolbar}>
+                <Text style={styles.rowSubtitle}>{visibleRows.length} {visibleRows.length === 1 ? "task" : "tasks"}</Text>
+                {filterCount || needle ? (
+                  <Pressable accessibilityRole="button" onPress={reset} style={{padding:12}}>
+                    <Text style={styles.link}>Reset</Text>
+                  </Pressable>
+                ) : null}
+                <Pressable accessibilityRole="button" accessibilityState={{expanded:filtersOpen}}
+                  onPress={() => setFiltersOpen(open => !open)}
+                  style={[styles.filterChip, (filtersOpen || filterCount > 0) && styles.filterChipActive]}>
+                  <Text style={styles.link}>{filtersOpen ? "Hide filters" : "Filters"}{filterCount ? " · " + filterCount : ""}</Text>
+                </Pressable>
+              </View>
+              {filtersOpen ? <>
+                <View style={styles.filterRow}>
+                  <Pressable
+                    style={[styles.filterChip, selectedProjectId === null && styles.filterChipActive]}
+                    onPress={() => {
+                      setSelectedProjectId(null);
+                      setSelectedSectionId(null);
+                    }}
+                  >
+                    <Text style={[styles.filterChipText, selectedProjectId === null && styles.filterChipTextActive]}>All Projects</Text>
+                  </Pressable>
+                  {projects.map((project) => (
+                    <Pressable
+                      key={project.id}
+                      style={[styles.filterChip, selectedProjectId === project.id && styles.filterChipActive]}
+                      onPress={() => {
+                        setSelectedProjectId(project.id);
+                        setSelectedSectionId(null);
+                      }}
+                    >
+                      <Text style={[styles.filterChipText, selectedProjectId === project.id && styles.filterChipTextActive]}>{project.name}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                {selectedProjectId && sections.length > 0 ? (
+                  <View style={styles.filterRow}>
+                    <Pressable
+                      style={[styles.filterChip, selectedSectionId === null && styles.filterChipActive]}
+                      onPress={() => setSelectedSectionId(null)}
+                    >
+                      <Text style={[styles.filterChipText, selectedSectionId === null && styles.filterChipTextActive]}>All sections</Text>
+                    </Pressable>
+                    {sections.map((section) => (
+                      <Pressable
+                        key={section.id}
+                        style={[styles.filterChip, selectedSectionId === section.id && styles.filterChipActive]}
+                        onPress={() => setSelectedSectionId(section.id)}
+                      >
+                        <Text style={[styles.filterChipText, selectedSectionId === section.id && styles.filterChipTextActive]}>{section.name}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+
+                <View style={styles.filterRow}>
+                  {(["all", "mine", "due_today"] as QuickFilter[]).map((f) => (
+                    <Pressable key={f} style={[styles.filterChip, quickFilter === f && styles.filterChipActive]} onPress={() => setQuickFilter(f)}>
+                      <Text style={[styles.filterChipText, quickFilter === f && styles.filterChipTextActive]}>
+                        {f === "all" ? "All" : f === "mine" ? "My Tasks" : "Due Today"}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                <View style={styles.filterRow}>
+                  {(["all", ...STATUSES] as StatusFilter[]).map((status) => (
+                    <Pressable
+                      key={status}
+                      style={[styles.filterChip, statusFilter === status && styles.filterChipActive]}
+                      onPress={() => setStatusFilter(status)}
+                    >
+                      <Text style={[styles.filterChipText, statusFilter === status && styles.filterChipTextActive]}>
+                        {status === "all" ? "All" : STATUS_LABELS[status]}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </> : null}
+            </View>
+          }
+          data={visibleRows}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => router.push(`/tasks/${item.id}`)}>
@@ -251,7 +286,7 @@ export default function TasksScreen() {
             </Pressable>
           )}
           ListEmptyComponent={<Text style={styles.empty}>No tasks here.</Text>}
-          contentContainerStyle={filteredTasks.length === 0 ? styles.emptyContainer : styles.listContent}
+          contentContainerStyle={styles.listContent}
         />
       </SafeAreaView>
 
@@ -277,10 +312,10 @@ export default function TasksScreen() {
           ))}
         </View>
 
-        <Pressable style={styles.assigneeRow} onPress={() => setAssigneePickerVisible(true)}>
+        <PickerField style={styles.assigneeRow} onPress={() => setAssigneePickerVisible(true)}>
           <Text style={styles.fieldLabel}>Assignee</Text>
           <Text style={styles.link}>{assignee?.full_name ?? "Unassigned"}</Text>
-        </Pressable>
+        </PickerField>
 
         <View style={styles.switchRow}>
           <Text style={styles.fieldLabel}>Milestone</Text>
@@ -312,6 +347,8 @@ export default function TasksScreen() {
 function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   const mono = { fontFamily: fontFamily.mobileFontFamily };
   return {
+    fieldSearch:{marginHorizontal:16,marginVertical:10,paddingHorizontal:16,paddingVertical:12,borderRadius:16,borderColor:tokens.border,borderWidth:1,color:tokens.textPrimary,backgroundColor:tokens.surface},
+    fieldHint:{color:tokens.textMuted},
     container: { flex: 1, backgroundColor: tokens.background },
     backRow: { paddingHorizontal: 16, paddingTop: 12 },
     header: {
@@ -321,12 +358,12 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       paddingHorizontal: 16,
       paddingTop: 4,
     },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 7, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     headerActions: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
     matrixButton: {
       paddingHorizontal: 10,
-      height: 36,
-      borderRadius: 3,
+      height: 44,
+      borderRadius: 15,
       borderWidth: 1,
       borderColor: tokens.border,
       alignItems: "center" as const,
@@ -334,9 +371,9 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     matrixButtonText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     addButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 3,
+      width: 44,
+      height: 44,
+      borderRadius: 15,
       borderWidth: 1,
       borderColor: tokens.accent,
       alignItems: "center" as const,
@@ -345,28 +382,28 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     addButtonText: { color: tokens.accent, fontSize: 22, fontWeight: "700" as const, marginTop: -2, ...mono },
     filterRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8, paddingHorizontal: 12, paddingTop: 12 },
-    filterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
+    filterChip: { minHeight:44, justifyContent:"center" as const, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 22, borderWidth: 1, borderColor: tokens.border, backgroundColor: tokens.surface },
     filterChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     filterChipText: { color: tokens.textMuted, fontWeight: "600" as const, fontSize: font.label, ...mono },
     filterChipTextActive: { color: tokens.accent },
     list: { flex: 1, marginTop: 8 },
     listContent: { paddingBottom: 24 },
-    row: {
+    row: { marginVertical: 5, paddingHorizontal: 14, borderRadius: 20, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,
       flexDirection: "row" as const,
       alignItems: "center" as const,
       marginHorizontal: 16,
       paddingVertical: 12,
-      borderBottomWidth: 1,
+
       borderBottomColor: tokens.border,
       gap: 8,
     },
     rowTitleRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
     rowNumber: { fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, flexShrink: 0, ...mono },
-    rowTitle: { fontSize: font.body, fontWeight: "600" as const, color: tokens.textPrimary, flex: 1, ...mono },
+    rowTitle: { fontSize: font.body + 1, fontWeight: "700" as const, color: tokens.textPrimary, flex: 1, ...mono },
     rowSubtitle: { color: tokens.textMuted, marginTop: 2, fontSize: font.label, ...mono },
     statusBadge: { color: tokens.accent, fontWeight: "700" as const, fontSize: font.label, flexShrink: 0, ...mono },
-    empty: { textAlign: "center" as const, color: tokens.textMuted, ...mono },
-    emptyContainer: { flex: 1, justifyContent: "center" as const, padding: 24 },
+    empty: { marginVertical:32, textAlign: "center" as const, color: tokens.textMuted, ...mono },
+    toolbar: { flexDirection:"row" as const, flexWrap:"wrap" as const, justifyContent:"space-between" as const, alignItems:"center" as const, gap:8, paddingHorizontal:16 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     modalTitle: {
       fontSize: font.title,

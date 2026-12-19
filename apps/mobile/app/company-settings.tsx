@@ -1,3 +1,4 @@
+import { BackButton } from "../components/theme/TouchControls";
 import { useEffect, useState } from "react";
 import { Alert, Image, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -365,9 +366,7 @@ export default function CompanySettingsScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <Text style={styles.title}>Company Details</Text>
         </View>
 
@@ -376,7 +375,7 @@ export default function CompanySettingsScreen() {
         ) : !isAdmin ? (
           <Text style={styles.empty}>Only admins can view company settings.</Text>
         ) : (
-          <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
             <Text style={styles.subtitle}>Used on exported quote/invoice PDFs.</Text>
 
             <Text style={styles.sectionTitle}>Logo</Text>
@@ -616,14 +615,14 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     subtitle: { color: tokens.textMuted, marginTop: 2, marginBottom: 16, fontSize: font.body - 1, ...mono },
     sectionTitle: {
       fontSize: font.label,
       fontWeight: "700" as const,
       color: tokens.accent,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.4,
+
       marginTop: 24,
       marginBottom: 8,
       ...mono,
@@ -635,12 +634,12 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     error: { color: tokens.danger, marginTop: 12, ...mono },
     saveButtonWrap: { marginTop: 24 },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 24, ...mono },
-    logoPreview: { width: "100%" as const, height: 100, backgroundColor: tokens.surface, borderRadius: 4, borderWidth: 1, borderColor: tokens.border },
+    logoPreview: { width: "100%" as const, height: 100, backgroundColor: tokens.surface, borderRadius: 14, borderWidth: 1, borderColor: tokens.border },
     logoPlaceholder: {
       width: "100%" as const,
       height: 100,
       backgroundColor: tokens.surface,
-      borderRadius: 4,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.border,
       alignItems: "center" as const,
@@ -648,19 +647,19 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     logoPlaceholderText: { color: tokens.textMuted, ...mono },
     logoActions: { flexDirection: "row" as const, alignItems: "center" as const, gap: 20, marginTop: 10 },
-    logoButton: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: tokens.surface, alignSelf: "flex-start" as const, marginTop: 8 },
+    logoButton: { minHeight: 44, justifyContent: "center" as const, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: tokens.surface, alignSelf: "flex-start" as const, marginTop: 8 },
     logoButtonText: { color: tokens.accent, fontWeight: "600" as const, ...mono },
     deleteLink: { color: tokens.danger, fontWeight: "600" as const, ...mono },
     meta: { fontSize: font.body - 2, color: tokens.textMuted, ...mono },
     connectedText: { fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     connectButtonWrap: { alignSelf: "flex-start" as const, marginTop: 8 },
-    xeroCard: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 14, gap: 4, boxShadow: `0 0 10px ${tokens.accentGlow}` },
-    inboxCard: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 14, gap: 8, marginBottom: 8, boxShadow: `0 0 10px ${tokens.accentGlow}` },
+    xeroCard: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 18, padding: 14, gap: 4, boxShadow: `0 0 10px ${tokens.accentGlow}` },
+    inboxCard: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 18, padding: 14, gap: 8, marginBottom: 8, boxShadow: `0 0 10px ${tokens.accentGlow}` },
     inboxCardHint: { fontSize: font.body - 2, color: tokens.textMuted, ...mono },
     inboxAddress: { fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     channelHeaderRow: { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, marginBottom: 4 },
     channelLabel: { fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
-    channelBadge: { borderRadius: 3, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2 },
+    channelBadge: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2 },
     channelBadgeConnected: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     channelBadgeNotConnected: { backgroundColor: "transparent", borderColor: tokens.border },
     channelBadgeTextConnected: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.accent, ...mono },

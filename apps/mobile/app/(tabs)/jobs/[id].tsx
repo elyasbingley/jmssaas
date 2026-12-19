@@ -1,3 +1,5 @@
+import { BackButton, PickerField } from "../../../components/theme/TouchControls";
+import {CostBreakdown} from "../../../components/CostBreakdown";
 import { CaseStudyApproval } from "../../../components/CaseStudyApproval";
 import { useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
@@ -1267,9 +1269,7 @@ export default function JobDetailScreen() {
         <StatusBar style="light" />
         <View style={styles.section}>
           <View style={styles.titleRow}>
-            <Pressable onPress={backToJobList} hitSlop={8}>
-              <Text style={styles.link}>‹ Back</Text>
-            </Pressable>
+            <BackButton onPress={backToJobList} />
           </View>
           <Text style={styles.empty}>{jobLoading ? "Loading..." : "This job couldn't be found - it may have been deleted."}</Text>
         </View>
@@ -1285,93 +1285,54 @@ export default function JobDetailScreen() {
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
       <View style={styles.section}>
         <View style={styles.titleRow}>
-          <Pressable onPress={backToJobList} hitSlop={8}>
-            <Text style={styles.link}>‹ Back</Text>
-          </Pressable>
+          <BackButton onPress={backToJobList} />
           <Text style={styles.number}>{job.number ?? "Pending sync"}</Text>
           <Pressable onPress={openEditModal}>
             <Text style={styles.link}>Edit</Text>
           </Pressable>
         </View>
-        <Text style={styles.title}>{job.title}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{job.title}</Text>
 
         {client ? (
-          <Pressable style={styles.clientCard} onPress={() => router.push(`/sales/clients/${client.id}`)}>
+          <Pressable accessibilityRole="button" style={styles.clientCard} onPress={() => router.push(`/sales/clients/${client.id}`)}>
             <Text style={styles.clientCardName}>{client.name}</Text>
           </Pressable>
         ) : null}
         <JobTimerButton jobCardId={job.id} />
 
         {client && formatClientAddress(client) ? (
-          <Pressable style={styles.clientCard} onPress={() => openInMaps(formatClientAddress(client) as string)}>
+          <Pressable accessibilityRole="button" style={styles.clientCard} onPress={() => openInMaps(formatClientAddress(client) as string)}>
             <Text style={styles.clientCardName}>📍 {formatClientAddress(client)}</Text>
           </Pressable>
         ) : null}
         {client?.phone ? (
-          <Pressable style={styles.clientCard} onPress={() => callPhone(client.phone as string)}>
+          <Pressable accessibilityRole="button" style={styles.clientCard} onPress={() => callPhone(client.phone as string)}>
             <Text style={styles.clientCardName}>📞 {client.phone}</Text>
           </Pressable>
         ) : null}
 
         {client ? <MembershipStatusCard clientId={client.id} jobCardId={job.id} /> : null}
 
-        {!job.is_real_estate_job ? (
-          <Pressable onPress={openRaModal}>
-            <Text style={styles.link}>Mark as real estate / strata job</Text>
-          </Pressable>
-        ) : null}
-
-        <View style={styles.workdriveRow}>
-          <Text style={styles.workdriveLabel}>WorkDrive</Text>
-          <Pressable onPress={openWorkdriveModal}>
-            <Text style={styles.link}>{job.workdrive_url ? "Edit link" : "+ Add link"}</Text>
-          </Pressable>
-        </View>
-        {job.workdrive_url ? <Text style={styles.clientCardMeta}>{job.workdrive_url}</Text> : null}
-
-        <View style={styles.workdriveRow}>
-          <Text style={styles.workdriveLabel}>Lead source</Text>
-          <Pressable onPress={openLeadSourcePicker} hitSlop={8}>
-            <Text style={styles.link}>{job.lead_source_id ? "Edit" : "+ Add"}</Text>
-          </Pressable>
-        </View>
-        <Text style={styles.clientCardMeta}>
-          {currentLeadSource ? (
-            <Text style={styles.leadSourceName}>{currentLeadSource.name}</Text>
-          ) : job.lead_source_id ? (
-            isOnline ? "Loading..." : "Recorded - go online to see it"
-          ) : (
-            "None"
-          )}
-          {currentReferralPartner ? ` · referred by ${partnerDisplayName(currentReferralPartner)}` : null}
-          {currentLeadSource?.is_referral_source && !job.referral_partner_id ? <Text style={styles.leadSourceWarning}> · no referral partner linked</Text> : null}
-        </Text>
-        {currentLeadSource?.is_referral_source ? (
-          <Pressable onPress={() => setReferralPickerVisible(true)} hitSlop={8}>
-            <Text style={[styles.link, { fontSize: styles.clientCardMeta.fontSize, marginTop: 4 }]}>
-              {job.referral_partner_id ? "Change referral partner" : "+ Link referral partner"}
+        <View style={styles.shortcutRow}>
+          <Pressable
+            style={styles.bigLinkRow}
+            onPress={() => router.push({ pathname: "/jobs/billing", params: { jobCardId: job.id } })}
+          >
+            <Text style={styles.bigLinkLabel}>Billing</Text>
+            <Text style={styles.bigLinkMeta}>
+              {(linkedQuotes ?? []).length + (linkedInvoices ?? []).length} item
+              {(linkedQuotes ?? []).length + (linkedInvoices ?? []).length === 1 ? "" : "s"} ›
             </Text>
           </Pressable>
-        ) : null}
 
-        <Pressable
-          style={styles.bigLinkRow}
-          onPress={() => router.push({ pathname: "/jobs/billing", params: { jobCardId: job.id } })}
-        >
-          <Text style={styles.bigLinkLabel}>Billing</Text>
-          <Text style={styles.bigLinkMeta}>
-            {(linkedQuotes ?? []).length + (linkedInvoices ?? []).length} item
-            {(linkedQuotes ?? []).length + (linkedInvoices ?? []).length === 1 ? "" : "s"} ›
-          </Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.bigLinkRow}
-          onPress={() => router.push({ pathname: "/jobs/diary", params: { jobCardId: job.id } })}
-        >
-          <Text style={styles.bigLinkLabel}>Diary</Text>
-          <Text style={styles.bigLinkMeta}>Notes · Photos · Files ›</Text>
-        </Pressable>
+          <Pressable
+            style={styles.bigLinkRow}
+            onPress={() => router.push({ pathname: "/jobs/diary", params: { jobCardId: job.id } })}
+          >
+            <Text style={styles.bigLinkLabel}>Diary</Text>
+            <Text style={styles.bigLinkMeta}>Notes · Photos · Files ›</Text>
+          </Pressable>
+        </View>
 
         {isAdmin && !!stage?.is_closed && (
           <CaseStudyApproval key={job.id} jobId={job.id} online={!!isOnline} />
@@ -1426,6 +1387,8 @@ export default function JobDetailScreen() {
       <View style={styles.tabRow}>
         <Pressable
           style={[styles.tabButton, activeTab === "details" && styles.tabButtonActive]}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === "details" }}
           onPress={() => setActiveTab("details")}
         >
           <Text style={[styles.tabButtonText, activeTab === "details" && styles.tabButtonTextActive]}>Details</Text>
@@ -1433,6 +1396,8 @@ export default function JobDetailScreen() {
         {isAdmin ? (
           <Pressable
             style={[styles.tabButton, activeTab === "costing" && styles.tabButtonActive]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === "costing" }}
             onPress={() => setActiveTab("costing")}
           >
             <Text style={[styles.tabButtonText, activeTab === "costing" && styles.tabButtonTextActive]}>Job Costing</Text>
@@ -1440,6 +1405,8 @@ export default function JobDetailScreen() {
         ) : null}
         <Pressable
           style={[styles.tabButton, activeTab === "tools" && styles.tabButtonActive]}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === "tools" }}
           onPress={() => setActiveTab("tools")}
         >
           <Text style={[styles.tabButtonText, activeTab === "tools" && styles.tabButtonTextActive]}>Job Tools</Text>
@@ -1529,27 +1496,8 @@ export default function JobDetailScreen() {
               <Text style={styles.empty}>Loading costing breakdown...</Text>
             ) : (
               <>
-                <Text style={[styles.sectionTitle, styles.costingSummaryTitle]}>Summary</Text>
-                <View style={styles.costingSummaryRow}>
-                  <Text style={styles.costingSummaryLabel}>Labour cost</Text>
-                  <Text style={styles.costingSummaryValue}>{formatCentsAsAud(totalLabourCents)}</Text>
-                </View>
-                <View style={styles.costingSummaryRow}>
-                  <Text style={styles.costingSummaryLabel}>Material cost</Text>
-                  <Text style={styles.costingSummaryValue}>{formatCentsAsAud(totalMaterialCents)}</Text>
-                </View>
-                <View style={styles.costingSummaryRow}>
-                  <Text style={styles.costingSummaryLabel}>Total charged</Text>
-                  <Text style={styles.costingSummaryValue}>{formatCentsAsAud(totalChargedCents)}</Text>
-                </View>
-                <View style={[styles.costingSummaryRow, styles.costingSummaryRowBold]}>
-                  <Text style={styles.costingSummaryLabelBold}>Margin</Text>
-                  <Text style={styles.costingSummaryValueBold}>{formatCentsAsAud(marginCents)}</Text>
-                </View>
-                <View style={styles.costingSummaryRow}>
-                  <Text style={styles.costingSummaryLabel}>Margin %</Text>
-                  <Text style={styles.costingSummaryValue}>{marginPercent.toFixed(1)}%</Text>
-                </View>
+                <CostBreakdown labour={totalLabourCents} materials={totalMaterialCents} charged={totalChargedCents}
+                  net={totalChargedExGstCents} margin={marginCents} percent={marginPercent} format={formatCentsAsAud}/>
                 <Text style={styles.costingNote}>
                   {trueLabourRateCents > 0
                     ? `A legacy (non-itemised) line is costed at ${formatCentsAsAud(trueLabourRateCents)}/hr (the blended true cost from Cost of Ops > Labour), not whatever rate it was priced at.`
@@ -1564,6 +1512,75 @@ export default function JobDetailScreen() {
 
       {activeTab === "details" || !isAdmin ? (
         <>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Job Details</Text>
+        <Text style={styles.workdriveLabel}>Category</Text>
+        <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setCategoryPickerVisible(true)}>
+          <View style={styles.pickerFieldRow}>
+            {category?.color ? <View style={[styles.swatch, { backgroundColor: category.color }]} /> : null}
+            <Text style={category ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
+              {category?.name ?? "No category"}
+            </Text>
+          </View>
+        </PickerField>
+        {category ? (
+          <Pressable accessibilityRole="button" hitSlop={6} style={{minHeight: 44, justifyContent: "center", alignSelf: "flex-start"}} onPress={() => handleCategoryChange(null)}>
+            <Text style={styles.clearLink}>Clear</Text>
+          </Pressable>
+        ) : null}
+
+        <Text style={[styles.workdriveLabel, { marginTop: 12 }]}>Status</Text>
+        <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setStagePickerVisible(true)}>
+          <View style={styles.pickerFieldRow}>
+            {stage?.color ? <View style={[styles.swatch, { backgroundColor: stage.color }]} /> : null}
+            <Text style={stage ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
+              {stage?.name ?? "No stage"}
+            </Text>
+          </View>
+        </PickerField>
+        {stage ? (
+          <Pressable accessibilityRole="button" hitSlop={6} style={{minHeight: 44, justifyContent: "center", alignSelf: "flex-start"}} onPress={() => handleStageChange(null)}>
+            <Text style={styles.clearLink}>Clear</Text>
+          </Pressable>
+        ) : null}
+
+        <Text style={[styles.workdriveLabel, { marginTop: 12 }]}>Lead source</Text>
+        <PickerField style={styles.pickerField} onPress={openLeadSourcePicker}>
+          <Text style={styles.pickerFieldText}>
+            {currentLeadSource ? (
+              <Text style={styles.leadSourceName}>{currentLeadSource.name}</Text>
+            ) : job.lead_source_id ? (
+              isOnline ? "Loading..." : "Recorded - go online to see it"
+            ) : (
+              "None"
+            )}
+            {currentReferralPartner ? ` · referred by ${partnerDisplayName(currentReferralPartner)}` : null}
+            {currentLeadSource?.is_referral_source && !job.referral_partner_id ? <Text style={styles.leadSourceWarning}> · no referral partner linked</Text> : null}
+          </Text>
+        </PickerField>
+        {currentLeadSource?.is_referral_source ? (
+          <Pressable onPress={() => setReferralPickerVisible(true)} hitSlop={8}>
+            <Text style={[styles.link, { fontSize: styles.clientCardMeta.fontSize, marginTop: 4 }]}>
+              {job.referral_partner_id ? "Change referral partner" : "+ Link referral partner"}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {!job.is_real_estate_job ? (
+          <Pressable onPress={openRaModal}>
+            <Text style={styles.link}>Mark as real estate / strata job</Text>
+          </Pressable>
+        ) : null}
+
+        <View style={styles.workdriveRow}>
+          <Text style={styles.workdriveLabel}>WorkDrive</Text>
+          <Pressable onPress={openWorkdriveModal}>
+            <Text style={styles.link}>{job.workdrive_url ? "Edit link" : "+ Add link"}</Text>
+          </Pressable>
+        </View>
+        {job.workdrive_url ? <Text style={styles.clientCardMeta}>{job.workdrive_url}</Text> : null}
+      </View>
+
       <View style={styles.section}>
         <View style={styles.titleRow}>
           <Text style={styles.sectionTitle}>Job Description</Text>
@@ -1684,39 +1701,6 @@ export default function JobDetailScreen() {
             <Text style={styles.linkButtonText}>+ Schedule booking for this job</Text>
           </Pressable>
         )}
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Job Details</Text>
-        <Text style={styles.workdriveLabel}>Category</Text>
-        <Pressable style={styles.pickerField} onPress={() => setCategoryPickerVisible(true)}>
-          <View style={styles.pickerFieldRow}>
-            {category?.color ? <View style={[styles.swatch, { backgroundColor: category.color }]} /> : null}
-            <Text style={category ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
-              {category?.name ?? "No category"}
-            </Text>
-          </View>
-        </Pressable>
-        {category ? (
-          <Pressable onPress={() => handleCategoryChange(null)}>
-            <Text style={styles.clearLink}>Clear</Text>
-          </Pressable>
-        ) : null}
-
-        <Text style={[styles.workdriveLabel, { marginTop: 12 }]}>Status</Text>
-        <Pressable style={styles.pickerField} onPress={() => setStagePickerVisible(true)}>
-          <View style={styles.pickerFieldRow}>
-            {stage?.color ? <View style={[styles.swatch, { backgroundColor: stage.color }]} /> : null}
-            <Text style={stage ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
-              {stage?.name ?? "No stage"}
-            </Text>
-          </View>
-        </Pressable>
-        {stage ? (
-          <Pressable onPress={() => handleStageChange(null)}>
-            <Text style={styles.clearLink}>Clear</Text>
-          </Pressable>
-        ) : null}
       </View>
 
       <View style={styles.section}>
@@ -1940,6 +1924,8 @@ export default function JobDetailScreen() {
     <ThemedPickerModal
       visible={categoryPickerVisible}
       title="Select category"
+      selectedKey={category?.id}
+      getColor={item => item.color}
       items={categories}
       getKey={(c) => c.id}
       getLabel={(c) => c.name}
@@ -1949,7 +1935,9 @@ export default function JobDetailScreen() {
 
     <ThemedPickerModal
       visible={stagePickerVisible}
-      title="Select stage"
+      title="Select status"
+      selectedKey={stage?.id}
+      getColor={item => item.color}
       items={stages}
       getKey={(s) => s.id}
       getLabel={(s) => s.name}
@@ -1960,6 +1948,7 @@ export default function JobDetailScreen() {
     <ThemedPickerModal
       visible={leadSourcePickerVisible}
       title="Where did this job come from?"
+      selectedKey={job.lead_source_id ?? "none"}
       items={[null, ...(leadSources ?? [])]}
       getKey={(s) => s?.id ?? "none"}
       getLabel={(s) => (s ? s.name : "None")}
@@ -1970,6 +1959,7 @@ export default function JobDetailScreen() {
     <ThemedPickerModal
       visible={referralPickerVisible}
       title="Who referred this job?"
+      selectedKey={job.referral_partner_id ?? "none"}
       items={[null, ...(referralPartners ?? [])]}
       getKey={(p) => p?.id ?? "none"}
       getLabel={(p) => (p ? partnerDisplayName(p) : "None")}
@@ -2010,29 +2000,29 @@ export default function JobDetailScreen() {
       {raIsRealEstate ? (
         <>
           <Text style={styles.sectionTitle}>Agency</Text>
-          <Pressable style={styles.pickerField} onPress={() => setAgencyPickerVisible(true)}>
+          <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setAgencyPickerVisible(true)}>
             <Text style={raAgencyId ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
               {(allAgencies ?? []).find((a) => a.id === raAgencyId)?.name ?? "Select agency"}
             </Text>
-          </Pressable>
+          </PickerField>
           <Text style={styles.sectionTitle}>Property manager</Text>
-          <Pressable style={styles.pickerField} onPress={() => setPmPickerVisible(true)}>
+          <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setPmPickerVisible(true)}>
             <Text style={raPropertyManagerId ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
               {(() => {
                 const pm = (allPropertyManagers ?? []).find((p) => p.id === raPropertyManagerId);
                 return pm ? `${pm.first_name} ${pm.last_name}` : "Select property manager";
               })()}
             </Text>
-          </Pressable>
+          </PickerField>
           <Text style={styles.sectionTitle}>Property</Text>
-          <Pressable style={styles.pickerField} onPress={() => setPropertyPickerVisible(true)}>
+          <PickerField accessibilityRole="button" style={styles.pickerField} onPress={() => setPropertyPickerVisible(true)}>
             <Text style={raPropertyId ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
               {(() => {
                 const p = (allProperties ?? []).find((prop) => prop.id === raPropertyId);
                 return p ? `${p.address_line1}, ${p.suburb}` : "Select property";
               })()}
             </Text>
-          </Pressable>
+          </PickerField>
           <ThemedFormField label="Work order number" placeholder="e.g. WO-4821" value={raWorkOrderNumber} onChangeText={setRaWorkOrderNumber} />
           <ThemedFormField
             label="NTE limit ($)"
@@ -2217,20 +2207,20 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
   return {
     screen: { flex: 1, backgroundColor: tokens.background },
     container: { flex: 1, backgroundColor: tokens.background },
-    section: { padding: 16, borderBottomWidth: 1, borderBottomColor: tokens.border },
+    section: {  padding: 16, marginHorizontal:12, marginVertical:6,borderRadius:20,backgroundColor:tokens.surface,borderWidth:1,borderColor:tokens.border },
     titleRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const },
     number: { fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, marginBottom: 2, letterSpacing: 1, ...mono },
-    title: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    title: { fontSize: font.title + 7, fontWeight: "800" as const, color: tokens.textPrimary, ...mono },
     description: { marginTop: 6, color: tokens.textPrimary, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    clientCard: { marginTop: 12, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 12, gap: 2 },
-    clientCardName: { fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
+    clientCard: { minHeight: 48, marginTop: 8, backgroundColor: tokens.background, borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 12, gap: 2 },
+    clientCardName: { fontSize: font.body + 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     clientCardMeta: { fontSize: font.label, color: tokens.textMuted, ...mono },
     leadSourceName: { color: tokens.textPrimary, fontWeight: "700" as const },
     leadSourceWarning: { color: tokens.warning },
-    agencyCard: { marginTop: 12, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.accent, borderRadius: 4, padding: 12, gap: 2 },
+    agencyCard: { marginTop: 12, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.accent, borderRadius: 16, padding: 12, gap: 2 },
     agencyBadge: { fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, marginBottom: 2, letterSpacing: 1, ...mono },
-    workdriveRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, marginTop: 12 },
+    workdriveRow: { minHeight: 44, flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, marginTop: 12 },
     workdriveLabel: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted, textTransform: "uppercase" as const, letterSpacing: 1, ...mono },
     switchRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, marginBottom: 8, gap: 12 },
     switchLabel: { fontSize: font.body - 1, fontWeight: "600" as const, color: tokens.textPrimary, flex: 1, ...mono },
@@ -2239,20 +2229,20 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     modalTitle: { fontSize: font.title, fontWeight: "700" as const, color: tokens.accent, marginBottom: 4, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
     modalBody: { fontSize: font.body - 1, color: tokens.textPrimary, lineHeight: 20, marginTop: 6, ...mono },
     modalActions: { flexDirection: "row" as const, justifyContent: "flex-end" as const, alignItems: "center" as const, gap: 20, marginTop: 8 },
-    sectionTitle: { fontWeight: "700" as const, color: tokens.accent, marginBottom: 10, letterSpacing: 1.5, textTransform: "uppercase" as const, fontSize: font.label, ...mono },
-    tabRow: { flexDirection: "row" as const, paddingHorizontal: 12, paddingTop: 12, gap: 8 },
-    tabButton: { flex: 1, paddingVertical: 10, borderRadius: 3, borderWidth: 1, borderColor: tokens.border, alignItems: "center" as const },
-    tabButtonActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
-    tabButtonText: { color: tokens.textMuted, fontWeight: "700" as const, fontSize: font.body - 1, letterSpacing: 1, textTransform: "uppercase" as const, ...mono },
-    tabButtonTextActive: { color: tokens.accent },
+    sectionTitle: { flexShrink: 1, fontWeight: "700" as const, color: tokens.textPrimary, marginBottom: 10, fontSize: font.body + 2, ...mono },
+    tabRow: { flexDirection: "row" as const, marginHorizontal: 12, marginVertical: 6, padding: 4, backgroundColor: tokens.surface, borderRadius: 24, gap: 4 },
+    tabButton: { flex: 1, minHeight: 46, paddingVertical: 8, borderRadius: 22, justifyContent: "center" as const, alignItems: "center" as const },
+    tabButtonActive: { backgroundColor: tokens.accent },
+    tabButtonText: { textAlign: "center" as const, color: tokens.textMuted, fontWeight: "700" as const, fontSize: font.body - 1, ...mono },
+    tabButtonTextActive: { color: tokens.background },
+    shortcutRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8, marginTop: 10 },
     bigLinkRow: {
-      flexDirection: "row" as const,
-      justifyContent: "space-between" as const,
-      alignItems: "center" as const,
-      marginTop: 12,
+      flexGrow: 1,
+      flexBasis: 130,
+      gap: 4,
       paddingVertical: 12,
       paddingHorizontal: 14,
-      borderRadius: 3,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: tokens.accent,
       backgroundColor: tokens.accentGlow,
@@ -2261,8 +2251,6 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       color: tokens.accent,
       fontWeight: "700" as const,
       fontSize: font.body + 1,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
       ...mono,
     },
     bigLinkMeta: { color: tokens.textPrimary, fontSize: font.label, ...mono },
@@ -2285,7 +2273,7 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     costingSummaryLabelBold: { color: tokens.textPrimary, fontSize: font.body, fontWeight: "700" as const, ...mono },
     costingSummaryValueBold: { color: tokens.accent, fontSize: font.body, fontWeight: "700" as const, ...mono },
     costingNote: { color: tokens.textMuted, fontSize: font.label - 1, marginTop: 10, lineHeight: 16, ...mono },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, backgroundColor: tokens.background },
+    pickerField: { minHeight: 48, justifyContent: "center" as const, marginTop: 6, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, backgroundColor: tokens.background },
     pickerFieldRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
     // flexShrink so the text is actually width-constrained by the row
     // (next to the fixed-width swatch dot) and wraps onto a second line
@@ -2295,21 +2283,21 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     pickerFieldPlaceholder: { fontSize: font.body, color: tokens.textMuted, flexShrink: 1, ...mono },
     swatch: { width: 12, height: 12, borderRadius: 6 },
     clearLink: { color: tokens.accent, fontWeight: "600" as const, marginTop: 6, alignSelf: "flex-start" as const, ...mono },
-    linkedRow: {
+    linkedRow: { marginHorizontal: 0, marginVertical: 5, paddingHorizontal: 14, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,
       flexDirection: "row" as const,
       justifyContent: "space-between" as const,
       alignItems: "center" as const,
       paddingVertical: 8,
-      borderBottomWidth: 1,
+
       borderBottomColor: tokens.border,
     },
     linkedRowText: { color: tokens.textPrimary, fontWeight: "600" as const, ...mono },
     linkedRowTotal: { color: tokens.accent, fontWeight: "700" as const, ...mono },
     linkButton: { marginTop: 10, alignSelf: "flex-start" as const },
     linkButtonText: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    taskItem: {
+    taskItem: { marginHorizontal: 0, marginVertical: 5, paddingHorizontal: 14, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,
       paddingVertical: 10,
-      borderBottomWidth: 1,
+
       borderBottomColor: tokens.border,
       gap: 6,
     },
@@ -2319,25 +2307,25 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       justifyContent: "space-between" as const,
     },
     taskRowTitle: { fontSize: font.body, color: tokens.textPrimary, flex: 1, marginRight: 8, ...mono },
-    taskStatusBadge: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, paddingHorizontal: 10, paddingVertical: 4 },
+    taskStatusBadge: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },
     taskStatusBadgeText: { color: tokens.accent, fontWeight: "600" as const, fontSize: font.label, ...mono },
     taskMatrixRow: { flexDirection: "row" as const, alignItems: "center" as const },
     addTaskRow: { flexDirection: "row" as const, gap: 8, marginTop: 12, alignItems: "flex-end" as const },
-    button: { backgroundColor: tokens.accent, borderRadius: 3, paddingHorizontal: 16, paddingVertical: 10, alignItems: "center" as const },
+    button: { backgroundColor: tokens.accent, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 10, alignItems: "center" as const },
     buttonText: { color: tokens.background, fontWeight: "700" as const, letterSpacing: 0.5, textTransform: "uppercase" as const, ...mono },
     addNoteButton: { alignSelf: "flex-start" as const, marginTop: 10 },
     multiline: { minHeight: 70, textAlignVertical: "top" as const },
     error: { color: tokens.danger, marginTop: 6, fontSize: font.label, ...mono },
-    noteRow: { marginTop: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: tokens.border },
-    noteBody: { fontSize: font.body, color: tokens.textPrimary, ...mono },
+    noteRow: { marginHorizontal: 0, marginVertical: 5, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,  marginTop: 14, paddingTop: 10,  borderTopColor: tokens.border },
+    noteBody: { fontSize: font.body + 1, color: tokens.textPrimary, ...mono },
     noteMeta: { fontSize: font.label - 1, color: tokens.textMuted, marginTop: 4, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 12, ...mono },
-    contactRow: {
+    contactRow: { marginHorizontal: 0, marginVertical: 5, paddingHorizontal: 14, borderRadius: 14, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,
       flexDirection: "row" as const,
       justifyContent: "space-between" as const,
       alignItems: "center" as const,
       paddingVertical: 8,
-      borderBottomWidth: 1,
+
       borderBottomColor: tokens.border,
     },
     contactName: { color: tokens.textPrimary, fontSize: font.body, ...mono },
@@ -2363,21 +2351,21 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     },
     subtitle: { color: tokens.textMuted, fontSize: font.body - 2, marginBottom: 10, ...mono },
     markupGrid: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8 },
-    markupThumbWrap: { width: "23%" as const, aspectRatio: 1, borderRadius: 4, overflow: "hidden" as const, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
+    markupThumbWrap: { width: "23%" as const, aspectRatio: 1, borderRadius: 16, overflow: "hidden" as const, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border },
     markupThumb: { width: "100%" as const, height: "100%" as const },
     holdNotice: { color: tokens.danger, fontSize: font.label, marginTop: 4, marginBottom: 8, ...mono },
     tradeFilterRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, marginBottom: 12 },
-    tradeFilterChip: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+    tradeFilterChip: { borderWidth: 1, borderColor: tokens.border, borderRadius: 22, paddingHorizontal: 10, paddingVertical: 5 },
     tradeFilterChipActive: { backgroundColor: tokens.accentGlow, borderColor: tokens.accent },
     tradeFilterChipText: { fontSize: font.label - 1, fontWeight: "600" as const, color: tokens.textMuted, ...mono },
     tradeFilterChipTextActive: { color: tokens.accent },
-    assignSubCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 12, marginBottom: 8 },
+    assignSubCard: { borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 12, marginBottom: 8 },
     assignSubCardHold: { borderColor: tokens.danger },
     assignSubName: { fontWeight: "600" as const, color: tokens.textPrimary, flex: 1, ...mono },
     assignSubNameHold: { color: tokens.textMuted },
     assignSubTier: { fontSize: font.label - 1, color: tokens.textMuted, ...mono },
     assignSubActions: { flexDirection: "row" as const, gap: 8, marginTop: 8 },
-    assignSubButton: { flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 3, paddingVertical: 8, alignItems: "center" as const },
+    assignSubButton: { flex: 1, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingVertical: 8, alignItems: "center" as const },
     assignSubButtonText: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted, ...mono },
     assignSubButtonPrimary: { backgroundColor: tokens.accent, borderColor: tokens.accent },
     assignSubButtonTextPrimary: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.background, ...mono },

@@ -1,3 +1,4 @@
+import { BackButton, PickerField } from "../../components/theme/TouchControls";
 import { useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -198,9 +199,7 @@ export default function PropertyDetailScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={styles.link}>‹ Back</Text>
-      </Pressable>
+      <BackButton onPress={() => router.back()} />
       <Text style={styles.headerTitle}>Property</Text>
     </View>
   );
@@ -234,7 +233,7 @@ export default function PropertyDetailScreen() {
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         {header}
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
           <View style={styles.headerRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>{property.address_line1}</Text>
@@ -325,18 +324,18 @@ export default function PropertyDetailScreen() {
       <ThemedModal visible={detailsModalVisible} onClose={() => setDetailsModalVisible(false)}>
         <Text style={styles.modalTitle}>Edit Property Details</Text>
         <Text style={styles.fieldLabel}>Agency</Text>
-        <Pressable style={styles.pickerField} onPress={() => setDetailsAgencyPickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setDetailsAgencyPickerVisible(true)}>
           <Text style={styles.pickerFieldText}>{(allAgencies ?? []).find((a) => a.id === detailsAgencyId)?.name ?? "Select agency"}</Text>
-        </Pressable>
+        </PickerField>
         <Text style={styles.fieldLabel}>Property manager</Text>
-        <Pressable style={styles.pickerField} onPress={() => setDetailsPmPickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setDetailsPmPickerVisible(true)}>
           <Text style={detailsPmId ? styles.pickerFieldText : styles.pickerFieldPlaceholder}>
             {(() => {
               const pm = (allPropertyManagers ?? []).find((p) => p.id === detailsPmId);
               return pm ? `${pm.first_name} ${pm.last_name}` : "Unassigned";
             })()}
           </Text>
-        </Pressable>
+        </PickerField>
         <ThemedFormField label="Address line 1" value={detailsAddress} onChangeText={setDetailsAddress} />
         <ThemedFormField label="Suburb" value={detailsSuburb} onChangeText={setDetailsSuburb} />
         <View style={styles.addressRow}>
@@ -348,9 +347,9 @@ export default function PropertyDetailScreen() {
           </View>
         </View>
         <Text style={styles.fieldLabel}>Property type</Text>
-        <Pressable style={styles.pickerField} onPress={() => setDetailsTypePickerVisible(true)}>
+        <PickerField style={styles.pickerField} onPress={() => setDetailsTypePickerVisible(true)}>
           <Text style={styles.pickerFieldText}>{PROPERTY_TYPE_OPTIONS.find((o) => o.value === detailsPropertyType)?.label}</Text>
-        </Pressable>
+        </PickerField>
         {detailsError ? <Text style={styles.error}>{detailsError}</Text> : null}
         <View style={styles.modalActions}>
           <Pressable onPress={() => setDetailsModalVisible(false)}>
@@ -399,21 +398,21 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     screen: { flex: 1, backgroundColor: tokens.background },
     container: { flex: 1, backgroundColor: tokens.background },
     header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, gap: 6 },
-    headerTitle: { fontSize: font.title + 4, fontWeight: "700" as const, color: tokens.textPrimary, letterSpacing: 1, ...mono },
+    headerTitle: { fontSize: font.title + 4, fontWeight: "800" as const, color: tokens.textPrimary, letterSpacing: 0.2, ...mono },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 24, ...mono },
     emptySmall: { color: tokens.textMuted, fontSize: font.label, ...mono },
     headerRow: { flexDirection: "row" as const, alignItems: "flex-start" as const, gap: 12, marginBottom: 16 },
-    title: { fontSize: font.title - 1, fontWeight: "700" as const, color: tokens.accent, letterSpacing: 1, ...mono },
+    title: { fontSize: font.title - 1, fontWeight: "800" as const, color: tokens.accent, letterSpacing: 0.2, ...mono },
     subtitle: { color: tokens.textMuted, marginTop: 2, fontSize: font.body - 1, ...mono },
     badgeRow: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, marginTop: 8 },
-    badge: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted, borderWidth: 1, borderColor: tokens.border, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3, ...mono },
+    badge: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted, borderWidth: 1, borderColor: tokens.border, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3, ...mono },
     badgeAccent: { color: tokens.accent, borderColor: tokens.accent, backgroundColor: tokens.accentGlow },
     badgeWarning: { color: tokens.warning, borderColor: tokens.warning },
     sectionHeaderRow: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, marginBottom: 8 },
-    sectionTitle: { fontSize: font.label, fontWeight: "700" as const, color: tokens.accent, textTransform: "uppercase" as const, letterSpacing: 1.5, ...mono },
+    sectionTitle: { fontSize: font.label, fontWeight: "700" as const, color: tokens.accent,  letterSpacing: 0.4, ...mono },
     link: { color: tokens.accent, fontWeight: "600" as const, ...mono },
-    card: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 4, padding: 14, marginBottom: 10, gap: 2 },
-    cardTitle: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted, textTransform: "uppercase" as const, letterSpacing: 1, marginBottom: 4, ...mono },
+    card: { backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 18, padding: 14, marginBottom: 10, gap: 2 },
+    cardTitle: { fontSize: font.label - 1, fontWeight: "700" as const, color: tokens.textMuted,  letterSpacing: 0.2, marginBottom: 4, ...mono },
     cardName: { fontSize: font.body - 1, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
     cardMeta: { fontSize: font.label, color: tokens.textMuted, ...mono },
     modalTitle: {
@@ -421,8 +420,8 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontWeight: "700" as const,
       color: tokens.accent,
       marginBottom: 4,
-      letterSpacing: 1.5,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.4,
+
       ...mono,
     },
     fieldLabel: {
@@ -430,11 +429,11 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
       fontWeight: "700" as const,
       color: tokens.textMuted,
       marginBottom: 4,
-      letterSpacing: 1,
-      textTransform: "uppercase" as const,
+      letterSpacing: 0.2,
+
       ...mono,
     },
-    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 3, padding: 12, marginBottom: 12, backgroundColor: tokens.background },
+    pickerField: { borderWidth: 1, borderColor: tokens.border, borderRadius: 14, padding: 12, marginBottom: 12, backgroundColor: tokens.background },
     pickerFieldText: { fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
     pickerFieldPlaceholder: { fontSize: font.body - 1, color: tokens.textMuted, ...mono },
     addressRow: { flexDirection: "row" as const, gap: 8 },
