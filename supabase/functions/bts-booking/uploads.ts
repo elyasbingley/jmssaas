@@ -24,14 +24,29 @@ export async function verify(db:SupabaseClient,batch:string,photo:boolean){
  if(photo&&!files.some(f=>f.mime==="image/jpeg"))throw Error();
  return await Promise.all(files.map(async f=>{
   const store=db.storage.from(bucket);
-  const {data}=await store.info(f.path);
-  const info=data as {size?:number;metadata?:{size?:number;mimetype?:string;mimeType?:string};mimeType?:string;mimetype?:string}|null;
-  const bytes=Number(info?.size??info?.metadata?.size);
-  if(!Number.isSafeInteger(bytes)||bytes<8||bytes>(f.mime.startsWith("video/")?50:15)*1e6||(info?.metadata?.mimetype??info?.metadata?.mimeType??info?.mimeType??info?.mimetype)!==f.mime)throw Error();
-  const {data:url}=await store.createSignedUrl(f.path,60);if(!url)throw Error();
-  const res=await fetch(url.signedUrl,{headers:{Range:"bytes=0-15"}});
-  if(res.status!==206){await res.body?.cancel();throw Error()}
-  const u=new Uint8Array(await res.arrayBuffer());
+  // Read only the signature. Use the object response itself for size and type:
+  // Storage /info metadata varies across SDK and service versions.
+  const {data:url}=await store.createSignedUrl(f.path,60);
+  if(!url)throw Error("Cannot verify attachment");
+  const res=await fetch(url.signedUrl,{headers:{Range:"bytes=0-15","Accept-Encoding":"identity"},signal:AbortSignal.timeout(15000)});
+  const range=/^bytes 0-\d+\/(\d+)$/i.exec(res.headers.get("content-range")||"");
+  const bytes=Number(res.status===206?range?.[1]:res.headers.get("content-length"));
+  const mime=res.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if(![200,206].includes(res.status)||!Number.isSafeInteger(bytes)||bytes<8||
+    bytes>(f.mime.startsWith("video/")?50:15)*1e6||mime!==f.mime||!res.body){
+    await res.body?.cancel();throw Error("Invalid attachment metadata");
+  }
+  const reader=res.body.getReader();
+  const u=new Uint8Array(8);
+  let offset=0;
+  try {
+    while(offset<u.length){
+      const {value,done}=await reader.read();
+      if(done)throw Error("Truncated attachment");
+      const chunk=value.subarray(0,u.length-offset);
+      u.set(chunk,offset);offset+=chunk.length;
+    }
+  } finally {await reader.cancel();}
   const s=String.fromCharCode(...u);
   if(f.mime==="application/pdf"?!s.startsWith("%PDF-"):f.mime==="image/jpeg"?!(u[0]===255&&u[1]===216&&u[2]===255):s.slice(4,8)!=="ftyp")throw Error();
   return {...f,bytes};
