@@ -627,6 +627,7 @@ export interface BlogPostPhoto {
   alt: string;
 }
 export interface BlogPost {
+  youtube_id?: string | null;
   id: string;
   tenant_id: string;
   job_card_id: string | null;

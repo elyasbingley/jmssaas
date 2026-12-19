@@ -1,3 +1,4 @@
+import { jobVideoId, jobVideoUrl } from "@jmssaas/shared";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -138,7 +139,7 @@ export default function BlogPostsPage() {
 function usePublish() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (p: { post_id: string; title?: string; description?: string; body?: string }) => {
+    mutationFn: async (p: { post_id: string; youtube_id?: string | null; title?: string; description?: string; body?: string }) => {
       const { error } = await supabase.functions.invoke("blog-publish", { body: p });
       if (error) throw new Error(await functionErrorMessage(error, "Couldn't publish the post"));
     },
@@ -150,6 +151,29 @@ function DraftCard({ post }: { post: BlogPost }) {
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(post.title);
   const [description, setDescription] = useState(post.description);
+  const [video, setVideo] = useState(jobVideoUrl(post.youtube_id));
+  const [videoEdited, markVideoEdited] = useState(false);
+  const [checkingVideo, setCheckingVideo] = useState(!!post.job_card_id && !post.youtube_id);
+  const [videoError, setVideoError] = useState(false);
+  const videoId = jobVideoId(video);
+  const invalidVideo = !!video.trim() && !videoId;
+  useEffect(() => {
+    if (videoEdited || !post.job_card_id || post.youtube_id) {
+      setCheckingVideo(false);
+      if (!videoEdited) setVideo(jobVideoUrl(post.youtube_id));
+      return;
+    }
+    let current = true;
+    setCheckingVideo(true);
+    void supabase.from("case_study_approvals").select("youtube_id")
+      .eq("job_card_id", post.job_card_id).maybeSingle().then(({ data, error }) => {
+        if (!current) return;
+        setVideoError(!!error);
+        setVideo(jobVideoUrl(data?.youtube_id));
+        setCheckingVideo(false);
+      });
+    return () => { current = false; };
+  }, [post.job_card_id, post.youtube_id, videoEdited]);
   const [text, setText] = useState(post.body);
   const [preview, setPreview] = useState(false);
   useEffect(() => {
@@ -168,7 +192,7 @@ function DraftCard({ post }: { post: BlogPost }) {
   const busy = publish.isPending || skip.isPending;
   const err = publish.error ?? skip.error;
   const words = text.split(/\s+/).filter(Boolean).length;
-  const invalid = !title.trim() || !description.trim() || !text.trim() || title.length > 140 || description.length > 320;
+  const invalid = checkingVideo || invalidVideo || !title.trim() || !description.trim() || !text.trim() || title.length > 140 || description.length > 320;
 
   return (
     <div className="rounded p-4" style={{ border: "1px solid var(--jms-border)", backgroundColor: "var(--jms-surface)" }} data-testid="draft-card">
@@ -211,6 +235,13 @@ function DraftCard({ post }: { post: BlogPost }) {
       <p className="mb-3 text-right" style={{ ...muted, color: title.length > 70 ? "var(--jms-warning)" : muted.color }}>
         {title.length} / 70 for Google
       </p>
+      {videoError && !videoEdited && <p role="alert">Could not check this job’s saved video. Verify the link before publishing.</p>}
+      <label className="block font-semibold">YouTube Short (optional)
+        <input className={inputClass} style={inputStyle} disabled={busy || checkingVideo} value={video} placeholder="Paste the link for this job only"
+          onChange={e => { setVideo(e.target.value); markVideoEdited(true); }} />
+      </label>
+      {invalidVideo ? <p role="alert">Enter a YouTube video link or clear the field.</p> :
+        videoId && <a href={jobVideoUrl(videoId)} target="_blank" rel="noreferrer" className="underline">Check this job’s video on YouTube ↗</a>}
       <label className={labelClass} style={muted} htmlFor={`desc-${post.id}`}>
         Google snippet
       </label>
@@ -259,7 +290,7 @@ function DraftCard({ post }: { post: BlogPost }) {
         <ThemedButton
           onClick={() =>
             publish.mutate({
-              post_id: post.id,
+              post_id: post.id, youtube_id: videoId,
               title: title !== post.title ? title : undefined,
               description: description !== post.description ? description : undefined,
               body: text !== post.body ? text : undefined,

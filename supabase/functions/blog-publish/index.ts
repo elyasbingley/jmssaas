@@ -50,6 +50,12 @@ Deno.serve(async (req) => {
   // Save the admin's edits and mark it approved.
   const { data: { user } } = await userClient.auth.getUser();
   const update: Record<string, unknown> = { status: "approved", approved_by: user?.id ?? null, error: null };
+  if (input.youtube_id !== undefined) {
+    if (input.youtube_id !== null && (typeof input.youtube_id !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(input.youtube_id))) {
+      return json({ error: "Invalid YouTube video ID" }, 400);
+    }
+    update.youtube_id = input.youtube_id;
+  }
   for (const [key, max] of [["title", 140], ["description", 320], ["body", 20000]] as const) {
     if (typeof input[key] === "string" && input[key].trim()) update[key] = cleanText(input[key]).slice(0, max);
   }
