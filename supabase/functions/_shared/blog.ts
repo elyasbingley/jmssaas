@@ -68,6 +68,7 @@ export interface PostPhotoRow {
   alt: string;
 }
 export interface BlogPostRow {
+  youtube_id?: string | null;
   id: string;
   slug: string;
   title: string;
@@ -196,6 +197,7 @@ export async function commitPost(opts: {
       suburb: post.suburb,
       service: post.job_type,
       category: "Case Study",
+      ...(post.youtube_id ? { youtubeId: post.youtube_id } : {}),
       photos: photoMeta,
       body: post.body,
       ...(post.cta ? { cta: post.cta } : {}),
@@ -206,6 +208,7 @@ export async function commitPost(opts: {
       publishDate: opts.publishDate,
       suburb: post.suburb,
       category: "Case Study",
+      ...(post.youtube_id ? { youtubeId: post.youtube_id } : {}),
       ...(photoMeta[0] ? { image: photoMeta[0].src } : {}),
     };
     for (const [path, content] of [

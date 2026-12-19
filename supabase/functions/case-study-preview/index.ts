@@ -61,10 +61,10 @@ Deno.serve(async req => {
     if (!user.user) return reply(401);
     const input = await req.json();
     const id = z.string().uuid().parse(input.id);
-    const read = () => db.from("case_study_approvals").select("job_card_id,draft")
+    const read = () => db.from("case_study_approvals").select("job_card_id,draft,youtube_id")
       .eq("tenant_id", tenant).eq("id", id).single();
     const { data: approval } = await read();
-    if (!approval || !equal(input.draft, approval.draft)) return reply(409);
+    if (!approval || (input.youtube_id ?? null) !== approval.youtube_id || !equal(input.draft, approval.draft)) return reply(409);
     const { suburb, title, description, body, service, photos } = schema.parse(approval.draft);
     const job = approval.job_card_id;
     const { data: files } = await db.from("job_files").select("id,storage_path,size_bytes")
@@ -105,7 +105,7 @@ Deno.serve(async req => {
     if (!equal((await read()).data, approval)) return reply(409);
     const published = photos.map(({ alt }, i) => ({ alt, src: "/images/blog/jobs/" + slug + "/" + (i+1) + ".jpg" }));
     const publishDate = new Intl.DateTimeFormat("sv-SE", {timeZone:"Australia/Sydney"}).format(new Date());
-    const card = { slug, title, description, publishDate, suburb, category: "Case Study", image: published[0]!.src };
+    const card = { ...(approval.youtube_id ? { youtubeId: approval.youtube_id } : {}), slug, title, description, publishDate, suburb, category: "Case Study", image: published[0]!.src };
     const entries = [
       { path, content: JSON.stringify({ ...card, service, photos: published, body }, null, 2) },
       { path: folder + "cards/" + slug + ".json", content: JSON.stringify(card, null, 2) },

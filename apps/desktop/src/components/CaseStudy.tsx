@@ -1,3 +1,4 @@
+import { jobVideoId, jobVideoUrl } from "@jmssaas/shared";
 import { CaseStudyWriter } from "./CaseStudyWriter";
 import { webPhoto } from "../lib/webPhoto";
 import { useState } from "react";
@@ -16,7 +17,7 @@ type Draft = {
   suburb: string; service: string; title: string; description: string; body: string;
   photos: { id: string; alt: string }[];
 };
-type Approval = { id: string; draft: Draft | null };
+type Approval = { youtube_id: string | null; id: string; draft: Draft | null };
 const field = "mt-1 block w-full rounded-md border border-[var(--jms-border)] bg-[var(--jms-bg)] text-[var(--jms-text)] p-2 text-sm font-normal";
 const button = "rounded-md bg-[var(--jms-accent)] px-4 py-2 font-semibold text-[var(--jms-bg)] disabled:opacity-50";
 
@@ -28,7 +29,7 @@ export function CaseStudy(props: Props) {
   const { data, isError, refetch } = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const result = await supabase.from("case_study_approvals").select("id,draft")
+      const result = await supabase.from("case_study_approvals").select("id,draft,youtube_id")
         .eq("job_card_id", props.jobId).maybeSingle();
       if (result.error) throw result.error;
       return result.data as Approval | null;
@@ -41,7 +42,7 @@ export function CaseStudy(props: Props) {
     try {
       const table = supabase.from("case_study_approvals");
       const action = data ? table.delete().eq("id", data.id) : table.insert({ job_card_id: props.jobId });
-      const result = await action.select("id,draft").single();
+      const result = await action.select("id,draft,youtube_id").single();
       if (result.error) throw result.error;
       cache.setQueryData(key, data ? null : result.data);
     } catch {
@@ -66,6 +67,10 @@ function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { app
   const [draft, set] = useState<Draft>(approval.draft ?? {
     suburb, title: "", body: "", description: "", service: "Roof leak or repair", photos: [],
   });
+  const [video, setVideo] = useState(jobVideoUrl(approval.youtube_id));
+  const [savedVideo, setSavedVideo] = useState(approval.youtube_id);
+  const videoId = jobVideoId(video);
+  const invalidVideo = !!video.trim() && !videoId;
   const [checked, check] = useState(false);
   const [busy, lock] = useState(false);
   const [message, report] = useState("");
@@ -106,15 +111,16 @@ function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { app
     lock(true);
     report("");
     try {
-      const result = await supabase.from("case_study_approvals").update({ draft })
-        .eq("id", approval.id).select("id").single();
-      if (result.error) throw result.error;
-      cache.setQueryData(["case-study", jobId], { id: approval.id, draft });
+      const change = supabase.from("case_study_approvals").update({ draft, youtube_id: videoId }).eq("id", approval.id);
+      const result = await (savedVideo ? change.eq("youtube_id", savedVideo) : change.is("youtube_id", null)).select("id").single();
+      if (result.error) { report("Could not save. Reopen the job to check for changes on another device."); return; }
+      setSavedVideo(videoId);
+      cache.setQueryData(["case-study", jobId], { id: approval.id, draft, youtube_id: videoId });
       if (!send) { report("Private draft saved."); return; }
       const copies = await prepare();
       if (!copies) return;
       report("Creating the website preview…");
-      const response = await supabase.functions.invoke("case-study-preview", { body: { id: approval.id, draft, copies } });
+      const response = await supabase.functions.invoke("case-study-preview", { body: { id: approval.id, draft, copies, youtube_id: videoId } });
       if (response.error || !response.data?.url) {
         report("Draft saved. Check the website connection and existing GitHub previews before retrying.");
         return;
@@ -149,6 +155,12 @@ function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { app
         <textarea rows={k === "body" ? 9 : 2} maxLength={{title:120,description:250,body:6000}[k]}
           className={field} value={draft[k]} onChange={e => edit({ [k]: e.target.value })}/>
       </label>)}
+      <label className="block font-semibold">YouTube Short (optional)
+        <input className={field} value={video} placeholder="Paste the link for this job only"
+          onChange={e => { setVideo(e.target.value); edit({}); }} />
+      </label>
+      {invalidVideo ? <p role="alert">Enter a YouTube video link or clear the field.</p> :
+        videoId && <a href={jobVideoUrl(videoId)} target="_blank" rel="noreferrer" className="underline">Check this job’s video on YouTube ↗</a>}
       <p>Choose 1–4 JPEG photos. Website copies are compressed automatically. Originals stay in JMS. The first selected photo is the cover. Check for faces, house numbers and other private details.</p>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {photos.filter(p => p.url).map(p => {
@@ -165,12 +177,12 @@ function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { app
       </label>)}
       {missing && <button onClick={() => edit({photos:[]})}>Some photos are unavailable. Clear selection</button>}
       <div className="flex flex-wrap gap-3">
-        <button className={button} onClick={() => save(false)}>Save private draft</button>
+        <button className={button} disabled={invalidVideo} onClick={() => save(false)}>Save private draft</button>
         <button type="button" className="rounded-md border border-[var(--jms-border)] px-4 py-2 font-semibold disabled:opacity-50"
           disabled={missing || !draft.photos.length} onClick={checkSize}>Check compressed sizes</button>
       </div>
-      <label className="block"><input type="checkbox" checked={checked} onChange={e => check(e.target.checked)}/> I approve sending this draft to GitHub and have permission to share these photos and have checked the text for accuracy and private details.</label>
-      <button className={button} disabled={!checked || missing || !draft.photos.length || draft.photos.some(p => !p.alt.trim()) ||
+      <label className="block"><input type="checkbox" checked={checked} onChange={e => check(e.target.checked)}/> I approve sending this draft to GitHub and have permission to share these photos and any linked video from this job, and have checked the text for accuracy and private details.</label>
+      <button className={button} disabled={invalidVideo || !checked || missing || !draft.photos.length || draft.photos.some(p => !p.alt.trim()) ||
         ![draft.suburb,draft.title,draft.description,draft.body].every(t => t.trim())}
         onClick={() => save(true)}>Send to GitHub for website review</button>
       <p role="status">{message}{url && <a href={url} className="text-[var(--jms-accent)] underline" target="_blank" rel="noreferrer">Review website pull request</a>}</p>
