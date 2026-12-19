@@ -1,0 +1,12 @@
+name: JMS pending bookings for Android
+on:
+  push:
+    branches: ['codex/publish-pending-bookings-android']
+jobs:
+  update:
+    type: update
+    environment: preview
+    params:
+      platform: android
+      channel: preview
+      message: Pending website bookings in the JMS Inbox
