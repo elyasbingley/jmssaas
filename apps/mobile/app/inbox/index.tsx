@@ -16,9 +16,10 @@ import { ThemedRequiresConnectionNotice } from "../../components/theme/ThemedReq
 // inbox_attachments don't need offline access), so this is Supabase-direct/
 // connection-gated like Knowledge and the quotes/invoices/calendar screens.
 
-type Tab = "queue" | "attached" | "dismissed";
+type Tab = "bookings" | "queue" | "attached" | "dismissed";
 
 const TAB_STATUSES: Record<Tab, InboxMessageStatus[]> = {
+  bookings: ["needs_review"],
   queue: ["unprocessed", "needs_review"],
   attached: ["attached"],
   dismissed: ["dismissed"],
@@ -50,8 +51,10 @@ export default function InboxScreen() {
   }, [isOnline]);
   useRefetchOnFocus(refetch);
 
-  const filtered = useMemo(() => (messages ?? []).filter((m) => TAB_STATUSES[tab].includes(m.status) &&
-    [m.subject,m.from_name,m.from_email].join(" ").toLowerCase().includes(filterText.trim().toLowerCase())), [messages, tab, filterText]);
+  const isBooking = (m: InboxMessage) => m.status === "needs_review" && (m.parsed_job_suggestion as {source?:string} | null)?.source === "bts_booking";
+  const pending = (messages ?? []).filter(isBooking).length;
+  const filtered = useMemo(() => (messages ?? []).filter((m) => (tab === "bookings" ? isBooking(m) : TAB_STATUSES[tab].includes(m.status)) &&
+    [m.subject,m.from_name,m.from_email,m.body_text].join(" ").toLowerCase().includes(filterText.trim().toLowerCase())), [messages, tab, filterText]);
   const queueCount = useMemo(() => (messages ?? []).filter((m) => TAB_STATUSES.queue.includes(m.status)).length, [messages]);
 
   return (
@@ -68,24 +71,23 @@ export default function InboxScreen() {
         ) : (
           <>
             <Text style={styles.subtitle}>
-              Emails forwarded to your Inbox address. See Settings &gt; Company Details for your Inbox address and forwarding
-              instructions.
+              Review website bookings and forwarded emails. Confirm the time with the customer before scheduling.
             </Text>
 
             <TextInput accessibilityLabel="Search sender or subject" placeholder="Search sender or subject" autoCorrect={false} placeholderTextColor={styles.findText.color}
               style={styles.findBox} value={filterText} onChangeText={setFilterText}/>
             <View style={styles.tabBar}>
-              {(["queue", "attached", "dismissed"] as Tab[]).map((t) => (
+              {(["queue", "bookings", "attached", "dismissed"] as Tab[]).map((t) => (
                 <Pressable key={t} style={[styles.tab, tab === t && styles.tabActive]} onPress={() => setTab(t)}>
                   <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>
-                    {t === "queue" ? `Queue${queueCount ? ` (${queueCount})` : ""}` : t === "attached" ? "Attached" : "Dismissed"}
+                    {t === "bookings" ? `Pending bookings (${pending})` : t === "queue" ? `Queue${queueCount ? ` (${queueCount})` : ""}` : t === "attached" ? "Attached" : "Dismissed"}
                   </Text>
                 </Pressable>
               ))}
             </View>
 
             <FlatList keyboardShouldPersistTaps="handled"
-              data={filtered}
+              data={filtered} onRefresh={() => void refetch()} refreshing={loading}
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => (
                 <Pressable style={styles.row} onPress={() => router.push(`/inbox/${item.id}`)}>

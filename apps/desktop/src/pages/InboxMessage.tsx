@@ -148,6 +148,7 @@ export default function InboxMessagePage() {
     );
   }
 
+  const booking = (suggestion as {source?:string} | null)?.source === "bts_booking";
   const canAct = message.status === "unprocessed" || message.status === "needs_review";
 
   return (
@@ -236,9 +237,9 @@ export default function InboxMessagePage() {
           <div className="mb-6 rounded p-6" style={{ border: "1px solid var(--jms-border)", backgroundColor: "var(--jms-surface)" }}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-bold uppercase tracking-wide" style={{ color: "var(--jms-accent)", fontSize: "var(--jms-font-label)", letterSpacing: "0.1em" }}>
-                {suggestion ? "AI-drafted job (review before creating)" : "Create a new job from this message"}
+                {booking ? "Website booking · Review before creating a job" : suggestion ? "AI-drafted job (review before creating)" : "Create a new job from this message"}
               </h2>
-              {suggestion ? (
+              {suggestion && !booking ? (
                 <span
                   className="rounded-full border px-2 py-0.5 font-semibold"
                   style={{ borderColor: "var(--jms-warning)", color: "var(--jms-warning)", fontSize: "var(--jms-font-label)" }}
