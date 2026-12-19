@@ -182,6 +182,7 @@ export default function InboxMessageScreen() {
     );
   }
 
+  const booking = (suggestion as {source?:string} | null)?.source === "bts_booking";
   const canAct = message.status === "unprocessed" || message.status === "needs_review";
 
   return (
@@ -239,8 +240,8 @@ export default function InboxMessageScreen() {
 
               <View style={styles.section}>
                 <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionTitle}>{suggestion ? "AI-Drafted Job (review before creating)" : "Create a New Job From This Message"}</Text>
-                  {suggestion ? (
+                  <Text style={styles.sectionTitle}>{booking ? "Website booking · Review before creating a job" : suggestion ? "AI-Drafted Job (review before creating)" : "Create a New Job From This Message"}</Text>
+                  {suggestion && !booking ? (
                     <View style={styles.confidenceBadge}>
                       <Text style={styles.confidenceBadgeText}>{suggestion.confidence} confidence</Text>
                     </View>

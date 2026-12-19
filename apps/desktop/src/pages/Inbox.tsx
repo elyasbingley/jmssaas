@@ -4,9 +4,10 @@ import { Link } from "react-router-dom";
 import type { InboxAttachment, InboxMessage, InboxMessageStatus } from "@jmssaas/shared";
 import { supabase } from "../lib/supabase";
 
-type Tab = "queue" | "attached" | "dismissed";
+type Tab = "bookings" | "queue" | "attached" | "dismissed";
 
 const TAB_STATUSES: Record<Tab, InboxMessageStatus[]> = {
+  bookings: ["needs_review"],
   queue: ["unprocessed", "needs_review"],
   attached: ["attached"],
   dismissed: ["dismissed"],
@@ -36,9 +37,11 @@ async function fetchMessages(): Promise<(InboxMessage & { inbox_attachments: Inb
 
 export default function InboxPage() {
   const [tab, setTab] = useState<Tab>("queue");
-  const { data: messages, isLoading } = useQuery({ queryKey: ["inbox-messages"], queryFn: fetchMessages });
+  const { data: messages, isLoading } = useQuery({ queryKey: ["inbox-messages"], queryFn: fetchMessages, refetchInterval: 30000 });
 
-  const filtered = useMemo(() => (messages ?? []).filter((m) => TAB_STATUSES[tab].includes(m.status)), [messages, tab]);
+  const isBooking = (m: InboxMessage) => m.status === "needs_review" && (m.parsed_job_suggestion as {source?:string} | null)?.source === "bts_booking";
+  const pending = (messages ?? []).filter(isBooking).length;
+  const filtered = useMemo(() => (messages ?? []).filter((m) => (tab === "bookings" ? isBooking(m) : TAB_STATUSES[tab].includes(m.status))), [messages, tab]);
   const queueCount = useMemo(() => (messages ?? []).filter((m) => TAB_STATUSES.queue.includes(m.status)).length, [messages]);
 
   return (
@@ -48,13 +51,12 @@ export default function InboxPage() {
           Inbox
         </h1>
         <p style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-label)" }}>
-          Emails forwarded to your Inbox address - attach a file to a job, or review an AI-drafted job from a text request.
-          See Settings &gt; Company Details for your Inbox address and forwarding instructions.
+          Review website bookings and forwarded emails. Confirm the time with the customer before scheduling.
         </p>
       </div>
 
-      <div className="mb-4 flex gap-1" style={{ borderBottom: "1px solid var(--jms-border)" }}>
-        {(["queue", "attached", "dismissed"] as Tab[]).map((t) => (
+      <div className="mb-4 flex flex-wrap gap-1" style={{ borderBottom: "1px solid var(--jms-border)" }}>
+        {(["queue", "bookings", "attached", "dismissed"] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -65,7 +67,7 @@ export default function InboxPage() {
               fontSize: "var(--jms-font-body)",
             }}
           >
-            {t === "queue" ? `Queue${queueCount ? ` (${queueCount})` : ""}` : t === "attached" ? "Attached" : "Dismissed"}
+            {t === "bookings" ? `Pending bookings (${pending})` : t === "queue" ? `Queue${queueCount ? ` (${queueCount})` : ""}` : t === "attached" ? "Attached" : "Dismissed"}
           </button>
         ))}
       </div>

@@ -110,3 +110,7 @@ verify_jwt = false
 # Called by pg_cron with an x-cron-secret header, or by an admin's "Write one
 # now" with their own token - both checked in the function itself.
 verify_jwt = false
+
+[functions.bts-booking]
+# Dedicated server credential verified inside the function.
+verify_jwt = false
