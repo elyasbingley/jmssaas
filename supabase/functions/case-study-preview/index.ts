@@ -17,7 +17,7 @@ const schema = z.object({
   suburb: z.string().trim().regex(/^[A-Za-z][A-Za-z '-]{1,59}$/),
   title: text(120), body: text(6000, true), description: text(250),
   service: z.enum(["Roof leak or repair", "Roof inspection", "Gutters or downpipes", "Leak investigation",
-    "Roof restoration", "Blocked drain", "Hot water problem", "Other / not sure"]),
+    "Roof restoration", "Blocked drain", "Hot water problem", "Leaking tap or toilet", "Drip-Free House Call", "General plumbing", "Other / not sure"]),
   photos: z.array(z.object({ id: z.string().uuid(), alt: text(180) }).strict()).min(1).max(4),
 }).strict().refine(({ body, photos }) =>
   Array.from(body.matchAll(marker)).every(match => Number(match[1]) <= photos.length)
@@ -105,7 +105,7 @@ Deno.serve(async req => {
     if (!equal((await read()).data, approval)) return reply(409);
     const published = photos.map(({ alt }, i) => ({ alt, src: "/images/blog/jobs/" + slug + "/" + (i+1) + ".jpg" }));
     const publishDate = new Intl.DateTimeFormat("sv-SE", {timeZone:"Australia/Sydney"}).format(new Date());
-    const card = { ...(approval.youtube_id ? { youtubeId: approval.youtube_id } : {}), slug, title, description, publishDate, suburb, category: "Case Study", image: published[0]!.src };
+    const card = { ...(["Hot water problem","Leaking tap or toilet","Drip-Free House Call","General plumbing","Blocked drain","Leak investigation"].includes(service)?{trade:"plumbing"}:{}), ...(approval.youtube_id ? { youtubeId: approval.youtube_id } : {}), slug, title, description, publishDate, suburb, category: "Case Study", image: published[0]!.src };
     const entries = [
       { path, content: JSON.stringify({ ...card, service, photos: published, body }, null, 2) },
       { path: folder + "cards/" + slug + ".json", content: JSON.stringify(card, null, 2) },

@@ -4,7 +4,7 @@ import { webPhoto } from "../lib/webPhoto";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
-import { suggest } from "../lib/caseStudyDraft";
+import { suggest,plumbingService } from "../lib/caseStudyDraft";
 
 type Props = {
   jobId: string;
@@ -50,7 +50,9 @@ export function CaseStudy(props: Props) {
       await refetch();
     } finally { setBusy(false); }
   }
+  const candidate=props.photos.length&&plumbingService([...props.lines,...props.notes]);
   return <section className="mb-6 rounded border border-[var(--jms-border)] bg-[var(--jms-surface)] p-6 text-[var(--jms-text)] accent-[var(--jms-accent)]" style={{ fontSize: "var(--jms-font-body)" }} aria-label="Case study">
+    {!!candidate&&!data&&<p className="mb-2 font-semibold">Plumbing case study candidate · {candidate}. Review the photos and permissions before approving a private draft.</p>}
     {isError ? <button onClick={() => refetch()}>Could not check case study approval. Retry</button> :
       <label className="flex items-center gap-3 font-semibold">
         <input className="h-5 w-5" type="checkbox" checked={!!data} disabled={busy || data === undefined} onChange={toggle}/>
@@ -64,8 +66,10 @@ export function CaseStudy(props: Props) {
 
 function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { approval: Approval }) {
   const cache = useQueryClient();
+  const detected=plumbingService([...lines,...notes]);
   const [draft, set] = useState<Draft>(approval.draft ?? {
-    suburb, title: "", body: "", description: "", service: "Roof leak or repair", photos: [],
+    suburb, title: "", body: "", description: "", service: detected||"Roof leak or repair", photos: [],
+    ...(detected&&suburb?suggest(suburb,lines,notes):{}),
   });
   const [video, setVideo] = useState(jobVideoUrl(approval.youtube_id));
   const [savedVideo, setSavedVideo] = useState(approval.youtube_id);
@@ -141,7 +145,7 @@ function Editor({ approval, suburb, photos, lines, notes, jobId }: Props & { app
       </label>
       <label className="block font-semibold">Enquiry type
         <select className={field} value={draft.service} onChange={e => edit({ service: e.target.value })}>
-          {["Roof leak or repair", "Roof inspection", "Gutters or downpipes", "Leak investigation", "Roof restoration", "Blocked drain", "Hot water problem", "Other / not sure"].map(s => <option key={s}>{s}</option>)}
+          {["Roof leak or repair", "Roof inspection", "Gutters or downpipes", "Leak investigation", "Roof restoration", "Blocked drain", "Hot water problem", "Leaking tap or toilet", "Drip-Free House Call", "General plumbing", "Other / not sure"].map(s => <option key={s}>{s}</option>)}
         </select>
       </label>
       <button className={button} disabled={!draft.suburb.trim() || !(lines.length || notes.length)}
