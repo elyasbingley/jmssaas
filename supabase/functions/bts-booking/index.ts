@@ -21,7 +21,7 @@ Deno.serve(async req=>{
   const inquiry=b?.source!=="Booking request"&&b?.action==="submit";
   const claim=b?.source==="Warranty claim";
   if(inquiry){
-   if(typeof b.message!=="string"||!b.message.trim()||b.message.length>6000||(!claim&&!b.batch)||(claim&&!String(b.address||"").trim()))return reply(400,"fields");
+   if(typeof b.message!=="string"||!b.message.trim()||b.message.length>6000||(!claim&&!b.batch&&b.standardEnquiry!==true)||(claim&&!String(b.address||"").trim()))return reply(400,"fields");
    b.address=b.address||"Address pending";b.preference="Contact customer";b.priceAccepted="Pending";
   }
   if (!b || !["requestId","name","mobile","address","suburb","service","preference","priceAccepted"].every(k=>typeof b[k]==="string" && b[k].trim() && b[k].length<=150)
@@ -41,6 +41,18 @@ Deno.serve(async req=>{
   const key = await hash(JSON.stringify([tenant,b.requestId,draft,b.photos]));
   const id = [key.slice(0,8),key.slice(8,12),"4"+key.slice(13,16),"a"+key.slice(17,20),key.slice(20,32)].join("-");
 
+  // Keep attribution out of the idempotency hash. Never accept arbitrary
+  // URLs, query strings or campaign values in the reporting dimensions.
+  const a = b.acquisition;
+  const path = (value: unknown) => typeof value === "string" &&
+    /^\/[a-z0-9/-]{0,140}$/i.test(value) ? value : "/unknown";
+  const channels = ["google_organic","google_paid","other_paid","campaign",
+    "referral","direct_unknown","internal_unknown"];
+  if (a && channels.includes(a.channel)) {
+    Object.assign(draft, { acquisition: {
+      landing: path(a.landing), channel: a.channel, submitted_on: path(a.submitted_on)
+    } });
+  }
   const bucket = db.storage.from("inbox-attachments");
   const files:{path:string,name:string,bytes:number}[]=[];
   const cleanup = async()=>{ if (files.length) await bucket.remove(files.map(f=>f.path)); };
