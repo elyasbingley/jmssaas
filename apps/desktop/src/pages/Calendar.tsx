@@ -4,6 +4,8 @@ import {
   categoryForEvent,
   DEFAULT_CALENDAR_CATEGORY_COLORS,
   generateRecurrenceOccurrences,
+  layoutCalendarDay,
+  moveCalendarEvent,
   type CalendarCategoryColors,
   type CalendarEvent,
   type JobCard,
@@ -12,14 +14,13 @@ import {
 } from "@jmssaas/shared";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth-context";
+import { getErrorMessage } from "../lib/errors";
 import {
   addDays,
   addMonths,
   formatEventTimeRange,
   isSameDay,
-  minutesFromDayStart,
   monthGridDays,
-  startOfDay,
   startOfMonth,
   startOfWeek,
 } from "../lib/datetime";
@@ -42,7 +43,7 @@ type CalendarEventRow = CalendarEvent & {
   job_cards:
     | { id: string; title: string; number: string | null; assigned_technician_id: string | null; clients: { name: string; company_name: string | null } | null }
     | null;
-  tasks: { id: string; title: string } | null;
+  tasks: { id: string; title: string; assigned_to: string | null } | null;
 };
 
 // Widened job shape for the "Linked job" picker (CalendarEventEditor) -
@@ -54,7 +55,7 @@ export type JobCardWithClient = JobCard & { clients: { name: string; company_nam
 async function fetchEvents(): Promise<CalendarEventRow[]> {
   const { data, error } = await supabase
     .from("calendar_events")
-    .select("*, job_cards(id, title, number, assigned_technician_id, clients(name, company_name)), tasks(id, title)")
+    .select("*, job_cards(id, title, number, assigned_technician_id, clients(name, company_name)), tasks(id, title, assigned_to)")
     .order("start_at", { ascending: true });
   if (error) throw error;
   const events = data as CalendarEventRow[];
@@ -119,76 +120,11 @@ function formatHourLabel(hour: number): string {
   return hour < 12 ? `${hour} AM` : `${hour - 12} PM`;
 }
 
-interface GridBlock {
-  event: CalendarEventRow;
-  top: number;
-  height: number;
-  column: number;
-  totalColumns: number;
-}
+const DRAG_THRESHOLD = 4; // px before a press on a booking becomes a drag
+const EDGE_SCROLL_ZONE = 36; // px from the grid's top/bottom edge
+const UNDO_MS = 8000;
 
-// Clips every timed (non-all_day) event to this single day's [00:00, 24:00)
-// window and lays overlapping ones out in side-by-side columns, greedy-
-// packed (first column whose last-placed event has already ended). This is
-// also what correctly renders an overnight event (e.g. "Bed 10pm-7am") as
-// a block in BOTH days it touches - the previous implementation bucketed
-// an event into a single day by its start_at alone, so an overnight event
-// never showed up the next morning at all.
-function layoutDayColumn(day: Date, allEvents: CalendarEventRow[]): GridBlock[] {
-  const dayStart = startOfDay(day);
-  const dayEnd = addDays(dayStart, 1);
-
-  const clipped: { event: CalendarEventRow; startMin: number; endMin: number; column: number }[] = [];
-  for (const event of allEvents) {
-    if (event.all_day) continue;
-    const eventStart = new Date(event.start_at);
-    const eventEnd = new Date(event.end_at);
-    if (eventEnd <= dayStart || eventStart >= dayEnd) continue;
-    const clippedStart = eventStart < dayStart ? dayStart : eventStart;
-    const clippedEnd = eventEnd > dayEnd ? dayEnd : eventEnd;
-    const startMin = minutesFromDayStart(dayStart, clippedStart);
-    clipped.push({ event, startMin, endMin: Math.max(minutesFromDayStart(dayStart, clippedEnd), startMin + 15), column: -1 });
-  }
-  clipped.sort((a, b) => a.startMin - b.startMin || b.endMin - a.endMin);
-
-  const results: GridBlock[] = [];
-  let columnEnds: number[] = [];
-  let cluster: typeof clipped = [];
-  let clusterMaxEnd = -Infinity;
-
-  const flushCluster = () => {
-    const totalColumns = columnEnds.length;
-    for (const item of cluster) {
-      results.push({
-        event: item.event,
-        top: (item.startMin / 60) * HOUR_HEIGHT,
-        height: Math.max(((item.endMin - item.startMin) / 60) * HOUR_HEIGHT, MIN_BLOCK_HEIGHT),
-        column: item.column,
-        totalColumns,
-      });
-    }
-    cluster = [];
-    columnEnds = [];
-    clusterMaxEnd = -Infinity;
-  };
-
-  for (const item of clipped) {
-    if (item.startMin >= clusterMaxEnd) flushCluster();
-    let placed = columnEnds.findIndex((end) => end <= item.startMin);
-    if (placed === -1) {
-      placed = columnEnds.length;
-      columnEnds.push(item.endMin);
-    } else {
-      columnEnds[placed] = item.endMin;
-    }
-    item.column = placed;
-    cluster.push(item);
-    clusterMaxEnd = Math.max(clusterMaxEnd, item.endMin);
-  }
-  flushCluster();
-
-  return results;
-}
+type EventTimes = { start_at: string; end_at: string };
 
 export default function CalendarPage() {
   const { profile } = useAuth();
@@ -279,6 +215,161 @@ export default function CalendarPage() {
   const openEditEvent = (event: CalendarEventRow) => {
     setPopover(null);
     setEditor({ mode: "edit", event });
+  };
+
+  // --- Drag a booking to a new time (Day/Week only) ---
+  // Same rule as the calendar_events update policy: nobody else's row would
+  // actually save, so don't let it be picked up.
+  const canMove = (event: CalendarEventRow) =>
+    event.source !== "google_personal" &&
+    (profile?.role === "admin" ||
+      (!!profile && (event.job_cards?.assigned_technician_id === profile.id || event.tasks?.assigned_to === profile.id)));
+
+  const [dragging, setDragging] = useState<{ event: CalendarEventRow; times: EventTimes } | null>(null);
+  const [undo, setUndo] = useState<{ id: string; title: string; from: EventTimes; to: EventTimes } | null>(null);
+  const gridInnerRef = useRef<HTMLDivElement>(null);
+  const stopDragRef = useRef<(() => void) | null>(null);
+  const suppressClickRef = useRef(false);
+  const pressedBookingRef = useRef(false);
+  const movingIdsRef = useRef(new Set<string>());
+
+  useEffect(() => () => stopDragRef.current?.(), [viewMode, anchor]);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
+  // A dragged occurrence of a repeating booking moves on its own - the rest
+  // of the series is changed from the editor, which asks how far to go.
+  const moveMutation = useMutation({
+    mutationKey: ["move-calendar-event"],
+    mutationFn: async ({ id, to }: { id: string; title: string; from: EventTimes; to: EventTimes; isUndo?: boolean }) => {
+      const { data, error } = await supabase.from("calendar_events").update(to).eq("id", id).select("id");
+      if (error) throw error;
+      // RLS refuses an update by matching no rows, not with an error.
+      if (!data || data.length === 0) throw new Error("This booking couldn't be moved - it may have been deleted, or isn't yours to change");
+      void pushCalendarEventUpsert(id);
+    },
+    onMutate: async ({ id, to }) => {
+      movingIdsRef.current.add(id);
+      setUndo(null);
+      setActionError(null);
+      await queryClient.cancelQueries({ queryKey: ["calendar-events"] });
+      queryClient.setQueryData<CalendarEventRow[]>(["calendar-events"], (rows) => rows?.map((row) => (row.id === id ? { ...row, ...to } : row)));
+    },
+    onSuccess: (_data, { id, title, from, to, isUndo }) => {
+      if (!isUndo) setUndo({ id, title, from, to });
+    },
+    onError: (e, { id, from }) => {
+      queryClient.setQueryData<CalendarEventRow[]>(["calendar-events"], (rows) => rows?.map((row) => (row.id === id ? { ...row, ...from } : row)));
+      setActionError(getErrorMessage(e, "Failed to move booking"));
+    },
+    onSettled: (_data, _error, { id }) => {
+      movingIdsRef.current.delete(id);
+      // Refetching while another move is still saving would briefly snap that
+      // one back to its old time; the last to finish refetches for all.
+      if (queryClient.isMutating({ mutationKey: ["move-calendar-event"] }) === 1) {
+        invalidate();
+        queryClient.invalidateQueries({ queryKey: ["job-upcoming-bookings"] });
+      }
+    },
+  });
+
+  // Mouse/pen only: on a touchscreen the same gesture has to stay a scroll.
+  const startDrag = (event: CalendarEventRow, dayCount: number, down: React.PointerEvent) => {
+    if (down.button !== 0 || down.pointerType === "touch" || !canMove(event) || movingIdsRef.current.has(event.id)) return;
+    stopDragRef.current?.();
+
+    // Position within the scrolled grid, so wheel/edge scrolling mid-drag
+    // moves the booking along with it.
+    const locate = (x: number, y: number) => {
+      const rect = gridInnerRef.current!.getBoundingClientRect();
+      const dayWidth = (rect.width - TIME_COL_WIDTH) / dayCount;
+      return {
+        day: Math.max(0, Math.min(dayCount - 1, Math.floor((x - rect.left - TIME_COL_WIDTH) / dayWidth))),
+        minute: ((y - rect.top) / HOUR_HEIGHT) * 60,
+      };
+    };
+    const grabbed = locate(down.clientX, down.clientY);
+    let x = down.clientX;
+    let y = down.clientY;
+    let active = false;
+    let moved: EventTimes | null = null;
+    let frame = 0;
+
+    const update = () => {
+      if (!gridInnerRef.current) return;
+      const at = locate(x, y);
+      const next = moveCalendarEvent(event, at.day - grabbed.day, at.minute - grabbed.minute);
+      const changed = next?.start_at !== moved?.start_at;
+      moved = next;
+      if (changed) setDragging({ event, times: next ?? { start_at: event.start_at, end_at: event.end_at } });
+    };
+    const edgeScroll = () => {
+      const scroller = gridScrollRef.current;
+      if (scroller) {
+        const rect = scroller.getBoundingClientRect();
+        const past = Math.min(0, y - rect.top - EDGE_SCROLL_ZONE) + Math.max(0, y - rect.bottom + EDGE_SCROLL_ZONE);
+        if (past !== 0) {
+          scroller.scrollTop += Math.max(-12, Math.min(12, past / 4));
+          update();
+        }
+      }
+      frame = requestAnimationFrame(edgeScroll);
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", stop);
+      window.removeEventListener("blur", stop);
+      window.removeEventListener("keydown", onKey);
+      cancelAnimationFrame(frame);
+      document.body.style.cursor = "";
+      stopDragRef.current = null;
+      setDragging(null);
+    };
+    // The click that follows letting go would otherwise open the booking, or
+    // "new event" on the slot underneath.
+    const swallowClick = () => {
+      suppressClickRef.current = true;
+      window.addEventListener("pointerup", () => setTimeout(() => (suppressClickRef.current = false), 0), { once: true });
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      x = e.clientX;
+      y = e.clientY;
+      if (!active) {
+        if (Math.hypot(x - down.clientX, y - down.clientY) < DRAG_THRESHOLD) return;
+        active = true;
+        swallowClick();
+        document.body.style.cursor = "grabbing";
+        setPopover(null);
+        setDragging({ event, times: { start_at: event.start_at, end_at: event.end_at } });
+        frame = requestAnimationFrame(edgeScroll);
+      }
+      update();
+    };
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      if (active) {
+        x = e.clientX;
+        y = e.clientY;
+        update();
+      }
+      const to = moved;
+      stop();
+      if (to) moveMutation.mutate({ id: event.id, title: event.title, from: { start_at: event.start_at, end_at: event.end_at }, to });
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") stop();
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", stop);
+    window.addEventListener("blur", stop);
+    window.addEventListener("keydown", onKey);
+    stopDragRef.current = stop;
   };
 
   // --- Save (create, edit, and recurrence generation) ---
@@ -622,7 +713,14 @@ export default function CalendarPage() {
         ) : null}
 
         <div ref={gridScrollRef} className="min-h-0 flex-1 overflow-y-auto">
-          <div className="relative flex" style={{ height: 24 * HOUR_HEIGHT }}>
+          <div
+            ref={gridInnerRef}
+            className="relative flex"
+            style={{ height: 24 * HOUR_HEIGHT }}
+            onClickCapture={(e) => {
+              if (suppressClickRef.current) e.stopPropagation();
+            }}
+          >
             <div style={{ width: TIME_COL_WIDTH }} className="relative flex-shrink-0">
               {GRID_HOURS.map((hour) => (
                 <span
@@ -635,25 +733,40 @@ export default function CalendarPage() {
               ))}
             </div>
             {days.map((day) => {
-              const blocks = layoutDayColumn(day, events ?? []);
+              const blocks = layoutCalendarDay(day, events ?? []);
+              const ghosts = dragging ? layoutCalendarDay(day, [{ ...dragging.event, ...dragging.times }]) : [];
               const today = isSameDay(day, liveNow);
               return (
                 <div
                   key={day.toDateString()}
-                  onClick={(e) => handleGridSlotClick(day, e)}
+                  onPointerDownCapture={() => (pressedBookingRef.current = false)}
+                  onClick={(e) => {
+                    // Pressed on a booking that can't be moved, let go on the
+                    // empty slot beside it - not a request for a new event.
+                    if (!pressedBookingRef.current) handleGridSlotClick(day, e);
+                  }}
                   className="relative min-w-0 flex-1 cursor-pointer"
                   style={{ borderLeft: "1px solid var(--jms-border)" }}
                 >
                   {GRID_HOURS.map((hour) => (
                     <div key={hour} style={{ position: "absolute", top: hour * HOUR_HEIGHT, left: 0, right: 0, borderTop: "1px solid var(--jms-border)" }} />
                   ))}
-                  {blocks.map(({ event, top, height, column, totalColumns }) => (
+                  {blocks.map(({ event, startMin, endMin, column, totalColumns }) => {
+                    const height = Math.max(((endMin - startMin) / 60) * HOUR_HEIGHT, MIN_BLOCK_HEIGHT);
+                    return (
                     <button
                       key={event.id}
+                      onPointerDown={(e) => {
+                        pressedBookingRef.current = true;
+                        startDrag(event, days.length, e);
+                      }}
                       onClick={(e) => openPopover(event, e)}
-                      className="absolute overflow-hidden rounded text-left text-[11px] font-medium text-white opacity-90 hover:z-10 hover:opacity-100"
+                      className={`absolute select-none overflow-hidden rounded text-left text-[11px] font-medium text-white ${
+                        dragging?.event.id === event.id ? "opacity-40" : "opacity-90 hover:z-10 hover:opacity-100"
+                      }`}
                       style={{
-                        top,
+                        cursor: dragging ? "grabbing" : canMove(event) ? "grab" : "pointer",
+                        top: (startMin / 60) * HOUR_HEIGHT,
                         height,
                         left: `${(column / totalColumns) * 100}%`,
                         width: `${100 / totalColumns}%`,
@@ -668,11 +781,30 @@ export default function CalendarPage() {
                         <span className="block truncate opacity-80">{formatEventTimeRange(event.start_at, event.end_at, false)}</span>
                       ) : null}
                     </button>
+                    );
+                  })}
+                  {ghosts.map(({ event, startMin, endMin }) => (
+                    <div
+                      key="drag-ghost"
+                      data-testid="drag-ghost"
+                      className="pointer-events-none absolute left-0 right-0 z-30 rounded text-[11px] font-medium text-white shadow-lg"
+                      style={{
+                        top: (startMin / 60) * HOUR_HEIGHT,
+                        height: Math.max(((endMin - startMin) / 60) * HOUR_HEIGHT, MIN_BLOCK_HEIGHT),
+                        backgroundColor: colorFor(event),
+                        padding: "1px 4px",
+                        outline: "2px solid var(--jms-accent)",
+                      }}
+                    >
+                      <span className="block truncate font-semibold">
+                        {new Date(event.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })} {event.title}
+                      </span>
+                    </div>
                   ))}
                   {today ? (
                     <div
                       className="pointer-events-none absolute left-0 right-0 z-20"
-                      style={{ top: (minutesFromDayStart(startOfDay(day), liveNow) / 60) * HOUR_HEIGHT }}
+                      style={{ top: ((liveNow.getHours() * 60 + liveNow.getMinutes()) / 60) * HOUR_HEIGHT }}
                     >
                       <div style={{ height: 2, backgroundColor: "var(--jms-danger)" }} />
                       <div
@@ -876,6 +1008,26 @@ export default function CalendarPage() {
           </>
         )}
       </div>
+
+      {undo ? (
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-lg px-4 py-3 text-sm shadow-xl"
+          style={{ backgroundColor: "var(--jms-surface)", border: "1px solid var(--jms-accent)", color: "var(--jms-text)" }}
+        >
+          <span>
+            {undo.title} moved to{" "}
+            {new Date(undo.to.start_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+          </span>
+          <button
+            onClick={() => moveMutation.mutate({ id: undo.id, title: undo.title, from: undo.to, to: undo.from, isUndo: true })}
+            className="font-bold hover:underline"
+            style={{ color: "var(--jms-accent)" }}
+          >
+            Undo
+          </button>
+        </div>
+      ) : null}
 
       {popover ? (
         <CalendarEventPopover

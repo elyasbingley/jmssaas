@@ -211,8 +211,13 @@ export function Layout({ children }: { children: ReactNode }) {
     },
   });
 
+  // The calendar scrolls inside its own hour grid (fixed day headers, opens
+  // near the current time), so it gets exactly the window's height; every
+  // other page grows and scrolls as a normal document.
+  const fillsWindow = pathname === "/calendar";
+
   return (
-    <div className="flex min-h-screen flex-col" style={{ backgroundColor: "var(--jms-bg)", fontFamily: "var(--jms-font)" }}>
+    <div className={`flex flex-col ${fillsWindow ? "h-screen" : "min-h-screen"}`} style={{ backgroundColor: "var(--jms-bg)", fontFamily: "var(--jms-font)" }}>
       <header
         className="sticky top-0 z-40 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2"
         style={{ borderBottom: "1px solid var(--jms-border)", backgroundColor: "var(--jms-surface)" }}
@@ -257,7 +262,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <UserMenu />
         </div>
       </header>
-      <main className="flex-1" style={{ backgroundColor: "var(--jms-bg)" }}>
+      <main className={`flex-1 ${fillsWindow ? "min-h-0" : ""}`} style={{ backgroundColor: "var(--jms-bg)" }}>
         {children}
       </main>
     </div>

@@ -1,8 +1,8 @@
 import { BackButton } from "../../components/theme/TouchControls";
 import {AgendaFilter} from "../../components/Daybook";
 import {dayKeyOfDate} from "@jmssaas/shared";
-import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,12 +19,14 @@ import { supabase } from "../../lib/supabase";
 import {
   addDays,
   addMonths,
-  formatEventTimeRange,
   isSameDay,
   monthGridDays,
   startOfMonth,
   startOfWeek,
 } from "../../lib/datetime";
+import { getErrorMessage } from "../../lib/errors";
+import { pushCalendarEventUpsert } from "../../lib/google-calendar-sync";
+import { CalendarTimeGrid, type EventTimes } from "../../components/CalendarTimeGrid";
 import { useThemedStyles, type StyleTheme } from "../../lib/use-themed-styles";
 import { ThemedRequiresConnectionNotice } from "../../components/theme/ThemedRequiresConnectionNotice";
 
@@ -37,16 +39,23 @@ const MONTH_LABELS = [
   "July", "August", "September", "October", "November", "December",
 ];
 
+const UNDO_MS = 8000;
+
+type CalendarEventRow = CalendarEvent & {
+  job_cards: { assigned_technician_id: string | null } | null;
+  tasks: { assigned_to: string | null } | null;
+};
+
 export default function CalendarScreen() {
   const router = useRouter();
   const { profile } = useAuth();
   const isOnline = useIsOnline();
   const styles = useThemedStyles(createStyles);
 
-  const { data: events, loading, refetch } = useSupabaseFetch<CalendarEvent[]>(async () => {
-    const { data, error } = await supabase.from("calendar_events").select("*").order("start_at", { ascending: true });
+  const { data: events, loading, refetch } = useSupabaseFetch<CalendarEventRow[]>(async () => {
+    const { data, error } = await supabase.from("calendar_events").select("*, job_cards(assigned_technician_id), tasks(assigned_to)").order("start_at", { ascending: true });
     if (error) throw error;
-    const rows = (data ?? []) as CalendarEvent[];
+    const rows = (data ?? []) as CalendarEventRow[];
 
     // Every 'google_personal' row's base title is always the literal
     // 'Busy' placeholder (see the migration's own comment on why) -
@@ -85,9 +94,29 @@ export default function CalendarScreen() {
   const [anchor, setAnchor] = useState(new Date());
 
   const [query,setQuery]=useState("");
-  const visible=useMemo(()=> (events??[]).filter(e=>[e.title,e.location].join(" ").toLowerCase().includes(query.trim().toLowerCase())),[events,query]);
+  // Dragged bookings show at their new time straight away; each entry is
+  // dropped once a fetch that includes the save has come back.
+  const [movedTimes, setMovedTimes] = useState<Record<string, EventTimes>>({});
+  const [undo, setUndo] = useState<{ id: string; title: string; from: EventTimes; to: EventTimes } | null>(null);
+  const savingIds = useRef(new Set<string>());
+  useEffect(() => {
+    setMovedTimes((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => savingIds.current.has(id))));
+  }, [events]);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
+  const visible = useMemo(
+    () =>
+      (events ?? [])
+        .filter((e) => [e.title, e.location].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
+        .map((e) => (movedTimes[e.id] ? { ...e, ...movedTimes[e.id] } : e)),
+    [events, query, movedTimes]
+  );
   const eventsByDay = useMemo(() => {
-    const map = new Map<string, CalendarEvent[]>();
+    const map = new Map<string, CalendarEventRow[]>();
     for (const event of visible) {
       const key = new Date(event.start_at).toDateString();
       if (!map.has(key)) map.set(key, []);
@@ -116,60 +145,48 @@ export default function CalendarScreen() {
     setViewMode("month");
   };
 
-  // Full-tile fill, not just a colored accent - matches Google Calendar's
-  // own event styling (a solid block in the category's color with white
-  // text) rather than the flat white row every event used to render as
-  // regardless of category. Category colors are admin-configurable business
-  // data (Settings > Calendar colors), so they stay their own hex values
-  // rather than following the CRT accent palette.
-  const renderEventRow = (event: CalendarEvent) => (
-    <Pressable
-      key={event.id}
-      style={[styles.eventRow, { backgroundColor: colorFor(event) }]}
-      onPress={() => router.push(`/calendar/${event.id}`)}
-    >
-      <Text style={styles.eventTime}>{formatEventTimeRange(event.start_at, event.end_at, event.all_day)}</Text>
-      <Text style={styles.eventTitle}>{event.title}</Text>
-      {!!event.location&&<Text numberOfLines={1} style={styles.eventTime}>{event.location}</Text>}
-    </Pressable>
+  // Same rule as the calendar_events update policy: nobody else's row would
+  // actually save, so don't let it be picked up.
+  const canMove = (event: CalendarEventRow) =>
+    event.source !== "google_personal" &&
+    (profile?.role === "admin" ||
+      (!!profile && (event.job_cards?.assigned_technician_id === profile.id || event.tasks?.assigned_to === profile.id)));
+
+  // A dragged occurrence of a repeating booking moves on its own, same as
+  // editing its time on this app's event screen does.
+  const moveEvent = async (event: Pick<CalendarEventRow, "id" | "title">, from: EventTimes, to: EventTimes, isUndo = false) => {
+    if (savingIds.current.has(event.id)) return;
+    savingIds.current.add(event.id);
+    setUndo(null);
+    setMovedTimes((prev) => ({ ...prev, [event.id]: to }));
+    try {
+      const { data, error } = await supabase.from("calendar_events").update(to).eq("id", event.id).select("id");
+      if (error) throw error;
+      // RLS refuses an update by matching no rows, not with an error.
+      if (!data || data.length === 0) throw new Error("It may have been deleted, or isn't yours to change.");
+      void pushCalendarEventUpsert(event.id);
+      if (!isUndo) setUndo({ id: event.id, title: event.title, from, to });
+    } catch (e) {
+      setMovedTimes(({ [event.id]: _failed, ...rest }) => rest);
+      Alert.alert("Booking not moved", getErrorMessage(e, "Check your connection and try again."));
+    } finally {
+      savingIds.current.delete(event.id);
+      if (savingIds.current.size === 0) void refetch();
+    }
+  };
+
+  const renderTimeGrid = (days: Date[]) => (
+    <CalendarTimeGrid
+      days={days}
+      events={visible}
+      colorFor={colorFor}
+      canMove={(event) => canMove(event) && !savingIds.current.has(event.id)}
+      onOpenEvent={(event) => router.push(`/calendar/${event.id}`)}
+      onOpenDay={openDay}
+      onMoveEvent={(event, to) => void moveEvent(event, { start_at: event.start_at, end_at: event.end_at }, to)}
+    />
   );
-
-  const renderDayView = () => {
-    const dayEvents = eventsOn(anchor);
-    return (
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.dayViewContent}>
-        <Text style={styles.dayHeading}>
-          {anchor.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-        </Text>
-        {dayEvents.length === 0 ? <Text style={styles.empty}>No events.</Text> : dayEvents.map(renderEventRow)}
-      </ScrollView>
-    );
-  };
-
-  const renderWeekView = () => {
-    const weekStart = startOfWeek(anchor);
-    const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-    return (
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.weekViewContent}>
-        {days.map((day) => {
-          const dayEvents = eventsOn(day);
-          return (
-            <Pressable key={day.toDateString()} style={[styles.weekDaySection,isSameDay(day,new Date())&&{borderColor:styles.todayText.color}]} onPress={() => openDay(day)}>
-              <Text style={[styles.weekDayHeading, isSameDay(day, new Date()) && styles.todayText]}>
-                {day.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}
-                {dayEvents.length ? `  ·  ${dayEvents.length} ${dayEvents.length === 1 ? "event" : "events"}` : ""}
-              </Text>
-              {dayEvents.length === 0 ? (
-                <Text style={styles.weekDayEmpty}>No events</Text>
-              ) : (
-                dayEvents.map(renderEventRow)
-              )}
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-    );
-  };
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(anchor), i));
 
   const renderMonthView = () => {
     const gridDays = monthGridDays(startOfMonth(anchor));
@@ -292,16 +309,30 @@ export default function CalendarScreen() {
               </Pressable>
             </View>
 
-            {!loading ? (
+            {/* Only the first load blanks the screen - a refetch after a drag
+                or on returning here must not lose the scroll position. */}
+            {events || !loading ? (
               <>
-                {viewMode === "day" ? renderDayView() : null}
-                {viewMode === "week" ? renderWeekView() : null}
+                {viewMode === "day" ? renderTimeGrid([anchor]) : null}
+                {viewMode === "week" ? renderTimeGrid(weekDays) : null}
                 {viewMode === "month" ? renderMonthView() : null}
                 {viewMode === "year" ? renderYearView() : null}
               </>
             ) : (
               <Text style={styles.empty}>Loading...</Text>
             )}
+
+            {undo ? (
+              <View style={styles.undoBar} accessibilityLiveRegion="polite">
+                <Text style={styles.undoText} numberOfLines={2}>
+                  {undo.title} moved to{" "}
+                  {new Date(undo.to.start_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                </Text>
+                <Pressable accessibilityRole="button" hitSlop={8} style={styles.undoButton} onPress={() => void moveEvent(undo, undo.to, undo.from, true)}>
+                  <Text style={styles.link}>Undo</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </>
         )}
       </SafeAreaView>
@@ -354,16 +385,6 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     navButtonText: { fontSize: 22, color: tokens.accent, fontWeight: "700" as const, ...mono },
     navHeading: { flex: 1, alignItems: "center" as const },
     navHeadingText: { textAlign:"center" as const, fontSize: font.body, fontWeight: "700" as const, color: tokens.textPrimary, ...mono },
-    dayViewContent: { padding: 16 },
-    dayHeading: { fontSize: font.title - 1, fontWeight: "700" as const, color: tokens.textPrimary, marginBottom: 12, ...mono },
-    eventRow: { paddingVertical: 13, gap:3, paddingHorizontal: 14, borderRadius: 16, marginBottom: 6 },
-    eventTime: { color: "rgba(255,255,255,0.85)", fontWeight: "600" as const, fontSize: font.label - 1, ...mono },
-    eventTitle: { fontSize: font.body, fontWeight: "600" as const, marginTop: 2, color: "#fff", ...mono },
-    weekViewContent: { padding: 16 },
-    weekDaySection: { marginBottom: 12, padding:14, borderRadius:20, borderWidth:1,borderColor:tokens.border,backgroundColor:tokens.surface },
-    weekDayHeading: { fontWeight: "700" as const, color: tokens.textPrimary, marginBottom: 6, ...mono },
-    todayText: { color: tokens.accent },
-    weekDayEmpty: { color: tokens.textMuted, fontSize: font.label, ...mono },
     monthViewContent: { padding: 12, margin:10, borderRadius:20,backgroundColor:tokens.surface },
     monthHeading: { fontSize: font.title - 1, fontWeight: "700" as const, color: tokens.textPrimary, marginBottom: 10, textAlign: "center" as const, ...mono },
     weekdayHeaderRow: { flexDirection: "row" as const },
@@ -379,6 +400,22 @@ function createStyles({ tokens, font, fontFamily }: StyleTheme) {
     yearTile: { width: "30%" as const, backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border, borderRadius: 16, padding: 12, gap: 4 },
     yearTileLabel: { fontWeight: "700" as const, fontSize: font.body - 1, color: tokens.textPrimary, ...mono },
     yearTileCount: { color: tokens.textMuted, fontSize: font.label, ...mono },
+    undoBar: {
+      position: "absolute" as const,
+      left: 12,
+      right: 12,
+      bottom: 16,
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: 12,
+      paddingLeft: 16,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: tokens.accent,
+      backgroundColor: tokens.surface,
+    },
+    undoText: { flex: 1, color: tokens.textPrimary, fontSize: font.label, paddingVertical: 10, ...mono },
+    undoButton: { minHeight: 48, paddingHorizontal: 16, justifyContent: "center" as const },
     empty: { textAlign: "center" as const, color: tokens.textMuted, padding: 16, ...mono },
   };
 }
