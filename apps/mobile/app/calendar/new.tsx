@@ -6,11 +6,12 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { usePowerSync, useQuery } from "@powersync/react";
 import { v4 as uuidv4 } from "uuid";
-import { createCalendarEventSchema, type JobCard, type Profile, type Task } from "@jmssaas/shared";
+import { createCalendarEventSchema, type Client, type ClientSite, type JobCard, type Profile, type Task } from "@jmssaas/shared";
 import { useAuth } from "../../lib/auth-context";
 import { useIsOnline } from "../../lib/connectivity";
 import { supabase } from "../../lib/supabase";
 import { getErrorMessage } from "../../lib/errors";
+import { formatClientAddress } from "../../lib/format";
 import { pushCalendarEventUpsert } from "../../lib/google-calendar-sync";
 import { useThemedStyles, type StyleTheme } from "../../lib/use-themed-styles";
 import { ThemedRequiresConnectionNotice } from "../../components/theme/ThemedRequiresConnectionNotice";
@@ -45,7 +46,9 @@ export default function NewCalendarEventScreen() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [location, setLocation] = useState("");
+  // null = untouched, so it follows the linked job's address; a string =
+  // typed over.
+  const [typedLocation, setTypedLocation] = useState<string | null>(null);
   const [guests, setGuests] = useState("");
   const defaultStart = dateParam ? new Date(`${dateParam}T09:00:00`) : new Date();
   const [start, setStart] = useState<Date>(defaultStart);
@@ -59,6 +62,17 @@ export default function NewCalendarEventScreen() {
   const [technicianPickerVisible, setTechnicianPickerVisible] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const { data: clientRows } = useQuery<Client>("SELECT * FROM clients WHERE id = ?", [jobCard?.client_id ?? ""]);
+  const { data: siteRows } = useQuery<ClientSite>("SELECT * FROM client_sites WHERE id = ?", [jobCard?.site_id ?? ""]);
+  // Same rule as desktop's JobDetail: the job's chosen site, else the
+  // client's main address. A chosen site that isn't on this device stays
+  // blank rather than falling back - that would send someone to the wrong
+  // place. Matched by id because rows can briefly be the previous job's.
+  const jobAddressSource = jobCard?.site_id
+    ? siteRows.find((s) => s.id === jobCard.site_id)
+    : clientRows.find((c) => c.id === jobCard?.client_id);
+  const location = typedLocation ?? (jobAddressSource ? formatClientAddress(jobAddressSource) : null) ?? "";
 
   useEffect(() => {
     if (jobCardId && jobCards.length > 0 && !jobCard) {
@@ -75,7 +89,7 @@ export default function NewCalendarEventScreen() {
     const result = createCalendarEventSchema.safeParse({
       title,
       description,
-      location,
+      location: location.trim(),
       guests,
       start_at: start.toISOString(),
       end_at: end.toISOString(),
@@ -197,7 +211,7 @@ export default function NewCalendarEventScreen() {
             </View>
 
             <View style={styles.fieldSpacing}>
-              <ThemedFormField label="Location (optional)" placeholder="Address" value={location} onChangeText={setLocation} />
+              <ThemedFormField label="Location (optional)" placeholder="Address" value={location} onChangeText={setTypedLocation} />
             </View>
 
             <View style={styles.fieldSpacing}>
