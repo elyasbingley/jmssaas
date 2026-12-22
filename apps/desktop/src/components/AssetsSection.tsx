@@ -51,7 +51,10 @@ export function AssetsSection({ owner, bare = false, title = "Assets", jobCardId
   const { data, error } = useQuery({ queryKey: [...ASSETS_KEY, owner.type, owner.id], queryFn: () => fetchAssetsFor(owner) });
   const { data: types } = useQuery({ queryKey: [...ASSETS_KEY, "types"], queryFn: fetchAssetTypes });
   const { data: sites } = useQuery({
-    queryKey: ["client-sites", owner.id],
+    // Not plain ["client-sites", id]: JobDetail/ClientDetail cache full rows
+    // there, and these trimmed ones would blank out their addresses. Keeping
+    // the prefix means their invalidations still refresh this list.
+    queryKey: ["client-sites", owner.id, "asset-options"],
     enabled: owner.type === "client",
     queryFn: async () => {
       const { data: rows, error: e } = await supabase.from("client_sites").select("id, label, address_line1, suburb").eq("client_id", owner.id).order("created_at");

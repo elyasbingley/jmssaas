@@ -391,7 +391,7 @@ export default function JobDetailPage() {
     queryFn: () => fetchClient(job!.client_id),
     enabled: !!job,
   });
-  const { data: clientSites } = useQuery({
+  const { data: clientSites, isFetching: clientSitesFetching } = useQuery({
     queryKey: ["client-sites", job?.client_id],
     queryFn: () => fetchClientSites(job!.client_id),
     enabled: !!job,
@@ -630,8 +630,8 @@ export default function JobDetailPage() {
   // timeline slot (see Dispatch.tsx's own scheduleJob mutation, which
   // this mirrors); there was no way to do it from the job's own page at
   // all. Deliberately a minimal date/time/technician form rather than
-  // reusing the full CalendarEventEditor (recurrence, guests, location,
-  // category override) - "quickly schedule this job" doesn't need any of
+  // reusing the full CalendarEventEditor (recurrence, guests, category
+  // override) - "quickly schedule this job" doesn't need any of
   // that, and this job already has its own separate Category/Stage/
   // Technician card above for everything else.
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
@@ -639,6 +639,9 @@ export default function JobDetailPage() {
   const [scheduleStartTime, setScheduleStartTime] = useState("09:00");
   const [scheduleEndTime, setScheduleEndTime] = useState("10:00");
   const [scheduleTechnicianId, setScheduleTechnicianId] = useState("");
+  // null = untouched, so the booking follows the job card's own address
+  // (including one still loading when the form opens); a string = typed over.
+  const [scheduleLocation, setScheduleLocation] = useState<string | null>(null);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
 
   const openScheduleModal = () => {
@@ -647,12 +650,13 @@ export default function JobDetailPage() {
     setScheduleStartTime("09:00");
     setScheduleEndTime("10:00");
     setScheduleTechnicianId(job?.assigned_technician_id ?? "");
+    setScheduleLocation(null);
     setScheduleError(null);
     setScheduleModalOpen(true);
   };
 
   const scheduleToCalendar = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (location: string) => {
       if (!job || !profile) throw new Error("Not signed in");
       if (!scheduleDate || !scheduleStartTime || !scheduleEndTime) throw new Error("Pick a date and time");
       const start = new Date(`${scheduleDate}T${scheduleStartTime}:00`);
@@ -664,6 +668,7 @@ export default function JobDetailPage() {
         .insert({
           tenant_id: job.tenant_id,
           title: job.title,
+          location: location.trim() || null,
           start_at: start.toISOString(),
           end_at: end.toISOString(),
           all_day: false,
@@ -1123,6 +1128,12 @@ export default function JobDetailPage() {
 
   const jobSite = (clientSites ?? []).find((s) => s.id === job.site_id) ?? null;
   const address = jobSite ? formatSiteAddress(jobSite) : client ? formatClientAddress(client) : null;
+  // A chosen site that can't be found (still loading, or just added) must not
+  // fall back to the client's main address on a booking - that would send
+  // someone to the wrong place.
+  const jobSiteUnresolved = !!job.site_id && !jobSite;
+  const bookingAddressLoading = jobSiteUnresolved ? clientSitesFetching : !client;
+  const bookingLocation = scheduleLocation ?? (jobSiteUnresolved ? "" : address ?? "");
   const streetAddress = jobSite ? jobSite.address_line1 : (client?.address_line1 ?? null);
   const jobRecipientOptions = collectRecipientEmails({
     clientEmail: client?.email,
@@ -1527,6 +1538,13 @@ export default function JobDetailPage() {
           <ThemedFormField label="Start time" type="time" value={scheduleStartTime} onChange={(e) => setScheduleStartTime(e.target.value)} />
           <ThemedFormField label="End time" type="time" value={scheduleEndTime} onChange={(e) => setScheduleEndTime(e.target.value)} />
         </div>
+        <ThemedFormField
+          label="Address"
+          id="schedule-address"
+          value={bookingLocation}
+          onChange={(e) => setScheduleLocation(e.target.value)}
+          placeholder={bookingAddressLoading ? "Loading address..." : "No address on file"}
+        />
         <div className="mb-4">
           <label className="mb-1 block font-semibold uppercase tracking-wide" style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-label)" }}>
             Technician
@@ -1554,7 +1572,10 @@ export default function JobDetailPage() {
           <button onClick={() => setScheduleModalOpen(false)} className="px-4 py-2 font-semibold" style={{ color: "var(--jms-text-muted)", fontSize: "var(--jms-font-body)" }}>
             Cancel
           </button>
-          <ThemedButton onClick={() => scheduleToCalendar.mutate()} disabled={scheduleToCalendar.isPending}>
+          <ThemedButton
+            onClick={() => scheduleToCalendar.mutate(bookingLocation)}
+            disabled={scheduleToCalendar.isPending || (scheduleLocation === null && bookingAddressLoading)}
+          >
             {scheduleToCalendar.isPending ? "Adding..." : "Add to calendar"}
           </ThemedButton>
         </div>

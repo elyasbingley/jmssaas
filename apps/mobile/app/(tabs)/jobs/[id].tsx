@@ -24,6 +24,7 @@ import {
   type Agency,
   type CalendarEvent,
   type Client,
+  type ClientSite,
   type ClientContact,
   type CommunicationRule,
   type CommunicationTemplate,
@@ -62,7 +63,7 @@ import { useRefetchOnFocus, useSupabaseFetch } from "../../../lib/use-supabase-f
 import { supabase } from "../../../lib/supabase";
 import { triggerImmediateDispatch } from "../../../lib/dispatch-now";
 import { startChannelConversation } from "../../../lib/channels";
-import { formatClientAddress } from "../../../lib/format";
+import { formatJobAddress } from "../../../lib/format";
 import { getErrorMessage } from "../../../lib/errors";
 import { useThemedStyles, type StyleTheme } from "../../../lib/use-themed-styles";
 import { useJobPhotoCapture } from "../../../lib/use-job-photo-capture";
@@ -156,6 +157,9 @@ export default function JobDetailScreen() {
 
   const { data: clientRows } = useQuery<Client>("SELECT * FROM clients WHERE id = ?", [job?.client_id ?? ""]);
   const client = clientRows[0];
+  const { data: siteRows, isLoading: siteLoading } = useQuery<ClientSite>("SELECT * FROM client_sites WHERE id = ?", [job?.site_id ?? ""]);
+  const jobSite = job?.site_id ? siteRows.find((s) => s.id === job.site_id) : undefined;
+  const jobAddress = formatJobAddress(job, clientRows, siteRows);
 
   const { data: clientContacts } = useQuery<ClientContact>(
     "SELECT * FROM client_contacts WHERE client_id = ?",
@@ -1300,10 +1304,17 @@ export default function JobDetailScreen() {
         ) : null}
         <JobTimerButton jobCardId={job.id} />
 
-        {client && formatClientAddress(client) ? (
-          <Pressable accessibilityRole="button" style={styles.clientCard} onPress={() => openInMaps(formatClientAddress(client) as string)}>
-            <Text style={styles.clientCardName}>📍 {formatClientAddress(client)}</Text>
+        {jobAddress ? (
+          <Pressable accessibilityRole="button" style={styles.clientCard} onPress={() => openInMaps(jobAddress)}>
+            <Text style={styles.clientCardName}>
+              📍 {jobSite?.label ? `${jobSite.label}: ` : ""}
+              {jobAddress}
+            </Text>
           </Pressable>
+        ) : job.site_id && !jobSite && !siteLoading ? (
+          <View style={styles.clientCard}>
+            <Text style={styles.clientCardName}>📍 Job address hasn't synced to this phone yet</Text>
+          </View>
         ) : null}
         {client?.phone ? (
           <Pressable accessibilityRole="button" style={styles.clientCard} onPress={() => callPhone(client.phone as string)}>
