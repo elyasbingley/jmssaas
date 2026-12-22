@@ -10,6 +10,7 @@ export * from "./schemas";
 export * from "./email-recipients";
 export * from "./dashboard";
 export * from "./calendar-recurrence";
+export * from "./calendar-grid";
 export * from "./cost-of-ops";
 export * from "./knowledge";
 export * from "./inbox";

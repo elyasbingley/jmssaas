@@ -25,7 +25,7 @@ type CalendarEventRow = CalendarEvent & {
   job_cards:
     | { id: string; title: string; number: string | null; assigned_technician_id: string | null; clients: { name: string; company_name: string | null } | null }
     | null;
-  tasks: { id: string; title: string } | null;
+  tasks: { id: string; title: string; assigned_to: string | null } | null;
 };
 
 type OverridableCategory = Exclude<CalendarEventCategory, "personal">;
