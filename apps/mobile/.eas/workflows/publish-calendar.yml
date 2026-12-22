@@ -1,0 +1,12 @@
+name: JMS calendar and job addresses for Android
+on:
+  push:
+    branches: ['claude/publish-calendar-android']
+jobs:
+  update:
+    type: update
+    environment: preview
+    params:
+      platform: android
+      channel: preview
+      message: Drag bookings in the calendar and show the right job address
