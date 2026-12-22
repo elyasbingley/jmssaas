@@ -11,7 +11,7 @@ import { useAuth } from "../../lib/auth-context";
 import { useIsOnline } from "../../lib/connectivity";
 import { supabase } from "../../lib/supabase";
 import { getErrorMessage } from "../../lib/errors";
-import { formatClientAddress } from "../../lib/format";
+import { formatJobAddress } from "../../lib/format";
 import { pushCalendarEventUpsert } from "../../lib/google-calendar-sync";
 import { useThemedStyles, type StyleTheme } from "../../lib/use-themed-styles";
 import { ThemedRequiresConnectionNotice } from "../../components/theme/ThemedRequiresConnectionNotice";
@@ -65,14 +65,7 @@ export default function NewCalendarEventScreen() {
 
   const { data: clientRows } = useQuery<Client>("SELECT * FROM clients WHERE id = ?", [jobCard?.client_id ?? ""]);
   const { data: siteRows } = useQuery<ClientSite>("SELECT * FROM client_sites WHERE id = ?", [jobCard?.site_id ?? ""]);
-  // Same rule as desktop's JobDetail: the job's chosen site, else the
-  // client's main address. A chosen site that isn't on this device stays
-  // blank rather than falling back - that would send someone to the wrong
-  // place. Matched by id because rows can briefly be the previous job's.
-  const jobAddressSource = jobCard?.site_id
-    ? siteRows.find((s) => s.id === jobCard.site_id)
-    : clientRows.find((c) => c.id === jobCard?.client_id);
-  const location = typedLocation ?? (jobAddressSource ? formatClientAddress(jobAddressSource) : null) ?? "";
+  const location = typedLocation ?? formatJobAddress(jobCard, clientRows, siteRows) ?? "";
 
   useEffect(() => {
     if (jobCardId && jobCards.length > 0 && !jobCard) {
