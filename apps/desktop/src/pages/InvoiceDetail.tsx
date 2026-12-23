@@ -412,7 +412,7 @@ export default function InvoiceDetailPage() {
                 ownerLandlordEmail: property?.owner_landlord_email ?? null,
               }
             : undefined;
-        const pdfBlob = await buildInvoicePdfBytes({ tenant, invoice: current.invoice, client: data.invoice.clients, lineItems: current.items, agencyBilling, site: currentSite, installedAssets: await fetchInstalledAssetsForJob(current.invoice.job_card_id) });
+        const pdfBlob = await buildInvoicePdfBytes({ tenant, invoice: current.invoice, client: data.invoice.clients, lineItems: current.items, agencyBilling, site: currentSite, workOrderNumber: jobCard?.work_order_number, installedAssets: await fetchInstalledAssetsForJob(current.invoice.job_card_id) });
         const pdfDataUrl = await blobToDataUrl(pdfBlob);
         setEmailDefaultAttachments([{ filename: `Invoice ${current.invoice.invoice_number}.pdf`, content: pdfDataUrl }]);
       } catch {
@@ -684,7 +684,7 @@ export default function InvoiceDetailPage() {
               ownerLandlordEmail: property?.owner_landlord_email ?? null,
             }
           : undefined;
-      const pdfBlob = await buildInvoicePdfBytes({ tenant, invoice: current.invoice, client: data.invoice.clients, lineItems: current.items, agencyBilling, site: currentSite, installedAssets: await fetchInstalledAssetsForJob(current.invoice.job_card_id) });
+      const pdfBlob = await buildInvoicePdfBytes({ tenant, invoice: current.invoice, client: data.invoice.clients, lineItems: current.items, agencyBilling, site: currentSite, workOrderNumber: jobCard?.work_order_number, installedAssets: await fetchInstalledAssetsForJob(current.invoice.job_card_id) });
       downloadBlob(pdfBlob, `Invoice ${current.invoice.invoice_number}.pdf`);
     } catch (e) {
       setExportError(getErrorMessage(e, "Failed to export PDF"));

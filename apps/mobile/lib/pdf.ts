@@ -87,10 +87,13 @@ const BASE_STYLES = `
   .company-name { font-size: 14px; font-weight: 700; margin: 0 0 4px; }
   .company-detail { color: #374151; font-size: 11px; line-height: 1.5; margin: 0; }
   .meta-row { display: flex; justify-content: space-between; margin-top: 28px; margin-bottom: 24px; gap: 24px; }
+  /* Long names, emails or references wrap inside their own side instead of
+     running into the other one. */
+  .meta-row > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .bill-to-label { color: #6b7280; font-size: 11px; margin-bottom: 4px; }
   .bill-to-name { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
   .bill-to-detail { color: #374151; font-size: 11px; line-height: 1.5; }
-  .dates-block { text-align: right; }
+  .dates-block { text-align: right; flex-shrink: 0; max-width: 45%; overflow-wrap: anywhere; }
   .date-row { margin-bottom: 3px; font-size: 11px; }
   .date-label { color: #6b7280; margin-right: 8px; }
   .date-value { font-weight: 600; }
@@ -511,8 +514,10 @@ export function buildInvoicePdfHtml(params: {
   lineItems: LineItemFormInput[];
   agencyBilling?: { ownerLandlordName: string | null; agencyName: string; billToLandlord?: boolean; ownerLandlordPhone?: string | null; ownerLandlordEmail?: string | null };
   installedAssets?: PdfAsset[];
+  // From the invoice's job card - agencies won't pay without it.
+  workOrderNumber?: string | null;
 }): string {
-  const { tenant, invoice, client, lineItems, agencyBilling } = params;
+  const { tenant, invoice, client, lineItems, agencyBilling, workOrderNumber } = params;
   // Invoices don't have their own persisted "terms" field distinct from
   // notes (see docs/SETUP.md known-gaps) - the reference template's "terms"
   // line is derived from due_date rather than a fabricated new column.
@@ -538,7 +543,8 @@ export function buildInvoicePdfHtml(params: {
         <div class="date-row"><span class="date-label">Invoice date</span><span class="date-value">${formatDate(invoice.issue_date)}</span></div>
         <div class="date-row"><span class="date-label">Terms</span><span class="date-value">${escapeHtml(terms)}</span></div>
         <div class="date-row"><span class="date-label">Due date</span><span class="date-value">${formatDate(invoice.due_date)}</span></div>
-        ${invoice.po_number ? `<div class="date-row"><span class="date-label">PO</span><span class="date-value">${escapeHtml(invoice.po_number)}</span></div>` : ""}
+        ${workOrderNumber ? `<div class="date-row"><span class="date-label">Work order #</span><span class="date-value">${escapeHtml(workOrderNumber)}</span></div>` : ""}
+        ${invoice.po_number ? `<div class="date-row"><span class="date-label">PO number</span><span class="date-value">${escapeHtml(invoice.po_number)}</span></div>` : ""}
       </div>
     </div>
 

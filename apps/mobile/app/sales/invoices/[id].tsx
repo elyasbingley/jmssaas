@@ -59,6 +59,7 @@ type InvoiceJobCard = {
   agency_id: string | null;
   property_id: string | null;
   referral_partner_id: string | null;
+  work_order_number: string | null;
 };
 type InvoiceRow = Invoice & { clients: Client | null; job_cards: InvoiceJobCard | null };
 
@@ -85,7 +86,7 @@ export default function InvoiceDetailScreen() {
     const [{ data: invoice, error: invoiceError }, { data: items, error: itemsError }] = await Promise.all([
       supabase
         .from("invoices")
-        .select("*, clients(*), job_cards!invoices_job_card_id_fkey(title, is_real_estate_job, agency_id, property_id, referral_partner_id)")
+        .select("*, clients(*), job_cards!invoices_job_card_id_fkey(title, is_real_estate_job, agency_id, property_id, referral_partner_id, work_order_number)")
         .eq("id", id)
         .single(),
       // crew/materials live in their own child tables (line_item_rework_
@@ -370,6 +371,7 @@ export default function InvoiceDetailScreen() {
         client: data.invoice.clients,
         lineItems,
         agencyBilling,
+        workOrderNumber: jobCard?.work_order_number,
         installedAssets: await fetchInstalledAssetsForJob(data.invoice.job_card_id),
       });
       await exportPdf(html, `Invoice ${data.invoice.invoice_number}`);
@@ -606,7 +608,7 @@ export default function InvoiceDetailScreen() {
                 ownerLandlordEmail: property?.owner_landlord_email ?? null,
               }
             : undefined;
-        const html = buildInvoicePdfHtml({ tenant: tenant as Tenant, invoice: data.invoice, client: data.invoice.clients, lineItems, agencyBilling, installedAssets: await fetchInstalledAssetsForJob(data.invoice.job_card_id) });
+        const html = buildInvoicePdfHtml({ tenant: tenant as Tenant, invoice: data.invoice, client: data.invoice.clients, lineItems, agencyBilling, workOrderNumber: jobCard?.work_order_number, installedAssets: await fetchInstalledAssetsForJob(data.invoice.job_card_id) });
         const pdfDataUri = await buildPdfDataUri(html);
         setEmailDefaultAttachments([{ filename: `Invoice ${data.invoice.invoice_number}.pdf`, content: pdfDataUri }]);
       } catch {
