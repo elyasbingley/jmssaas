@@ -9,4 +9,4 @@ jobs:
     params:
       platform: android
       channel: preview
-      message: Drag bookings in the calendar and show the right job address
+      message: Invoice PDF shows the work order number; long names no longer overlap
