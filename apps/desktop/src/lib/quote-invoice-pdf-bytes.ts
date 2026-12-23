@@ -266,14 +266,24 @@ function renderBillToSiteAndDates(
   const billToAttn = billToOverride ? (billToOverride.attn ?? null) : autoAttn;
   const contact = billToOverride?.contact ?? { phone: client.phone, email: client.email };
 
+  // Every value here is wrapped to its own column, so a long name, label,
+  // email or address moves down a line instead of running into the column
+  // beside it.
+  const siteColWidth = PAGE_WIDTH - MARGIN - siteColX;
+  const block = (value: string, x: number, width: number, size: number, style: "bold" | "normal", lineHeight: number) => {
+    // splitTextToSize measures with the current font, so set it first.
+    cursor.doc.setFont("helvetica", style).setFontSize(size);
+    for (const line of cursor.doc.splitTextToSize(value, width) as string[]) {
+      if (style === "bold") cursor.bold(line, x, size, CHARCOAL_DARK);
+      else cursor.text(line, x, size, CHARCOAL_MUTED);
+      cursor.y += lineHeight;
+    }
+  };
+
   cursor.text("Bill To", MARGIN, 9, CHARCOAL_MUTED);
   cursor.y += 5;
-  cursor.bold(billToName, MARGIN, 11, CHARCOAL_DARK);
-  cursor.y += 5;
-  if (billToAttn) {
-    cursor.text(`Attn: ${billToAttn}`, MARGIN, 9, CHARCOAL_MUTED);
-    cursor.y += 4.5;
-  }
+  block(billToName, MARGIN, colWidth, 11, "bold", 5);
+  if (billToAttn) block(`Attn: ${billToAttn}`, MARGIN, colWidth, 9, "normal", 4.5);
   const billLines = site
     ? []
     : addressLines({
@@ -284,8 +294,7 @@ function renderBillToSiteAndDates(
         postcode: client.postcode,
       });
   for (const line of [...billLines, contact.phone, contact.email].filter((l): l is string => !!l)) {
-    cursor.text(line, MARGIN, 9, CHARCOAL_MUTED);
-    cursor.y += 4.5;
+    block(line, MARGIN, colWidth, 9, "normal", 4.5);
   }
   const leftBottom = cursor.y;
 
@@ -294,12 +303,8 @@ function renderBillToSiteAndDates(
     cursor.y = startY;
     cursor.text("Site / Property Address", siteColX, 9, CHARCOAL_MUTED);
     cursor.y += 5;
-    cursor.bold(site.label || "Job site", siteColX, 11, CHARCOAL_DARK);
-    cursor.y += 5;
-    for (const line of addressLines(site)) {
-      cursor.text(line, siteColX, 9, CHARCOAL_MUTED);
-      cursor.y += 4.5;
-    }
+    block(site.label || "Job site", siteColX, siteColWidth, 11, "bold", 5);
+    for (const line of addressLines(site)) block(line, siteColX, siteColWidth, 9, "normal", 4.5);
     siteBottom = cursor.y;
   }
 
@@ -307,14 +312,21 @@ function renderBillToSiteAndDates(
 }
 
 function renderDatesRow(cursor: Cursor, dateRows: { label: string; value: string }[]) {
-  // Kept for invoices, which still show Terms/Due date/PO rows below the
-  // bill-to block (quotes show issue/expiry dates up in the header band
+  // Kept for invoices, which still show Terms/Due date/work order/PO rows
+  // below the bill-to block (quotes show issue/expiry dates up in the header band
   // instead, via renderHeader's `dates` param).
   const startY = cursor.y;
-  for (const row of dateRows) {
-    cursor.text(row.label, PAGE_WIDTH - MARGIN - 30, 9, CHARCOAL_MUTED, "right");
-    cursor.bold(row.value, PAGE_WIDTH - MARGIN, 9, CHARCOAL_DARK, "right");
-    cursor.y += 5;
+  // The labels sit just left of the widest value, and a very long value
+  // wraps, so a long work order or PO number can't overprint its label.
+  cursor.doc.setFont("helvetica", "bold").setFontSize(9);
+  const rows = dateRows.map((row) => ({ label: row.label, lines: cursor.doc.splitTextToSize(row.value, 80) as string[] }));
+  const valueWidth = Math.max(26, ...rows.flatMap((row) => row.lines.map((line) => cursor.doc.getTextWidth(line))));
+  for (const row of rows) {
+    cursor.text(row.label, PAGE_WIDTH - MARGIN - valueWidth - 4, 9, CHARCOAL_MUTED, "right");
+    for (const line of row.lines) {
+      cursor.bold(line, PAGE_WIDTH - MARGIN, 9, CHARCOAL_DARK, "right");
+      cursor.y += 5;
+    }
   }
   cursor.y = Math.max(cursor.y, startY) + 1;
 }
@@ -882,8 +894,10 @@ export async function buildInvoicePdfBytes(params: {
   site?: ClientSite | null;
   agencyBilling?: { ownerLandlordName: string | null; agencyName: string; billToLandlord?: boolean; ownerLandlordPhone?: string | null; ownerLandlordEmail?: string | null };
   installedAssets?: PdfAsset[];
+  // From the invoice's job card - agencies won't pay without it.
+  workOrderNumber?: string | null;
 }): Promise<Blob> {
-  const { tenant, invoice, client, lineItems, site, agencyBilling, installedAssets } = params;
+  const { tenant, invoice, client, lineItems, site, agencyBilling, installedAssets, workOrderNumber } = params;
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const cursor = new Cursor(doc);
 
@@ -907,6 +921,8 @@ export async function buildInvoicePdfBytes(params: {
     { label: "Invoice date", value: formatDate(invoice.issue_date) },
     { label: "Terms", value: invoice.due_date ? `Due ${formatDate(invoice.due_date)}` : "Due on receipt" },
     { label: "Due date", value: formatDate(invoice.due_date) },
+    ...(workOrderNumber ? [{ label: "Work order #", value: workOrderNumber }] : []),
+    ...(invoice.po_number ? [{ label: "PO number", value: invoice.po_number }] : []),
   ]);
   await renderLineItemsTable(cursor, ACCENT.invoice, lineItems);
 
