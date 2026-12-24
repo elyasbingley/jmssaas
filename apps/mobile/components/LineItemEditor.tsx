@@ -54,6 +54,10 @@ function DecimalInput({
 }) {
   const styles = useThemedStyles(createStyles);
   const [text, setText] = useState(() => (value === 0 ? "" : String(value)));
+  // Rows are keyed by position, so after a remove or move this field is handed
+  // another row's value. Re-seed the text when it no longer matches (the
+  // tolerance allows for cent rounding while typing).
+  if (Math.abs((parseFloat(text) || 0) - value) > 0.005000001) setText(value === 0 ? "" : String(value));
   // Row moves, roster defaults and quantity scaling can change the displayed
   // value externally. Keep incomplete decimal input while it matches the model.
   useEffect(() => {

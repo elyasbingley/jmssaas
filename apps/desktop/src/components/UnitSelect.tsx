@@ -19,12 +19,16 @@ const textInputStyle = {
 export function UnitSelect({ value, onChange }: { value: string | null | undefined; onChange: (unit: string | null) => void }) {
   const [otherMode, setOtherMode] = useState(() => !!value && !(CURATED_UNITS as readonly string[]).includes(value));
 
+  // Rows are keyed by position, so derive from the value as well as the local
+  // toggle: a custom unit moved into this row must still show.
+  const showOther = (otherMode && value != null) || (!!value && !(CURATED_UNITS as readonly string[]).includes(value));
+
   return (
     <div>
       <select
         className="w-full rounded-md border px-3 py-2 focus:outline-none"
         style={textInputStyle}
-        value={otherMode ? "other" : value ?? ""}
+        value={showOther ? "other" : value ?? ""}
         onChange={(e) => {
           const next = e.target.value;
           if (next === "other") {
@@ -44,7 +48,7 @@ export function UnitSelect({ value, onChange }: { value: string | null | undefin
         ))}
         <option value="other">Other...</option>
       </select>
-      {otherMode ? (
+      {showOther ? (
         <input
           type="text"
           placeholder="Unit (e.g. roll, sheet)"
