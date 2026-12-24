@@ -9,4 +9,4 @@ jobs:
     params:
       platform: android
       channel: preview
-      message: Line item fields stay correct after removing or moving a line
+      message: Tap a call-back reminder to open the job
