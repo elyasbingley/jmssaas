@@ -17,6 +17,7 @@ function routeForNotification(n: Notification): string | null {
   if (n.type === "gbp_draft") return "/marketing/google-posts";
   if (n.type === "blog_draft") return "/marketing/blog-posts";
   if (n.type === "compliance_expiry") return "/compliance";
+  if (n.type === "quote_call_reminder") return n.data.job_card_id ? `/jobs/${n.data.job_card_id}` : "/jobs";
   return null;
 }
 

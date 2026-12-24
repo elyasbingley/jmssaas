@@ -324,7 +324,7 @@ function SequenceTab({ sequence, steps, tenant, enrolments }: { sequence: Follow
   const trigger: Record<FollowUpSequenceKey, string> = {
     storm_checklist: "Starts when someone signs up at bingleytrades.com.au/storm-check (see Website forms). The day 0 text goes straight away, or at 8:30am if they sign up overnight.",
     storm_morning: "One text, sent when you press the button on the morning after a storm. Nobody gets more than one storm text in 14 days.",
-    quote_quiet: "Starts when a quote is sent to a client with a mobile. Days count from the day the quote was sent. Stops if they accept, decline, reply, book or text STOP. A newer quote replaces it.",
+    quote_quiet: "Starts when a quote is sent to a client with a mobile. Days count from the day the quote was sent. Goes by text, and by email if they have one. Stops if they accept, decline, reply, book or text STOP. A newer quote replaces it. You get a reminder to phone on quotes over $3,000.",
     asset_service:
       "From the asset register: sent each morning for a client's assets with a service due in the next few weeks (each type's reminder lead time, set in Settings > Asset types). One text per client per address, listing everything due there. Agency properties go to the property manager by email instead (Real Estate & Strata).",
     asset_replacement:
@@ -365,7 +365,7 @@ function SequenceTab({ sequence, steps, tenant, enrolments }: { sequence: Follow
           <Field label="Email sent from (name)" value={settings.email_from_name ?? ""} onChange={(v) => setSettings({ ...settings, email_from_name: v })} placeholder="Elyas" />
         </div>
       ) : null}
-      {sequence.key === "quote_quiet" ? (
+      {sequence.key === "quote_quiet" && steps.some((s) => s.body.includes("{guarantee}")) ? (
         <div className="mt-4">
           <Field
             label="Guarantee ({guarantee}, day 5)"

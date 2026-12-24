@@ -27,6 +27,8 @@ function linkFor(n: Notification): string | null {
       return d.invoice_id ? `/invoices/${d.invoice_id}` : "/invoices";
     case "lead_signup":
       return d.job_card_id ? `/jobs/${d.job_card_id}` : "/jobs";
+    case "quote_call_reminder":
+      return d.job_card_id ? `/jobs/${d.job_card_id}` : "/jobs";
     case "recurring_jobs":
       return d.count === 1 && d.job_card_id ? `/jobs/${d.job_card_id}` : "/jobs";
     case "gbp_draft":
@@ -54,6 +56,7 @@ const ICONS: Record<string, string> = {
   blog_draft: "📝",
   compliance_expiry: "🛡️",
   supplier_bill: "🧾",
+  quote_call_reminder: "📞",
 };
 
 function ago(iso: string): string {
