@@ -17,6 +17,10 @@ function parseNumber(text: string): number {
 function DecimalField({ value, onChange, disabled }: { value: number; onChange: (n: number) => void; disabled?: boolean }) {
   const styles=useThemedStyles(createStyles);
   const [text, setText] = useState(() => (value === 0 ? "" : String(value)));
+  // Rows are keyed by position, so after a remove or move this field is handed
+  // another row's value. Re-seed the text when it no longer matches (the
+  // tolerance allows for cent rounding while typing).
+  if (Math.abs((parseFloat(text) || 0) - value) > 0.005000001) setText(value === 0 ? "" : String(value));
   return (
     <TextInput
       editable={!disabled}
