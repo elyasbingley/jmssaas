@@ -9,4 +9,4 @@ jobs:
     params:
       platform: android
       channel: preview
-      message: Invoice PDF shows the work order number; long names no longer overlap
+      message: Line item fields stay correct after removing or moving a line
