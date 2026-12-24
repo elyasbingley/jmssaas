@@ -59,6 +59,8 @@ interface Claimed {
   email: string | null;
   email_subject: string | null;
   email_from_name: string | null;
+  reply_to?: string | null;
+  call_reminder?: { quote_total: string | null; name: string | null; phone: string; job_card_id: string | null } | null;
   is_test: boolean;
   sequence: string;
 }
@@ -112,6 +114,7 @@ async function sendEmail(item: Claimed): Promise<Result> {
     body: JSON.stringify({
       from: fromWithName(item.email_from_name),
       to: [to],
+      reply_to: item.reply_to || undefined,
       subject: item.email_subject || "Your checklist",
       text: `${text}\n\nDon't want these emails? Unsubscribe: ${unsubscribe}`,
       html: `<p>${linked}</p><p style="color:#6b7280;font-size:12px">Don't want these emails? <a href="${unsubscribe}">Unsubscribe</a>.</p>`,
@@ -186,6 +189,33 @@ async function sendOne(admin: SupabaseClient, item: Claimed): Promise<Result[]> 
   return results;
 }
 
+// A big quote is worth a phone call as well: notifies the admins (bell on
+// desktop, push on the phone). Best-effort - never holds up the texts.
+async function remindToCall(admin: SupabaseClient, item: Claimed) {
+  const call = item.call_reminder;
+  if (!call) return;
+  try {
+    const { data: admins } = await admin.from("profiles").select("id").eq("tenant_id", item.tenant_id).eq("role", "admin");
+    const recipients = (admins ?? []).map((p: { id: string }) => p.id);
+    if (recipients.length === 0) return;
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/send-notification`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tenant_id: item.tenant_id,
+        recipient_profile_ids: recipients,
+        type: "quote_call_reminder",
+        title: `Phone ${call.name || "your client"} about their quote`,
+        body: `${call.quote_total ?? "Over $3,000"} quote, no answer yet. Call ${call.phone.replace(/^\+61/, "0")}.`,
+        data: call.job_card_id ? { job_card_id: call.job_card_id } : {},
+      }),
+    });
+    if (!res.ok) console.error("[process-follow-ups] call reminder failed", res.status, await res.text());
+  } catch (e) {
+    console.error("[process-follow-ups] call reminder failed", e);
+  }
+}
+
 async function run(admin: SupabaseClient, opts: { enrolmentId?: string; force?: boolean }) {
   const started = Date.now();
   let sent = 0;
@@ -207,6 +237,7 @@ async function run(admin: SupabaseClient, opts: { enrolmentId?: string; force?: 
       else failed++;
       const { error: recordError } = await admin.rpc("follow_up_record", { p_enrolment_id: item.enrolment_id, p_position: item.position, p_results: results });
       if (recordError) console.error("[process-follow-ups] couldn't record the result", item.enrolment_id, recordError);
+      await remindToCall(admin, item);
     }
     if (opts.enrolmentId || items.length < BATCH) break;
   } while (Date.now() - started < TIME_BUDGET_MS);
